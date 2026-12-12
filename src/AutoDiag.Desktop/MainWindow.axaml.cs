@@ -170,6 +170,17 @@ public partial class MainWindow:Window
             vm.FaultCaseFileStatus("HTML lokal gespeichert. Vor Weitergabe prüfen.");
         }catch(Exception ex){vm.FaultCaseFileStatus("Export fehlgeschlagen: "+ex.Message);}
     }
+    private async void OpenWorkflow_Click(object? sender,RoutedEventArgs e)
+    {
+        if(DataContext is not MainViewModel vm)return;
+        try{
+            var files=await StorageProvider.OpenFilePickerAsync(new(){Title="Lokales Workflow-Paket öffnen",AllowMultiple=false,FileTypeFilter=[InventoryJson]});
+            if(files.Count==0)return;
+            var path=files[0].TryGetLocalPath()??throw new InvalidOperationException("Lokale Datei erforderlich.");
+            vm.ImportWorkflow(DeclarativeWorkflow.Load(path));
+        }catch(Exception ex){vm.DossierFileStatus("Workflow nicht übernommen: "+ex.Message);}
+    }
+    private void ResetWorkflow_Click(object? sender,RoutedEventArgs e){if(DataContext is MainViewModel vm)vm.ResetWorkflow();}
     private async void OpenDossier_Click(object? sender,RoutedEventArgs e)
     {
         if(DataContext is not MainViewModel vm)return;

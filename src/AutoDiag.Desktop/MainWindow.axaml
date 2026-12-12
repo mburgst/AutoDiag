@@ -302,6 +302,12 @@
               <TextBlock Classes="muted" Text="Fehlende Primärdaten (IDs)"/><ItemsControl ItemsSource="{Binding MissingEvidenceIds}"/>
             </StackPanel></Border></DataTemplate></ItemsControl.ItemTemplate></ItemsControl>
           </StackPanel></Border>
+          <Border Classes="panel" IsEnabled="{Binding DossierReady}"><StackPanel Spacing="8">
+            <TextBlock Classes="h2" Text="Deklarativer Diagnoseablauf"/>
+            <TextBlock Classes="muted" Text="Nur lokale Hinweise. Voraussetzungen sind Evidenz-Gates, keine abgeschlossenen Prüfungen. Externes Paket bleibt nur für diese Anwendungssitzung geladen und ist nicht Teil der Akte." TextWrapping="Wrap"/>
+            <WrapPanel><Button Content="Workflow-Paket öffnen" Click="OpenWorkflow_Click" Margin="0,0,8,6"/><Button Content="Standard wiederherstellen" Click="ResetWorkflow_Click"/></WrapPanel>
+            <TextBlock Text="{Binding WorkflowSummary}" TextWrapping="Wrap"/>
+          </StackPanel></Border>
           <Border Classes="panel" IsEnabled="{Binding DossierReady}"><StackPanel Spacing="8"><TextBlock Classes="h2" Text="Prüfjournal"/>
             <ComboBox ItemsSource="{Binding DossierSteps}" SelectedItem="{Binding DossierSelected,Mode=TwoWay}" HorizontalAlignment="Stretch"><ComboBox.ItemTemplate><DataTemplate><StackPanel><TextBlock Text="{Binding Id}"/><TextBlock Classes="muted" Text="{Binding ReviewState}"/></StackPanel></DataTemplate></ComboBox.ItemTemplate></ComboBox>
             <TextBlock Text="{Binding DossierSelected.Action}" TextWrapping="Wrap"/><ComboBox ItemsSource="{Binding DossierDispositions}" SelectedItem="{Binding DossierDisposition,Mode=TwoWay}" HorizontalAlignment="Stretch"/>

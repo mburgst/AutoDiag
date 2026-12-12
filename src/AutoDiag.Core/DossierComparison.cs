@@ -4,7 +4,7 @@ public sealed record DossierEvidenceChange(string Id,AgentEvidence? Before,Agent
 public sealed record DossierStepChange(string Id,string Kind,DossierStep? Before,DossierStep? After);
 public sealed record DossierDiff(string Schema,string Source,string Topic,string BeforeRevision,string AfterRevision,
     IReadOnlyList<DossierEvidenceChange> EvidenceChanges,IReadOnlyList<DossierStepChange> StepChanges,
-    string? BeforeRecommendation,string? AfterRecommendation,IReadOnlyList<string> Limits);
+    string? BeforeRecommendation,string? AfterRecommendation,IReadOnlyList<string> Limits,RepeatSignalReview? RepeatSignals=null);
 
 // Comparison of saved analysis revisions, not a time series or verified repair comparison.
 public static class DossierComparison
@@ -30,7 +30,7 @@ public static class DossierComparison
             if(kind is not null)steps.Add(new(id,kind,x,y));
         }
         return new("autodiag.dossier-diff.v1",a.Source,a.Topic,a.EvidenceRevision,b.EvidenceRevision,evidence,steps,a.Recommended?.Id,b.Recommended?.Id,
-            ["Reihenfolge durch Bediener gewählt, keine Zeit- oder Fahrzeugidentität bestätigt.","Nicht erneut vorgeschlagen bedeutet nicht behoben. Unterschiede können aus geänderter Eingabe, Kontext, Regeln oder Prüfumfang entstehen.","Vergleich der Primärevidenz und Prüfschritte, keine vollständige Differenz aller Rohdaten oder Freeze Frames."]);
+            ["Reihenfolge durch Bediener gewählt, keine Zeit- oder Fahrzeugidentität bestätigt.","Nicht erneut vorgeschlagen bedeutet nicht behoben. Unterschiede können aus geänderter Eingabe, Kontext, Regeln oder Prüfumfang entstehen.","Vergleich der Primärevidenz und Prüfschritte, keine vollständige Differenz aller Rohdaten oder Freeze Frames."],a.Topic=="cruise"&&before.Context==after.Context?RepeatEvidence.FromCases(a,b,before.Context,after.Context):null);
     }
     public static string Summary(DossierDiff diff)
     {
@@ -38,6 +38,7 @@ public static class DossierComparison
         foreach(var e in diff.EvidenceChanges)lines.Add($"{e.Id}: {e.Before?.State.ToString()??"–"} → {e.After?.State.ToString()??"–"}\n  {e.Before?.Detail??"–"} → {e.After?.Detail??"–"}");
         foreach(var s in diff.StepChanges)lines.Add($"{s.Id} · {s.Kind}\n  {s.Before?.ReviewState??"–"} → {s.After?.ReviewState??"–"}");
         if(diff.EvidenceChanges.Count==0&&diff.StepChanges.Count==0)lines.Add("Keine Unterschiede in diesen Auswertungen; kein Nachweis unveränderter Rohdaten.");
+        if(diff.RepeatSignals is {} repeat)lines.Add(RepeatEvidence.Summary(repeat));
         lines.AddRange(diff.Limits);return string.Join("\n",lines);
     }
 }

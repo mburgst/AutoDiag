@@ -53,6 +53,7 @@ jobs:
       - run: python tools/verify_source.py
       - run: python tools/check_history_schema.py
       - run: python tools/check_backup_sqlite.py
+      - run: python tools/check_workflow_reference.py
       - run: dotnet run --project src/AutoDiag.Cli --configuration Release --no-build -- dossier review examples/dossier-demo.json
       - run: dotnet run --project src/AutoDiag.Cli --configuration Release --no-build -- dossier merge-digital examples/dossier-demo.json examples/digital-resume-demo.json dossier-ci.json
       - run: dotnet run --project src/AutoDiag.Cli --configuration Release --no-build -- dossier html dossier-ci.json dossier-ci.html
@@ -62,6 +63,9 @@ jobs:
       - run: dotnet run --project src/AutoDiag.Cli --configuration Release --no-build -- vehicle-lab run engine-unavailable resume faults modules
       - run: dotnet run --project src/AutoDiag.Cli --configuration Release --no-build -- hypotheses examples/dossier-demo.json
       - run: dotnet run --project src/AutoDiag.Cli --configuration Release --no-build -- investigation examples/dossier-demo.json
+      - run: dotnet run --project src/AutoDiag.Cli --configuration Release --no-build -- workflow-validate examples/q5-cruise-workflow.json
+      - run: dotnet run --project src/AutoDiag.Cli --configuration Release --no-build -- workflow-review examples/q5-cruise-workflow.json examples/dossier-demo.json
+      - run: dotnet run --project src/AutoDiag.Cli --configuration Release --no-build -- repeat-signals examples/dossier-demo.json examples/dossier-demo.json
       - run: dotnet run --project src/AutoDiag.Cli --configuration Release --no-build -- csv-preview examples/external-csv-demo.csv semicolon
       - run: dotnet run --project src/AutoDiag.Cli --configuration Release --no-build -- csv-import examples/external-csv-demo.csv examples/external-csv-mapping.json external-ci.json
       - run: dotnet run --project src/AutoDiag.Cli --configuration Release --no-build -- telemetry-review external-ci.json

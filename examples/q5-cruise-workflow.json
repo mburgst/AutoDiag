@@ -1,0 +1,92 @@
+{
+  "schema": "autodiag.workflow.v1",
+  "id": "q5-cruise-evidence",
+  "version": "1.0",
+  "license": "MIT",
+  "topic": "cruise",
+  "provenance": "AutoDiag: eigenständig formulierte heuristische Prüfhinweise, keine bestätigten Audi-Messwertdefinitionen.",
+  "stages": [
+    {
+      "id": "collect-origin",
+      "title": "RESUME am Signalursprung erfassen",
+      "action": "Normalisierten Vorher-/Während-/Nachher-Wert für STG 16 ergänzen.",
+      "priority": 10,
+      "requires": [],
+      "conditions": [
+        {
+          "evidenceId": "resume.16",
+          "state": "Missing"
+        }
+      ]
+    },
+    {
+      "id": "collect-engine",
+      "title": "RESUME am Motorsteuergerät erfassen",
+      "action": "Normalisierten Wert für STG 01 derselben Bedienhandlung ergänzen.",
+      "priority": 10,
+      "requires": [],
+      "conditions": [
+        {
+          "evidenceId": "resume.01",
+          "state": "Missing"
+        }
+      ]
+    },
+    {
+      "id": "origin-expected",
+      "title": "Lenksäulensignal plausibel",
+      "action": "Definition und Zuordnung des beobachteten Signals kontrollieren.",
+      "priority": 60,
+      "requires": [],
+      "conditions": [
+        {
+          "evidenceId": "resume.16",
+          "state": "Expected"
+        }
+      ]
+    },
+    {
+      "id": "transfer",
+      "title": "Abweichender RESUME-Signalpfad",
+      "action": "ECU-Identitäten, Messwertdefinitionen und Signalweiterleitung vergleichen.",
+      "priority": 15,
+      "requires": [
+        "origin-expected"
+      ],
+      "conditions": [
+        {
+          "evidenceId": "resume.01",
+          "state": "Unchanged"
+        }
+      ]
+    },
+    {
+      "id": "pedal",
+      "title": "Bremspedalsignal ergänzen",
+      "action": "Bremspedal in einer geeigneten Standprüfung beobachten.",
+      "priority": 20,
+      "requires": [],
+      "conditions": [
+        {
+          "evidenceId": "brake-pedal.01",
+          "state": "Missing"
+        }
+      ]
+    },
+    {
+      "id": "inhibit",
+      "title": "Weitere Freigabebedingungen",
+      "action": "Übrige Hebelsignale, Pedalschalter und dokumentierte Sperrbedingungen prüfen.",
+      "priority": 40,
+      "requires": [
+        "origin-expected"
+      ],
+      "conditions": [
+        {
+          "evidenceId": "resume.01",
+          "state": "Expected"
+        }
+      ]
+    }
+  ]
+}

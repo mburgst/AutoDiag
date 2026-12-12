@@ -626,3 +626,35 @@ Reject(()=>TimeSeriesDiagnostics.Review(seriesRecording,["unregistered"]),"Unkno
 Reject(()=>TimeSeriesDiagnostics.Review(seriesRecording,["coolant"],0,1),"Nonpositive gap rejected");
 Reject(()=>TimeSeriesDiagnostics.Review(seriesRecording,["coolant"],5,double.NaN),"Nonfinite span rejected");
 Assert(TimeSeriesDiagnostics.Profiles.All(p=>p.Metrics.Count<=4&&p.Metrics.Distinct().Count()==p.Metrics.Count&&p.Metrics.All(k=>ObdMode01.Pids.Any(x=>x.Key==k))),"Instrument profile keys valid and unique");
+
+// v0.9.16: data-only workflow gates and repeat observations; no native operations.
+var flowPkg=DeclarativeWorkflow.CruiseDefault();
+var flowDemo=DeclarativeWorkflow.Review(flowPkg,DiagnosticDossier.Demo());
+Assert(flowDemo.Source=="simulation"&&flowDemo.Next?.Id=="transfer","Workflow paired observation recommends transfer check");
+Assert(flowDemo.Stages.Single(x=>x.Id=="inhibit").Status=="not-matched","Different observation disables branch");
+var flowBlank=DeclarativeWorkflow.Review(flowPkg,DiagnosticDossier.NewCruise(SignalMatrix.Template,"automatic"));
+Assert(flowBlank.Stages.Single(x=>x.Id=="collect-origin").Status=="applicable","Explicit missing condition requests data");
+Assert(flowBlank.Stages.Single(x=>x.Id=="origin-expected").Status=="waiting-evidence","Unknown does not satisfy expected state");
+Assert(flowBlank.Stages.Single(x=>x.Id=="transfer").Status=="blocked","Missing prerequisite blocks dependent branch");
+var flowJson=ReportJson.Serialize(flowPkg);
+Assert(DeclarativeWorkflow.Review(DeclarativeWorkflow.Parse(flowJson),DiagnosticDossier.Demo()).PackageSha256==flowDemo.PackageSha256,"Workflow normalized fingerprint stable");
+Reject(()=>DeclarativeWorkflow.Validate(flowPkg with{Stages=[flowPkg.Stages[3],..flowPkg.Stages.Take(3)]}),"Forward dependency rejected");
+Reject(()=>DeclarativeWorkflow.Validate(flowPkg with{Stages=[flowPkg.Stages[0] with{Requires=[flowPkg.Stages[0].Id]}]}),"Self cycle rejected");
+Reject(()=>DeclarativeWorkflow.Validate(flowPkg with{Stages=[flowPkg.Stages[0],flowPkg.Stages[0]]}),"Duplicate workflow stage rejected");
+Reject(()=>DeclarativeWorkflow.Validate(flowPkg with{Stages=[flowPkg.Stages[0] with{Conditions=[new("unregistered","Expected")]}]}),"Unknown evidence key rejected");
+Reject(()=>DeclarativeWorkflow.Validate(flowPkg with{Stages=[flowPkg.Stages[0] with{Conditions=[new("resume.16","expected")]}]}),"Invalid state rejected");
+Reject(()=>DeclarativeWorkflow.Validate(flowPkg with{Stages=[flowPkg.Stages[0] with{Conditions=[new("resume.16","Expected"),new("resume.16","Missing")]}]}),"Duplicate condition rejected");
+Reject(()=>DeclarativeWorkflow.Parse(flowJson.Insert(flowJson.IndexOf('{')+1,"\"schema\":\"duplicate\",")),"Duplicate JSON key rejected");
+Reject(()=>DeclarativeWorkflow.Parse(flowJson.Insert(flowJson.IndexOf('{')+1,"\"command\":\"ignored\",")),"Unknown field rejected");
+Reject(()=>DeclarativeWorkflow.Parse(new string(' ',DeclarativeWorkflow.MaxBytes+1)),"Oversize workflow rejected");
+Reject(()=>DeclarativeWorkflow.Review(flowPkg,DiagnosticDossier.NewTelemetry("coolant",Telemetry.MakeDemo(10),"unknown")),"Wrong topic rejected");
+var invalidWorkflowInputs=new[]{"null","[]","{}","{\"schema\":null}","{\"schema\":\"autodiag.workflow.v1\"}","{",flowJson+"{}"};
+foreach(var bad in invalidWorkflowInputs)Reject(()=>DeclarativeWorkflow.Parse(bad),"Invalid workflow JSON rejected");
+var flowRepeatBefore=DiagnosticDossier.NewCruise("step;channel;before;during;after\nresume;16;0;1;0\nresume;01;0;0;0","automatic");
+var flowRepeatAfter=DiagnosticDossier.NewCruise("step;channel;before;during;after\nresume;16;0;1;0\nresume;01;0;1;0","automatic");
+var flowRepeat=RepeatEvidence.Review(flowRepeatBefore,flowRepeatAfter);
+Assert(flowRepeat.ChangedKnown==1&&flowRepeat.SameKnown==1&&flowRepeat.Signals.Single(x=>x.Id=="clutch.01").Classification=="not-applicable","Repeat review separates changed, stable and N/A signals");
+Assert(RepeatEvidence.Review(flowRepeatBefore,DiagnosticDossier.NewCruise(SignalMatrix.Template,"automatic")).ChangedKnown==0,"Missing repeat evidence is not a changed signal");
+Reject(()=>RepeatEvidence.Review(flowRepeatBefore,flowRepeatAfter with{Context="unknown"}),"Repeat context mismatch rejected");
+Reject(()=>RepeatEvidence.Review(flowRepeatBefore,flowRepeatAfter with{Source="simulation"}),"Repeat source mismatch rejected");
+Assert(DossierComparison.Compare(flowRepeatBefore,flowRepeatAfter).RepeatSignals?.ChangedKnown==1,"Case diff includes normalized repeat review");

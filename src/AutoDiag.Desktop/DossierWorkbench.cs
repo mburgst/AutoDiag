@@ -9,6 +9,18 @@ public sealed partial class MainViewModel
     private DossierReview? _dossierReview;
     private HypothesisReview? _hypotheses;
     private InvestigationReview? _investigation;
+    private WorkflowPackage? _workflowPackage;
+    private WorkflowReview? _workflowReview;
+    public string WorkflowSummary=>_workflowReview is {} w?DeclarativeWorkflow.Summary(w):"Keine passende Workflow-Regel geladen. Für Tempomatakten steht das mitgelieferte Regelwerk bereit.";
+    public void ImportWorkflow(WorkflowPackage package)
+    {
+        var review=DeclarativeWorkflow.FromCase(package,_dossierReview??throw new InvalidOperationException("Zuerst Akte beginnen."));
+        _workflowPackage=package;_workflowReview=review;Notify(nameof(WorkflowSummary));
+    }
+    public void ResetWorkflow()
+    {
+        _workflowPackage=null;_workflowReview=_dossierReview is {Topic:"cruise"} review?DeclarativeWorkflow.FromCase(DeclarativeWorkflow.CruiseDefault(),review):null;Notify(nameof(WorkflowSummary));
+    }
     public IReadOnlyList<InvestigationItem> InvestigationPending=>_investigation?.Pending??[];
     public string InvestigationSummary=>_investigation is {} plan?$"{plan.Pending.Count} offen · {plan.Documented.Count} dokumentiert / blockiert / zurückgestellt · Quelle: {plan.PrimarySource} · Revision {plan.EvidenceRevision[..12]}":"Keine Akte ausgewertet.";
     public ICommand InvestigationSelectCommand{get;private set;}=null!;
@@ -61,8 +73,12 @@ public sealed partial class MainViewModel
     {
         var (review,hypotheses)=HypothesisWorkbench.EvaluateCase(input); // commit only after successful validation
         var investigation=InvestigationPlan.FromCase(review,hypotheses);
+        var custom=_workflowPackage?.Topic==review.Topic?_workflowPackage:null;
+        var package=custom??(review.Topic=="cruise"?DeclarativeWorkflow.CruiseDefault():null);
+        var workflow=package is null?null:DeclarativeWorkflow.FromCase(package,review);
+        _workflowPackage=custom;_workflowReview=workflow;
         _dossier=input;_dossierReview=review;_hypotheses=hypotheses;_investigation=investigation;DossierDiff="Akte geändert oder neu geöffnet; Vergleich erneut auswählen.";
-        foreach(var name in new[]{nameof(DossierSummary),nameof(DossierNext),nameof(DossierProgress),nameof(DossierReady),nameof(DossierSteps),nameof(DossierHypotheses),nameof(InvestigationPending),nameof(InvestigationSummary)})Notify(name);
+        foreach(var name in new[]{nameof(DossierSummary),nameof(DossierNext),nameof(DossierProgress),nameof(DossierReady),nameof(DossierSteps),nameof(DossierHypotheses),nameof(InvestigationPending),nameof(InvestigationSummary),nameof(WorkflowSummary)})Notify(name);
         DossierSelected=review.NextUnreviewed??review.Recommended;
         DossierStatus="Private Offline-Akte · "+review.Source+" · nicht automatisch gespeichert.";
     }

@@ -105,3 +105,6 @@ Delivered: same-package before/after comparison with source, label, chronology a
 
 ## 0.9.15 checkpoint (source only)
 Delivered: four instrument profiles, configurable up-to-four cursor-B instrument tiles in existing workspace, descriptive time-series analysis of missing samples, time gaps, duplicate timestamps, exact constant runs and largest adjacent delta; GUI and JSON CLI. Native path unchanged. Next offline: bounded parser robustness, accessibility/keyboard audit, declarative diagnostic sequences and simulated coolant/battery cases. P0 remains actual .NET build and Checks, GUI smoke tests, GD101 bench and verified GRA definitions. No release claim.
+
+## 0.9.16 checkpoint (source only)
+Delivered: bounded data-only workflow schema with known evidence keys, forward/self/cyclic reference rejection, explicit missing evidence, dependency gates, stable package fingerprint, Q5 RESUME example, Avalonia case panel and CLI; repeat-signal quality comparison for same source and gearbox context. Native path unchanged. Next: structured workflow packages for coolant/battery, virtual vehicle multi-topic scenarios, data provenance, keyboard/accessibility, local build and all checks. P0 remains actual .NET build, GUI smoke tests, GD101 bench and verified GRA definitions. No release claim.
