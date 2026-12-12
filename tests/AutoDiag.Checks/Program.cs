@@ -140,3 +140,43 @@ try{
     Assert(hs.DeleteEntry(note.Id)&&!hs.Entries(q.Id).Any(i=>i.Id==note.Id),"Explicit entry deletion");
 }finally{Directory.Delete(historyDir,true);}
 Console.WriteLine("All v0.6 checks passed.");
+
+// v0.7 deterministic agent; no adapter calls.
+const string header="step;channel;before;during;after\n";
+var transferAgent=AdaptiveDiagnosis.Cruise(header+"resume;16;0;1;0\nresume;01;0;0;0","automatic");
+Assert(transferAgent.NextStep?.Id=="transfer-resume"&&transferAgent.Source=="manual-unverified","Agent prioritizes observed transfer mismatch over missing signals");
+Assert(transferAgent.Evidence.Single(x=>x.Id=="clutch.01").State==EvidenceState.NotApplicable&&!transferAgent.Suggestions.Any(x=>x.Id=="collect-clutch"),"Automatic excludes clutch pedal");
+var bothAgent=AdaptiveDiagnosis.Cruise(header+"resume;16;0;0;0\nresume;01;0;0;0","manual");
+Assert(bothAgent.NextStep?.Id=="lever-resume","Two unchanged channels select signal-origin verification");
+var brakeAgent=AdaptiveDiagnosis.Cruise(header+"resume;16;0;1;0\nresume;01;0;0;0\nbrake-pedal;01;1;1;1","manual");
+Assert(brakeAgent.NextStep?.Id=="verify-brake-pedal","Pedal verification precedes lever investigation");
+var unknownAgent=AdaptiveDiagnosis.Cruise(SignalMatrix.Template);
+Assert(unknownAgent.NextStep?.Id=="gearbox"&&unknownAgent.Evidence.All(x=>x.State==EvidenceState.Missing),"Missing evidence remains missing, gearbox requested");
+var partialAgent=AdaptiveDiagnosis.Cruise(header+"set;16;0;1;0","automatic");
+Assert(!partialAgent.Suggestions.Any(x=>x.Id=="transfer-set")&&partialAgent.Suggestions.Any(x=>x.Id=="collect-set"),"Missing receiving signal is not a transfer failure");
+Assert(AdaptiveDiagnosis.Cruise(header+"on;16;0;1;1\noff;16;1;0;0","automatic").Evidence.Where(x=>x.Id is "on.16" or "off.16").All(x=>x.State==EvidenceState.Expected),"Latched switches use distinct expected transitions");
+Reject(()=>AdaptiveDiagnosis.Cruise(SignalMatrix.Template,"wrong"),"Unknown gearbox value rejected");
+Assert(AdaptiveDiagnosis.CruiseDemo(Full(Scenario.ResumeFault).Report()).NextStep?.Id=="demo-verify-resume","Demo fault prioritized and never promoted to manual");
+var demoAgent=AdaptiveDiagnosis.TelemetryReview("coolant",Telemetry.MakeDemo(120));
+Assert(demoAgent.Source=="simulation"&&demoAgent.Suggestions.All(x=>x.Action.StartsWith("Nur als Demo-Prüfplan")),"Demo telemetry suggestions explicitly synthetic");
+var snapshotAgent=AdaptiveDiagnosis.TelemetryReview("battery",Telemetry.MakeDemo(1));
+Assert(snapshotAgent.NextStep?.Id=="time-series","One sample cannot become a trend");
+Reject(()=>AdaptiveDiagnosis.TelemetryReview("battery",Telemetry.MakeDemo(1),"cold-start"),"Incompatible operating context rejected");
+var descending=Telemetry.MakeDemo(2);var agentFrameFirst=descending.Frames[0];var agentFrameLast=descending.Frames[1];
+agentFrameFirst=agentFrameFirst with{Values=agentFrameFirst.Values.Select(v=>v.Id=="coolant"?v with{Value=90}:v).ToArray()};
+agentFrameLast=agentFrameLast with{Values=agentFrameLast.Values.Select(v=>v.Id=="coolant"?v with{Value=80}:v).ToArray()};
+descending=descending with{Frames=[agentFrameFirst,agentFrameLast]};
+Assert(AdaptiveDiagnosis.TelemetryReview("coolant",descending,"warm-engine").NextStep?.Id=="warm-drop","Reported warm context plus falling endpoints chooses trend verification");
+Assert(AdaptiveDiagnosis.TelemetryReview("coolant",descending,"unknown").NextStep?.Id=="cold-context","Same data without context asks for context");
+var emptyFault=ObdFaults.ParseHex("43 00") with{Source="obd-mode03-experimental",Responder="7E8"};
+Assert(AdaptiveDiagnosis.Faults(emptyFault).NextStep?.Id=="oem-scan","Positive empty standard DTC list never ends diagnosis");
+Reject(()=>AdaptiveDiagnosis.Faults(emptyFault with{Status="timeout"}),"Failed DTC capture cannot become positive evidence");
+var agentDir=Path.Combine(Path.GetTempPath(),"autodiag-agent-"+Guid.NewGuid().ToString("N"));
+try{
+    var store=new HistoryStore(Path.Combine(agentDir,"history.db"));var profile=store.AddVehicle("Demo","Q5","unknown",2010,"unknown");
+    var entry=store.Add(profile.Id,"telemetry",ReportJson.Serialize(descending),"Demo");
+    var historical=HistoryAdvice.Review(store,entry.Id,"coolant");
+    Assert(historical.Historical&&historical.EntryId==entry.Id&&historical.Report.Source=="simulation","Historical agent preserves capture context and source");
+    Reject(()=>HistoryAdvice.Review(store,entry.Id,"cruise"),"Historical topic mismatch rejected");
+}finally{if(Directory.Exists(agentDir))Directory.Delete(agentDir,true);}
+Console.WriteLine("All v0.7 checks passed.");

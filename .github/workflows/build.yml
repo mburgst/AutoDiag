@@ -29,4 +29,5 @@ jobs:
       - run: dotnet run --project src/AutoDiag.Cli --configuration Release --no-build -- signal-decode examples/definitions-demo.json demo-switch DEMO DEMO-A 0001 synthetic AA0104
       - run: dotnet run --project src/AutoDiag.Cli --configuration Release --no-build -- uds-trace examples/uds-trace-demo.json
       - run: dotnet run --project src/AutoDiag.Cli --configuration Release --no-build -- history help
+      - run: dotnet run --project src/AutoDiag.Cli --configuration Release --no-build -- agent cruise examples/agent-resume-transfer.csv automatic
       - run: dotnet list AutoDiag.slnx package --vulnerable --include-transitive

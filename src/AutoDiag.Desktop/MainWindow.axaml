@@ -24,6 +24,7 @@
           <Button Classes="nav" Content="04  Fehlerspeicher" Command="{Binding NavigateCommand}" CommandParameter="3"/>
           <Button Classes="nav" Content="08  Diagnoseassistent" Command="{Binding NavigateCommand}" CommandParameter="7"/><Button Classes="nav" Content="09  Signalvergleich" Command="{Binding NavigateCommand}" CommandParameter="8"/><Button Classes="nav" Content="07  Live-Daten" Command="{Binding NavigateCommand}" CommandParameter="6"/><Button Classes="nav" Content="10  UDS / OEM" Command="{Binding NavigateCommand}" CommandParameter="9"/><Separator Margin="0,12"/>
           <Button Classes="nav" Content="11  Fahrzeughistorie" Command="{Binding NavigateCommand}" CommandParameter="10"/>
+          <Button Classes="nav" Content="12  Adaptive Diagnose" Command="{Binding NavigateCommand}" CommandParameter="11"/>
           <TextBlock Text="SYSTEM" Classes="muted" FontSize="11" Margin="10,0,0,8"/>
           <Button Classes="nav" Content="05  J2534 / Hardware" Command="{Binding NavigateCommand}" CommandParameter="4"/>
           <Button Classes="nav" Content="06  Bericht / Replay" Command="{Binding NavigateCommand}" CommandParameter="5"/>
@@ -33,7 +34,7 @@
       <TabControl Grid.Column="1" SelectedIndex="{Binding Page, Mode=TwoWay}" Margin="18,8,18,14">
         <TabItem Header="Übersicht">
           <ScrollViewer><StackPanel Spacing="16" Margin="6,18,6,6">
-            <TextBlock Classes="h1" Text="Diagnoseübersicht"/><TextBlock Classes="muted" Text="Entwicklungsstand 0.6.0 · lokale Workbench"/>
+            <TextBlock Classes="h1" Text="Diagnoseübersicht"/><TextBlock Classes="muted" Text="Entwicklungsstand 0.7.0 · lokale Workbench"/>
             <Grid ColumnDefinitions="*,*,*">
               <Border Classes="panel" Margin="0,0,8,0"><StackPanel Spacing="8"><TextBlock Classes="muted" Text="Fahrzeugprofil"/><TextBlock Classes="h2" Text="Audi Q5 8R"/><TextBlock Text="2.0 TDI · 2010"/></StackPanel></Border>
               <Border Grid.Column="1" Classes="panel" Margin="0,0,8,0"><StackPanel Spacing="8"><TextBlock Classes="muted" Text="Datenquelle"/><TextBlock Classes="h2" Text="Simulation"/><TextBlock Text="Keine echten Messwerte"/></StackPanel></Border>
@@ -124,8 +125,25 @@
           </StackPanel></Border>
           <TextBox Text="{Binding HistoryResult,Mode=OneWay}" IsReadOnly="True" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="180"/>
         </StackPanel></ScrollViewer></TabItem>
+        <TabItem Header="Adaptiv"><ScrollViewer><StackPanel Margin="6,18,6,6" Spacing="12">
+          <TextBlock Classes="h1" Text="Adaptive Diagnose · lokal"/>
+          <TextBlock Text="Offline-Auswertung. Keine Hardwarebefehle, keine automatische Vermischung von Quellen. Nach neuen Daten erneut auswerten." TextWrapping="Wrap"/>
+          <Border Classes="panel"><StackPanel Spacing="8"><TextBlock Classes="h2" Text="Tempomat / GRA"/>
+            <TextBlock Text="Manuelle Signalwerte aus dem Tab Signale verwenden. Getriebevariante: unknown = unbekannt, manual = Schalter, automatic = Automatik." TextWrapping="Wrap"/>
+            <ComboBox ItemsSource="{Binding AgentGearboxes}" SelectedItem="{Binding AgentGearbox,Mode=TwoWay}"/>
+            <WrapPanel><Button Margin="0,0,8,6" Content="Manuelle Signale auswerten" Command="{Binding AgentSignalsCommand}"/><Button Margin="0,0,8,6" Content="Aktuellen Demo-Test auswerten" Command="{Binding AgentDemoCommand}"/></WrapPanel>
+          </StackPanel></Border>
+          <Border Classes="panel"><StackPanel Spacing="8"><TextBlock Classes="h2" Text="Messwertaufzeichnung / Historie"/>
+            <TextBlock Text="Thema wählen. Geladene Aufzeichnung: coolant oder battery. Historie: zuerst eine Sitzung im Historien-Tab auswählen; Thema muss zur Sitzungsart passen." TextWrapping="Wrap"/>
+            <ComboBox ItemsSource="{Binding AgentTopics}" SelectedItem="{Binding AgentTopic,Mode=TwoWay}"/>
+            <TextBlock Text="Optionaler manueller Betriebskontext (nur geladene Aufzeichnung; Historie bleibt unbekannt)." TextWrapping="Wrap"/><ComboBox ItemsSource="{Binding AgentContexts}" SelectedItem="{Binding AgentContext,Mode=TwoWay}"/>
+            <WrapPanel><Button Margin="0,0,8,6" Content="Geladene Aufzeichnung auswerten" Command="{Binding AgentTelemetryCommand}"/><Button Margin="0,0,8,6" Content="Ausgewählte Historie auswerten" Command="{Binding AgentHistoryCommand}"/></WrapPanel>
+          </StackPanel></Border>
+          <Border Classes="panel"><StackPanel Spacing="8"><TextBlock Classes="muted" Text="Quelle der letzten Auswertung"/><TextBlock Text="{Binding AgentSource}" TextWrapping="Wrap"/><TextBlock Classes="h2" Text="Nächster sinnvoller Prüfschritt"/><TextBlock Text="{Binding AgentNext}" TextWrapping="Wrap"/></StackPanel></Border>
+          <TextBox Text="{Binding AgentResult,Mode=OneWay}" IsReadOnly="True" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="280" FontFamily="Consolas"/>
+        </StackPanel></ScrollViewer></TabItem>
       </TabControl>
     </Grid>
-    <Border Grid.Row="2" Background="#17283D" Padding="16,9"><Grid ColumnDefinitions="*,Auto"><TextBlock Foreground="#D4E1F1" Text="{Binding Footer}"/><TextBlock Grid.Column="1" Foreground="#A8BBD3" Text="READ-ONLY DESIGN  /  v0.6.0"/></Grid></Border>
+    <Border Grid.Row="2" Background="#17283D" Padding="16,9"><Grid ColumnDefinitions="*,Auto"><TextBlock Foreground="#D4E1F1" Text="{Binding Footer}"/><TextBlock Grid.Column="1" Foreground="#A8BBD3" Text="READ-ONLY DESIGN  /  v0.7.0"/></Grid></Border>
   </Grid>
 </Window>

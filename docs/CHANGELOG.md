@@ -34,3 +34,8 @@
 - Historical comparisons require chronological entries of same profile, source and kind; missing data is not zero, unconfirmed vehicle assignment explicit. Fault difference uses only positive internally consistent payloads with known capture timestamp.
 - New history tab and JSON CLI, individual private payload export/import and strictly reduced support summary. Local-only storage, no paid/cloud dependencies, no overwrite of new history export files. No secure deletion or encryption guarantee.
 - Added regression cases and dependency-audit CI step. Native diagnostic transport unchanged; tests and build pending.
+
+## 0.7.0 — adaptive offline diagnosis
+- Typed evidence, explicit source, ordered suggestions and stable next-step IDs. Manual GRA signal comparison prioritizes pedal and paired-channel discrepancies; transmission applicability, missing data and latched transitions handled.
+- Separate demo and imported telemetry review; coolant/battery operating context, coverage and descriptive endpoint changes. No OEM thresholds. Historical review reads one session, preserves capture timestamp and source, never merges sessions.
+- Avalonia adaptive diagnosis tab, JSON CLI and synthetic fixture, regression scenarios and CI entry. Existing native transport unchanged. No new package dependencies.

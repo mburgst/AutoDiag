@@ -1,0 +1,4 @@
+PASS: 10 XML/XAML/project files, 11 project references, 48 GUI command references, 12 navigation pages, JSON/YAML syntax, CLI routes.
+PASS: native J2534 source, project references/packages, SQLite schema and MIT license unchanged.
+PASS: independent Python SQLite schema smoke test (see tools/check_history_schema.py).
+NOT RUN: C# build, regression suite, desktop smoke test, GitHub CI, hardware.
