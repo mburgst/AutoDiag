@@ -15,9 +15,18 @@ public static class TelemetryComparison
     public static SeriesStatistics Describe(IReadOnlyList<TelemetryFrame> frames,string id)
     {
         var pid=ObdMode01.Pids.SingleOrDefault(p=>p.Key==id)??throw new InvalidDataException("Unbekannter Messwert.");
-        var samples=frames.Select(f=>(f.CapturedAt,Value:f.Values.SingleOrDefault(v=>v.Id==id)?.Value)).Where(s=>s.Value.HasValue).ToArray();
-        var values=samples.Select(x=>x.Value!.Value).ToArray();
-        return new(id,pid.Unit,frames.Count,values.Length,values.Length==0?null:values.Min(),values.Length==0?null:values.Max(),values.Length==0?null:values.Average(),values.Length==0?null:values[^1],values.Length==0?null:(frames[^1].CapturedAt-samples[^1].CapturedAt).TotalSeconds);
+        int count=0;
+        double min=double.PositiveInfinity,max=double.NegativeInfinity,mean=0,last=0;
+        DateTimeOffset lastAt=default;
+        foreach(var frame in frames)
+        {
+            var sample=frame.Values.SingleOrDefault(v=>v.Id==id)?.Value;
+            if(sample is not double value)continue;
+            count++; min=Math.Min(min,value); max=Math.Max(max,value);
+            mean+=(value-mean)/count; last=value; lastAt=frame.CapturedAt;
+        }
+        return new(id,pid.Unit,frames.Count,count,count==0?null:min,count==0?null:max,count==0?null:mean,
+            count==0?null:last,count==0?null:(frames[^1].CapturedAt-lastAt).TotalSeconds);
     }
     public static ComparisonResult Compare(TelemetryRecording recording,string primary,string secondary,int seconds=0)
     {

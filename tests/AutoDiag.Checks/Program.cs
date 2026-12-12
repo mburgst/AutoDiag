@@ -267,4 +267,26 @@ try {
     Assert(loadedRoute.Outcome=="positive"&&loadedRoute.Source=="offline-unverified"&&!RouteCheck.IsPositive(loadedRoute),"Route export roundtrip stays offline");
     try{RouteTimelineReview.SaveNew(routeFixture,routeFile);throw new Exception("Route overwritten");}catch(IOException){Console.WriteLine("PASS: Route export never overwrites");}
 } finally {File.Delete(routeFile);}
-Console.WriteLine("All v0.9.2 offline checks passed.");
+// v0.9.3: manual inventory evidence must not infer routes or installed equipment.
+var inv=ModuleInventory.DemoCapture();
+var invReview=ModuleInventory.Review(inv);
+Assert(invReview.Source=="simulation"&&invReview.ReportedPresent==2&&invReview.ReportedAbsent==1&&invReview.IdentityCandidates==1&&invReview.NotObserved==7,"Inventory demo counts and source");
+Assert(invReview.Modules.Single(x=>x.Address=="01").PartNumber=="DEMO","Inventory decodes matching identity DID");
+Assert(invReview.Modules.Single(x=>x.Address=="16") is {GatewayStatus:"reported-present",IdentityStatus:"no-response"},"No response does not imply not installed");
+Assert(invReview.Modules.Single(x=>x.Address=="19").GatewayStatus=="unknown","Missing gateway is unknown");
+Assert(ModuleInventory.Review(ModuleInventory.Parse(ReportJson.Serialize(inv with{Source="manual-unverified"}))).Source=="offline-unverified","Imported evidence stays offline");
+Reject(()=>ModuleInventory.Review(inv with{Source="live"}),"Invented live source rejected");
+Reject(()=>ModuleInventory.Review(inv with{Modules=[inv.Modules[0],inv.Modules[0]]}),"Duplicate address rejected");
+Reject(()=>ModuleInventory.Review(inv with{Modules=[inv.Modules[0] with{Address="7E0"}]}),"CAN ID is not a logical module address");
+Reject(()=>ModuleInventory.Review(inv with{Modules=[inv.Modules[0] with{PartReply="62F18930303031"}]}),"Wrong identity DID rejected");
+Reject(()=>ModuleInventory.Review(inv with{Modules=[inv.Modules[0] with{IdentityStatus="no-response"}]}),"Contradictory status and raw fields rejected");
+Reject(()=>ModuleInventory.Review(inv with{Modules=[inv.Modules[0] with{Protocol="kwp2000"}]}),"UDS identity not attributed to KWP");
+var contradiction=ModuleInventory.Review(inv with{Modules=[inv.Modules[0] with{GatewayStatus="reported-absent"}]});
+Assert(contradiction.IdentityCandidates==0&&contradiction.Modules.Single(x=>x.Address=="01").NextCheck.Contains("Widerspruch"),"Contradictory evidence explicitly flagged");
+Assert(ModuleInventory.Review(ModuleInventory.Empty()).NotObserved==VehicleCatalog.Q5.Count,"Empty inventory never claims installation");
+var statsEmpty=TelemetryComparison.Describe([],"coolant");
+Assert(statsEmpty.Available==0&&statsEmpty.Mean is null&&statsEmpty.LastAgeSeconds is null,"Empty stats preserve missing values");
+var statsInput=Telemetry.MakeDemo(20,false).Frames;
+var statsExpected=statsInput.Select(x=>x.Values.Single(v=>v.Id=="coolant").Value!.Value).Average();
+Assert(Math.Abs(TelemetryComparison.Describe(statsInput,"coolant").Mean!.Value-statsExpected)<1e-9,"Single pass statistics match average");
+Console.WriteLine("All v0.9.3 offline checks passed.");

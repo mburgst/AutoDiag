@@ -10,7 +10,8 @@ public sealed partial class MainViewModel
     public int PlotWindowIndex { get=>_windowIndex;set{if(value<0||value>=PlotWindows.Length)return;_windowIndex=value;Notify();RefreshComparison();} }
     public int SecondaryMetricIndex { get=>_secondaryMetricIndex;set{if(value<0||value>=Metrics.Count)return;_secondaryMetricIndex=value;Notify();RefreshComparison();} }
     public string SecondaryMetricKey=>Metrics[SecondaryMetricIndex].Key;
-    public IReadOnlyList<TelemetryFrame> PlotFrames=>TelemetryComparison.Window(VisibleFrames,new[]{0,60,300,900}[PlotWindowIndex]);
+    private IReadOnlyList<TelemetryFrame> _plotFrames=[];
+    public IReadOnlyList<TelemetryFrame> PlotFrames=>_plotFrames;
     public string PrimaryPlotSummary=>FormatSeries(TelemetryComparison.Describe(PlotFrames,MetricKey));
     public string SecondaryPlotSummary=>FormatSeries(TelemetryComparison.Describe(PlotFrames,SecondaryMetricKey));
     private static string FormatSeries(SeriesStatistics s)=>s.Available==0?$"Keine Werte · 0/{s.Frames}":$"Min {s.Minimum:F2} · Max {s.Maximum:F2} · Ø {s.Mean:F2} · Letzt {s.Last:F2} {s.Unit} · {s.Available}/{s.Frames} · Alter am Fensterende {s.LastAgeSeconds:F1} s";
@@ -33,7 +34,7 @@ public sealed partial class MainViewModel
     }
     private void PresetAction(Func<string> action){try{PresetStatus=action();}catch(Exception ex){PresetStatus="Fehler: "+ex.Message;}}
     private void SetPair(string a,string b){MetricIndex=Array.FindIndex(Metrics.ToArray(),p=>p.Key==a);SecondaryMetricIndex=Array.FindIndex(Metrics.ToArray(),p=>p.Key==b);}
-    private void RefreshComparison(){foreach(var n in new[]{nameof(SecondaryMetricKey),nameof(PlotFrames),nameof(PrimaryPlotSummary),nameof(SecondaryPlotSummary),nameof(PlotTimeSummary)})Notify(n);}
+    private void RefreshComparison(){_plotFrames=TelemetryComparison.Window(VisibleFrames,new[]{0,60,300,900}[PlotWindowIndex]);foreach(var n in new[]{nameof(SecondaryMetricKey),nameof(PlotFrames),nameof(PrimaryPlotSummary),nameof(SecondaryPlotSummary),nameof(PlotTimeSummary)})Notify(n);}
     private string _definitionPath="";
     private string _tracePath="";
     private string _offlineResult="Nur lokale Dateien; kein Fahrzeugzugriff.";

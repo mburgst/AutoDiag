@@ -1,0 +1,11 @@
+{
+  "schema": "autodiag.inventory.v1",
+  "source": "simulation",
+  "capturedAt": "2026-01-01T12:00:00+00:00",
+  "provenance": "Synthetic test data; no real ECU capture.",
+  "modules": [
+    {"address":"01","gatewayStatus":"reported-present","protocol":"uds","identityStatus":"response","partReply":"62 F1 87 44 45 4D 4F","versionReply":"62 F1 89 30 30 30 31"},
+    {"address":"16","gatewayStatus":"reported-present","protocol":"unknown","identityStatus":"no-response"},
+    {"address":"02","gatewayStatus":"reported-absent","protocol":"unknown","identityStatus":"not-tested"}
+  ]
+}

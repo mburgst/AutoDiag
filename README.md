@@ -1,4 +1,4 @@
-# AutoDiag 0.9.2 — lokale Fahrzeugdiagnose-Workbench
+# AutoDiag 0.9.3 — lokale Fahrzeugdiagnose-Workbench
 
 **Entwicklungsprototyp, Quellcode. Kein verifizierter Build, kein Hardwaretest.** Vorgesehen für Audi Q5 8R (2010), 2.0 TDI, GODIAG GD101, .NET 10 und Avalonia. Kein Cloud-Dienst und kein Abo erforderlich. Die OEM-Tempomatdiagnose bleibt Simulation bzw. manuelle Auswertung. Die Steuergeräteliste enthält unbestätigte Kandidaten, keinen Scan. Standard-OBD-Momentaufnahme, Mode-03-DTC-Abfrage, Adapterprobe und der begrenzte CLI-UDS-Read sind experimentell und am GD101 nicht getestet.
 
@@ -140,3 +140,9 @@ Added the Protokolle view, KWP2000 local/identity response decoder, limited dire
 - Existing experimental `obd-route` output adds a bounded host-side timeline (write accepted, empty read, ignored envelope, unrelated reply, pending, final reply or deadline), without adding ECU requests. The hardware page shows it and can save the last completed live test to a new local file.
 - Offline `route-review FILE` validates the final payload and timeline, normalizes provenance and reports elapsed time, event counts and any omitted events. `examples/route-trace-synthetic.json` is an original synthetic fixture. Old route evidence has no timing, not zero timing.
 - No raw CAN capture, no live gateway scan, no new VAG services, no general native transport abstraction, no verified hardware. See `docs/ROUTE-TIMELINE.md` and `docs/VALIDATION-v0.9.2.md` before use.
+
+## 0.9.3 — ECU inventory and workbench UX (source only)
+
+- Manual gateway/ECU evidence, searchable candidate list, native file dialogs and strict offline UDS identity validation; `inventory-template` / `inventory-review FILE`. No live VAG scan. See `docs/ECU-INVENTORY.md`.
+- Single left navigation, dashboard shortcuts, hardware busy feedback and input lock, reused plot frames and one-pass descriptive statistics.
+- Build, C# checks, actual GUI and GD101 validation pending. MIT and independent implementation unchanged.

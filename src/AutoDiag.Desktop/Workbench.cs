@@ -15,7 +15,8 @@ public sealed partial class MainViewModel
     private string _telemetryStatus="Keine Aufzeichnung geladen.";
     public string TelemetryStatus{get=>_telemetryStatus;private set{_telemetryStatus=value;Notify();}}
     public string TelemetrySource=>_recording?.Source switch{"simulation"=>"SIMULATION · synthetische Messwerte","obd-mode01-experimental"=>"EXPERIMENTELL · OBD-Standardwerte · Herkunft nicht unabhängig geprüft",_=>"Keine Daten"};
-    public IReadOnlyList<TelemetryFrame> VisibleFrames=>_recording?.Frames.Take(_replaying?_replayIndex:_recording.Frames.Count).ToArray()??[];
+    private IReadOnlyList<TelemetryFrame> _visibleFrames=[];
+    public IReadOnlyList<TelemetryFrame> VisibleFrames=>_visibleFrames;
     public IReadOnlyList<Measurement> LatestValues=>VisibleFrames.LastOrDefault()?.Values??[];
     public IReadOnlyList<ObdMode01.Pid> Metrics=>ObdMode01.Pids;
     private int _metricIndex=1;public int MetricIndex{get=>_metricIndex;set{if(value<0||value>=Metrics.Count)return;_metricIndex=value;Notify();Notify(nameof(MetricKey));Notify(nameof(MetricSummary));RefreshComparison();}}
@@ -27,12 +28,13 @@ public sealed partial class MainViewModel
     private string _telemetryPath=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments),"AutoDiag-telemetry.json");public string TelemetryPath{get=>_telemetryPath;set{_telemetryPath=value;Notify();}}
     public ICommand LiveStartCommand{get;private set;}=null!;public ICommand LiveStopCommand{get;private set;}=null!;public ICommand LiveSaveCommand{get;private set;}=null!;public ICommand LiveLoadCommand{get;private set;}=null!;public ICommand LiveReplayCommand{get;private set;}=null!;public ICommand LiveCsvCommand{get;private set;}=null!;
     public string AssessmentText=>string.Join("\n\n",CruiseAnalysis.Evaluate(_session.Report()).Hypotheses.Select(x=>$"{x.Category}\nBeobachtung: {x.Evidence}\nNächster Schritt: {x.NextCheck}"));
-    private Driver? _selectedDriver;public Driver? SelectedDriver{get=>_selectedDriver;set{if(_selectedDriver==value)return;_selectedDriver=value;ConfirmHardware=false;InvalidateHardware();PreflightText="Treiber oder Worker geändert; erneut prüfen.";ProbeStatus="Keine aktuelle Hardwareprobe.";EcuStatus="Keine aktuelle ECU-Abfrage.";Notify();Notify(nameof(WorkerPath));}}
-    private string _workerRoot=FindWorkerRoot();public string WorkerRoot{get=>_workerRoot;set{if(_workerRoot==value)return;_workerRoot=value;ConfirmHardware=false;InvalidateHardware();PreflightText="Treiber oder Worker geändert; erneut prüfen.";ProbeStatus="Keine aktuelle Hardwareprobe.";EcuStatus="Keine aktuelle ECU-Abfrage.";Notify();Notify(nameof(WorkerPath));}}
+    private Driver? _selectedDriver;public Driver? SelectedDriver{get=>_selectedDriver;set{if(HardwareBusy||_selectedDriver==value)return;_selectedDriver=value;ConfirmHardware=false;InvalidateHardware();PreflightText="Treiber oder Worker geändert; erneut prüfen.";ProbeStatus="Keine aktuelle Hardwareprobe.";EcuStatus="Keine aktuelle ECU-Abfrage.";Notify();Notify(nameof(WorkerPath));}}
+    private string _workerRoot=FindWorkerRoot();public string WorkerRoot{get=>_workerRoot;set{if(HardwareBusy||_workerRoot==value)return;_workerRoot=value;ConfirmHardware=false;InvalidateHardware();PreflightText="Treiber oder Worker geändert; erneut prüfen.";ProbeStatus="Keine aktuelle Hardwareprobe.";EcuStatus="Keine aktuelle ECU-Abfrage.";Notify();Notify(nameof(WorkerPath));}}
     public string WorkerPath=>Path.Combine(WorkerRoot,"probe-"+(SelectedDriver?.Architecture??"x86"),"AutoDiag.Cli.exe");
     private static string FindWorkerRoot(){DirectoryInfo? d=new DirectoryInfo(AppContext.BaseDirectory);while(d is not null){if(File.Exists(Path.Combine(d.FullName,"AutoDiag.slnx")))return Path.Combine(d.FullName,"artifacts");d=d.Parent;}return Path.Combine(AppContext.BaseDirectory,"artifacts");}
     private bool _confirmHardware;public bool ConfirmHardware{get=>_confirmHardware;set{_confirmHardware=value;Notify();}}
-    private bool _hardwareBusy;public bool HardwareBusy{get=>_hardwareBusy;private set{_hardwareBusy=value;Notify();}}
+    private bool _hardwareBusy;public bool HardwareBusy{get=>_hardwareBusy;private set{if(_hardwareBusy==value)return;_hardwareBusy=value;Notify();Notify(nameof(HardwareIdle));}}
+    public bool HardwareIdle=>!HardwareBusy;
     private string _probeStatus="Noch keine Hardwareprobe ausgeführt.";public string ProbeStatus{get=>_probeStatus;private set{_probeStatus=value;Notify();}}
     public ICommand ProbeCommand{get;private set;}=null!;
     private void InitializeWorkbench(){
@@ -53,7 +55,7 @@ public sealed partial class MainViewModel
         UpdateTelemetry();
     }
     private void FileAction(Func<string> action){try{TelemetryStatus=action();}catch(Exception ex){TelemetryStatus="Fehler: "+ex.Message;}}
-    private void UpdateTelemetry(){ReviewText="Aufzeichnung geändert; bitte neu auswerten.";foreach(var n in new[]{nameof(TelemetrySource),nameof(VisibleFrames),nameof(LatestValues),nameof(MetricSummary),nameof(FrameCount)})Notify(n);RefreshComparison();}
+    private void UpdateTelemetry(){_visibleFrames=_recording is null?[]:_replaying?_recording.Frames.Take(_replayIndex).ToArray():_recording.Frames;ReviewText="Aufzeichnung geändert; bitte neu auswerten.";foreach(var n in new[]{nameof(TelemetrySource),nameof(VisibleFrames),nameof(LatestValues),nameof(MetricSummary),nameof(FrameCount)})Notify(n);RefreshComparison();}
     private async Task RunProbe(){
         if(HardwareBusy)return;
         if(!ConfirmHardware||SelectedDriver is null){ProbeStatus="Treiber wählen und Hardwarezugriff ausdrücklich bestätigen.";return;}

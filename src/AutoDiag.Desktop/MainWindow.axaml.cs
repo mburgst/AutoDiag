@@ -1,6 +1,48 @@
 using Avalonia.Controls;
+using Avalonia.Interactivity;
+using Avalonia.Platform.Storage;
+using AutoDiag.Core;
 namespace AutoDiag.Desktop;
 public partial class MainWindow:Window
 {
     public MainWindow(){InitializeComponent();DataContext=new MainViewModel();}
+    private static readonly FilePickerFileType InventoryJson = new("AutoDiag JSON") {Patterns=["*.json"]};
+    private async void OpenInventory_Click(object? sender, RoutedEventArgs e)
+    {
+        if(DataContext is not MainViewModel vm)return;
+        try
+        {
+            if(!StorageProvider.CanOpen)throw new InvalidOperationException("Dateiauswahl nicht verfügbar; JSON direkt einfügen.");
+            var files=await StorageProvider.OpenFilePickerAsync(new(){Title="Lokales ECU-Inventar öffnen",AllowMultiple=false,FileTypeFilter=[InventoryJson]});
+            if(files.Count==0)return;
+            using var stream=await files[0].OpenReadAsync();
+            using var reader=new StreamReader(stream);
+            var buffer=new char[ModuleInventory.MaxBytes+1];
+            var count=await reader.ReadBlockAsync(buffer,0,buffer.Length);
+            if(count>ModuleInventory.MaxBytes)throw new InvalidDataException("Inventardatei zu groß.");
+            var capture=ModuleInventory.Parse(new string(buffer,0,count));
+            vm.ImportInventory(capture);
+        }
+        catch(Exception ex){vm.InventoryFileStatus("Import fehlgeschlagen; bisherige Ansicht unverändert: "+ex.Message);}
+    }
+    private async void SaveInventory_Click(object? sender, RoutedEventArgs e)
+    {
+        if(DataContext is not MainViewModel vm)return;
+        try
+        {
+            var capture=ModuleInventory.Parse(vm.InventoryInput);
+            if(!StorageProvider.CanSave)throw new InvalidOperationException("Dateiauswahl nicht verfügbar.");
+            var file=await StorageProvider.SaveFilePickerAsync(new(){Title="Privates ECU-Inventar speichern",SuggestedFileName="AutoDiag-inventory.json",DefaultExtension="json",FileTypeChoices=[InventoryJson],ShowOverwritePrompt=true});
+            if(file is null)return;
+            using(var stream=await file.OpenWriteAsync())
+            {
+                if(stream.CanSeek){stream.Position=0;stream.SetLength(0);}
+                using var writer=new StreamWriter(stream);
+                await writer.WriteAsync(ReportJson.Serialize(capture));
+                await writer.FlushAsync();
+            }
+            vm.InventoryFileStatus("Inventar lokal gespeichert. Vor Weitergabe Herkunft und private Angaben prüfen.");
+        }
+        catch(Exception ex){vm.InventoryFileStatus("Speichern fehlgeschlagen: "+ex.Message);}
+    }
 }
