@@ -240,4 +240,31 @@ Assert(FreezeFrameOffline.Decode(5,0,"42 05 01 82").Outcome=="unrelated","Freeze
 Assert(FreezeFrameOffline.Decode(5,0,"42 05 00").Outcome=="invalid","Freeze frame truncated");
 Assert(FreezeFrameOffline.Decode(5,0,"7F 02 31").Outcome=="negative","Freeze frame rejected not missing");
 Reject(()=>DiagnosticHex.Parse("GG",8),"Invalid hex rejected");
-Console.WriteLine("All v0.9.1 offline checks passed.");
+// v0.9.2: bounded host-side route timeline; no native calls.
+var routeFixture=RouteCheck.Interpret(Convert.FromHexString("410008000001"),"obd-route-experimental") with {
+    Timeline=new("autodiag.route-timeline.v1",[new(2,RouteEventKind.WriteAccepted),new(10,RouteEventKind.EmptyRead,9),new(20,RouteEventKind.FinalReply)],0,21)
+};
+var routeReplay=RouteTimelineReview.Replay(routeFixture);
+Assert(routeReplay.Source=="offline-unverified"&&!RouteCheck.IsPositive(routeReplay),"Imported route cannot authorize hardware");
+var routeReview=RouteTimelineReview.Analyze(new ScriptedRouteTransport(routeFixture));
+Assert(routeReview is {Outcome:"positive",ElapsedMs:21,RecordedEvents:3,OmittedEvents:0}&&routeReview.RecordedCounts["EmptyRead"]==1,"Route timeline review");
+Reject(()=>RouteTimelineReview.Replay(routeFixture with{Outcome="negative"}),"Contradictory outcome rejected");
+Reject(()=>RouteTimelineReview.Replay(routeFixture with{SupportedPids=[]}),"Contradictory PID bitmap rejected");
+Reject(()=>RouteTimelineReview.Replay(routeFixture with{Route="16"}),"Invented route mapping rejected");
+Reject(()=>RouteTimelineReview.Replay(routeFixture with{Timeline=routeFixture.Timeline! with{Events=[new(2,RouteEventKind.WriteAccepted),new(1,RouteEventKind.FinalReply)]}}),"Nonmonotonic trace rejected");
+Reject(()=>RouteTimelineReview.Replay(routeFixture with{Timeline=routeFixture.Timeline! with{Events=[new(2,RouteEventKind.WriteAccepted),new(20,RouteEventKind.Deadline)]}}),"Contradictory terminal event rejected");
+Reject(()=>RouteTimelineReview.Replay(routeFixture with{Timeline=routeFixture.Timeline! with{OmittedEvents=1}}),"False overflow marker rejected");
+Reject(()=>RouteTimelineReview.Replay(routeFixture with{Timeline=routeFixture.Timeline! with{Events=[new(2,RouteEventKind.WriteAccepted),new(5,RouteEventKind.EmptyRead,17),new(20,RouteEventKind.FinalReply)]}}),"Unexpected read status rejected");
+var routeNoReply=RouteCheck.Interpret(null,"offline-unverified") with{Timeline=new("autodiag.route-timeline.v1",[new(1,RouteEventKind.WriteAccepted),new(802,RouteEventKind.Deadline)],0,802)};
+Assert(RouteTimelineReview.Replay(routeNoReply).Outcome=="no-final-response","Deadline distinct from DTC-free or positive response");
+Assert(RouteTimelineReview.Analyze(new ScriptedRouteTransport(routeFixture with{Timeline=null})).ElapsedMs is null,"Legacy result has no timing, not zero");
+var routeOverflow=routeFixture with{Timeline=new("autodiag.route-timeline.v1",new[]{new RouteEvent(1,RouteEventKind.WriteAccepted)}.Concat(Enumerable.Range(2,127).Select(i=>new RouteEvent(i,RouteEventKind.EmptyRead,9))).ToArray(),4,150)};
+Assert(RouteTimelineReview.Analyze(new ScriptedRouteTransport(routeOverflow)).OmittedEvents==4,"Bounded trace reports omitted events");
+var routeFile=Path.Combine(Path.GetTempPath(),"autodiag-route-"+Guid.NewGuid().ToString("N")+".json");
+try {
+    RouteTimelineReview.SaveNew(routeFixture,routeFile);
+    var loadedRoute=RouteTimelineReview.Load(routeFile);
+    Assert(loadedRoute.Outcome=="positive"&&loadedRoute.Source=="offline-unverified"&&!RouteCheck.IsPositive(loadedRoute),"Route export roundtrip stays offline");
+    try{RouteTimelineReview.SaveNew(routeFixture,routeFile);throw new Exception("Route overwritten");}catch(IOException){Console.WriteLine("PASS: Route export never overwrites");}
+} finally {File.Delete(routeFile);}
+Console.WriteLine("All v0.9.2 offline checks passed.");

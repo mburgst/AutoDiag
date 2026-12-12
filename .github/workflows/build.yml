@@ -37,3 +37,4 @@ jobs:
       - run: dotnet run --project src/AutoDiag.Cli --configuration Release --no-build -- kwp-offline local 06 6106AABB
       - run: dotnet run --project src/AutoDiag.Cli --configuration Release --no-build -- tp20-offline examples/tp20-synthetic.txt
       - run: dotnet run --project src/AutoDiag.Cli --configuration Release --no-build -- freeze-offline 05 00 42050082
+      - run: dotnet run --project src/AutoDiag.Cli --configuration Release --no-build -- route-review examples/route-trace-synthetic.json

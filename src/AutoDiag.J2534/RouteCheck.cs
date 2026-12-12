@@ -2,7 +2,7 @@ using AutoDiag.Core;
 namespace AutoDiag.J2534;
 
 public record RouteEvidence(string Schema, string Source, string Route, DateTimeOffset CapturedAt,
-    string Outcome, string? ResponseHex, IReadOnlyList<string> SupportedPids, string Detail);
+    string Outcome, string? ResponseHex, IReadOnlyList<string> SupportedPids, string Detail, RouteTimeline? Timeline = null);
 
 // A single standard PID 00 reply is evidence of this route only, not an OEM module identity.
 public static class RouteCheck

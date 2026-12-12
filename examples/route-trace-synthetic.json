@@ -1,0 +1,15 @@
+{
+  "schema":"autodiag.route.v1",
+  "source":"offline-unverified",
+  "route":"11-bit ISO15765 500 kbit/s, 7E0/7E8",
+  "capturedAt":"2026-01-01T00:00:00Z",
+  "outcome":"positive",
+  "responseHex":"410008000001",
+  "supportedPids":["05","20"],
+  "detail":"Original synthetic fixture, not a vehicle reading.",
+  "timeline":{
+    "schema":"autodiag.route-timeline.v1",
+    "events":[{"elapsedMs":2,"kind":"writeAccepted"},{"elapsedMs":14,"kind":"ignoredEnvelope"},{"elapsedMs":30,"kind":"emptyRead","driverStatus":9},{"elapsedMs":58,"kind":"pending"},{"elapsedMs":92,"kind":"finalReply"}],
+    "omittedEvents":0,"elapsedMs":94
+  }
+}

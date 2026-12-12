@@ -10,6 +10,7 @@ public sealed partial class MainViewModel
     private string? _probedDriverId;
     private string? _snapshotDriverId;
     private string? _routeDriverId;
+    private RouteEvidence? _lastRouteEvidence;
     public ICommand RouteCommand{get;private set;}=null!;
     public ICommand DriverCheckCommand{get;private set;}=null!;
     private string _preflightText="Noch keine statische Treiberprüfung.";
@@ -45,7 +46,7 @@ public sealed partial class MainViewModel
         if(HardwareBusy)return;
         var driver=SelectedDriver;var path=WorkerPath;
         if(!ConfirmStationary){EcuStatus="Fahrzeug steht, Motor aus, Zündung an; einzelne PID-00-Abfrage bestätigen.";return;}
-        ConfirmStationary=false;_routeDriverId=null;_snapshotDriverId=null;_lastFaultReport=null;RealFaultText="Kein aktueller gültiger Mode-03-Befund.";
+        ConfirmStationary=false;_lastRouteEvidence=null;RouteTraceText="Neue Abfrage; bisheriger Trace verworfen.";RouteTraceStatus="Abfrage vorbereitet.";_routeDriverId=null;_snapshotDriverId=null;_lastFaultReport=null;RealFaultText="Kein aktueller gültiger Mode-03-Befund.";
         if(driver is null||_probedDriverId!=driver.Id||!File.Exists(path)||!OperatingSystem.IsWindows()){EcuStatus="Zuerst erfolgreichen Adaptertest durchführen.";return;}
         HardwareBusy=true;EcuStatus="Einzelne PID-00-Abfrage läuft …";
         try{
@@ -53,9 +54,12 @@ public sealed partial class MainViewModel
             if(r.ExitCode!=0)throw new IOException(r.Error);
             if(SelectedDriver?.Id!=driver.Id||WorkerPath!=path)throw new InvalidOperationException("Treiber oder Worker geändert.");
             var evidence=JsonSerializer.Deserialize<RouteEvidence>(r.Output,ReportJson.Options)??throw new InvalidDataException("Leere Antwort.");
+            if(evidence.Source!="obd-route-experimental"||evidence.Timeline is null)throw new InvalidDataException("Worker-Trace fehlt oder falsche Quelle; passenden Worker neu erstellen.");
+            var review=RouteTimelineReview.Analyze(new ScriptedRouteTransport(evidence));
+            _lastRouteEvidence=evidence;RouteTraceText=ReportJson.Serialize(review);RouteTraceStatus="Letzter abgeschlossener Live-Test; Auswertung als nicht verifiziert gekennzeichnet.";
             EcuStatus=evidence.Detail+"\nStatus: "+evidence.Outcome+" · Rohdaten: "+(evidence.ResponseHex??"keine");
             if(RouteCheck.IsPositive(evidence))_routeDriverId=driver.Id;else InvalidateHardware();
-        }catch(Exception ex){EcuStatus="Verbindungstest fehlgeschlagen: "+ex.Message;InvalidateHardware();}finally{HardwareBusy=false;}
+        }catch(Exception ex){EcuStatus="Verbindungstest fehlgeschlagen: "+ex.Message;RouteTraceStatus="Keine vollständige Kommunikationsaufzeichnung verfügbar.";InvalidateHardware();}finally{HardwareBusy=false;}
     }
     private async Task QueryEcu(bool faults)
     {
