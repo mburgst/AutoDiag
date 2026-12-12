@@ -7,6 +7,7 @@
 - Die geführte Tempomatakte bietet gezielte Auswahl des Prüfschritts. Neue manuelle Digitalaufnahmen protokollieren Eingabezeit und gemeldete Nichtunterstützung je Beobachtung. Altaufnahmen behalten ihr Schema und ihre bisherige Zeitsemantik. [Geführte Standprüfung](GUIDED-RECOVERY.md)
 - Manuelle Akten lassen sich über die stabile SQLite-Profil-ID einem lokalen Fahrzeugprofil zuordnen. Wiederholungsvergleich und Signalarchiv prüfen dieselbe ID in beiden Akten. [Diagnoseakte](DIAGNOSTIC-DOSSIER.md)
 - Die Fahrzeughistorie archiviert unabhängige Referenzbeobachtungen mit Originalzeit, Quelle und dokumentiertem Kontext. Der Dokumentationsplan und der profilgebundene Steuergerätevergleich stehen in Desktop und CLI bereit. SQLite v1 und v2 lassen sich sichern und wiederherstellen. [Referenzaufnahmen](REFERENCE-SCANS.md)
+- Die Desktop-Vorgaben für Direkt-Exporte und Sicherungen liegen im lokalen Anwendungsordner. Der Desktop bevorzugt die Worker des eigenen portablen Pakets, auch beim Start innerhalb des Projektverzeichnisses. [Lokales Windows-Paket](LOCAL-PACKAGE.md)
 
 ## 0.2.0
 

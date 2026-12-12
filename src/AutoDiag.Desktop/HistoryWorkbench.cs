@@ -26,7 +26,7 @@ public sealed partial class MainViewModel
     public string HistoryCaptured {get;set;}="";
     private string _historyInputPath="",_historyKind="telemetry",_historyReferenceContext="",_historyReferenceTopic="cruise";
     public string HistoryInputPath {get=>_historyInputPath;set{if(_historyInputPath==value)return;_historyInputPath=value;ConfirmHistoryReference=false;Notify();}}
-    public string HistoryOutputPath {get;set;}=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments),"AutoDiag-history-export.json");
+    public string HistoryOutputPath {get;set;}=DesktopFiles.DefaultPath("AutoDiag-history-export.json");
     public string[] HistoryKinds {get;}=["telemetry","cruise","faults",HistoryStore.ReferenceKind];
     public string HistoryKind {get=>_historyKind;set{if(_historyKind==value)return;_historyKind=value;ConfirmHistoryReference=false;Notify();Notify(nameof(HistoryReferenceImport));Notify(nameof(HistoryFaultImport));}}
     public bool HistoryReferenceImport=>HistoryKind==HistoryStore.ReferenceKind;
@@ -46,8 +46,8 @@ public sealed partial class MainViewModel
     private string _historyResult="Historie noch nicht geladen. Daten bleiben lokal.";
     public string HistoryResult {get=>_historyResult;private set{_historyResult=value;Notify();}}
     public string HistoryDatabasePath=>_history.DatabasePath;
-    public string BackupPath {get;set;}=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments),"AutoDiag-backup.db");
-    public string RestorePath {get;set;}=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments),"AutoDiag-restored.db");
+    public string BackupPath {get;set;}=DesktopFiles.DefaultPath("AutoDiag-backup.db");
+    public string RestorePath {get;set;}=DesktopFiles.DefaultPath("AutoDiag-restored.db");
     public ICommand HistoryBackupCommand{get;private set;}=null!;
     public ICommand HistoryVerifyBackupCommand{get;private set;}=null!;
     public ICommand HistoryRestoreCommand{get;private set;}=null!;
@@ -109,8 +109,8 @@ public sealed partial class MainViewModel
         }));
         HistoryCompareCommand=new ActionCommand(_=>HistoryAction(()=>_history.Compare(EntryId(),HistoryAfter?.Id??throw new InvalidOperationException("Spätere Sitzung auswählen."),HistoryMetric)));
         HistoryReferencePlanCommand=new ActionCommand(_=>HistoryAction(()=>_history.ReviewReferencePlan(EntryId(),HistoryReferenceTopic)));
-        HistoryExportCommand=new ActionCommand(_=>HistoryAction(()=>{HistoryStore.WriteNew(HistoryOutputPath,_history.Get(EntryId()).Payload);return new{path=HistoryOutputPath,privacy="private-raw-data"};}));
-        HistoryShareCommand=new ActionCommand(_=>HistoryAction(()=>{HistoryStore.WriteNew(HistoryOutputPath,ReportJson.Serialize(_history.ShareSummary(EntryId())));return new{path=HistoryOutputPath,privacy="allowlisted-summary-review-before-sharing"};}));
+        HistoryExportCommand=new ActionCommand(_=>HistoryAction(()=>{var entry=_history.Get(EntryId());HistoryStore.WriteNew(DesktopFiles.PrepareExport(HistoryOutputPath),entry.Payload);return new{path=HistoryOutputPath,privacy="private-raw-data"};}));
+        HistoryShareCommand=new ActionCommand(_=>HistoryAction(()=>{var summary=_history.ShareSummary(EntryId());HistoryStore.WriteNew(DesktopFiles.PrepareExport(HistoryOutputPath),ReportJson.Serialize(summary));return new{path=HistoryOutputPath,privacy="allowlisted-summary-review-before-sharing"};}));
         HistoryDeleteCommand=new ActionCommand(_=>HistoryAction(()=>{if(!ConfirmHistoryDelete)throw new InvalidOperationException("Löschung ausdrücklich bestätigen.");ConfirmHistoryDelete=false;var deleted=_history.DeleteEntry(EntryId());RefreshEntries();return new{deleted};}));
     }
 }

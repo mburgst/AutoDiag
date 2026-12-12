@@ -33,13 +33,20 @@ public sealed partial class MainViewModel
     public string SamplingInfo=>_recording?.Source=="simulation"&&_recording.Frames[0].CapturedAt==_captureStart&&_captureSchedule is {} s ? $"Demo-Zielintervall {s.IntervalMs} ms · {s.SkippedSlots} ausgelassene Zeitfenster (kein Nachholen)" : "Abtastrate gilt nur für die nächste Demo-Aufnahme.";
 
     private bool _cold;public bool ColdDemo{get=>_cold;set{_cold=value;Notify();}}
-    private string _telemetryPath=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments),"AutoDiag-telemetry.json");public string TelemetryPath{get=>_telemetryPath;set{_telemetryPath=value;Notify();}}
+    private string _telemetryPath=DesktopFiles.DefaultPath("AutoDiag-telemetry.json");public string TelemetryPath{get=>_telemetryPath;set{_telemetryPath=value;Notify();}}
     public ICommand LiveStartCommand{get;private set;}=null!;public ICommand LiveStopCommand{get;private set;}=null!;public ICommand LiveSaveCommand{get;private set;}=null!;public ICommand LiveLoadCommand{get;private set;}=null!;public ICommand LiveReplayCommand{get;private set;}=null!;public ICommand LiveCsvCommand{get;private set;}=null!;
     public string AssessmentText=>string.Join("\n\n",CruiseAnalysis.Evaluate(_session.Report()).Hypotheses.Select(x=>$"{x.Category}\nBeobachtung: {x.Evidence}\nNächster Schritt: {x.NextCheck}"));
     private Driver? _selectedDriver;public Driver? SelectedDriver{get=>_selectedDriver;set{if(HardwareBusy||_selectedDriver==value)return;_selectedDriver=value;ConfirmHardware=false;InvalidateHardware();PreflightText="Treiber oder Worker geändert; erneut prüfen.";ProbeStatus="Keine aktuelle Hardwareprobe.";EcuStatus="Keine aktuelle ECU-Abfrage.";Notify();Notify(nameof(WorkerPath));Notify(nameof(HardwareChecklist));}}
-    private string _workerRoot=FindWorkerRoot();public string WorkerRoot{get=>_workerRoot;set{if(HardwareBusy||_workerRoot==value)return;_workerRoot=value;ConfirmHardware=false;InvalidateHardware();PreflightText="Treiber oder Worker geändert; erneut prüfen.";ProbeStatus="Keine aktuelle Hardwareprobe.";EcuStatus="Keine aktuelle ECU-Abfrage.";Notify();Notify(nameof(WorkerPath));Notify(nameof(HardwareChecklist));}}
+    private string _workerRoot=FindWorkerRoot(AppContext.BaseDirectory);public string WorkerRoot{get=>_workerRoot;set{if(HardwareBusy||_workerRoot==value)return;_workerRoot=value;ConfirmHardware=false;InvalidateHardware();PreflightText="Treiber oder Worker geändert; erneut prüfen.";ProbeStatus="Keine aktuelle Hardwareprobe.";EcuStatus="Keine aktuelle ECU-Abfrage.";Notify();Notify(nameof(WorkerPath));Notify(nameof(HardwareChecklist));}}
     public string WorkerPath=>Path.Combine(WorkerRoot,"probe-"+(SelectedDriver?.Architecture??"x86"),"AutoDiag.Cli.exe");
-    private static string FindWorkerRoot(){DirectoryInfo? d=new DirectoryInfo(AppContext.BaseDirectory);while(d is not null){if(File.Exists(Path.Combine(d.FullName,"AutoDiag.slnx")))return Path.Combine(d.FullName,"artifacts");d=d.Parent;}return Path.Combine(AppContext.BaseDirectory,"artifacts");}
+    private static string FindWorkerRoot(string appDirectory)
+    {
+        var bundled=Path.Combine(appDirectory,"artifacts");
+        if(new[]{"x86","x64","arm64"}.Any(arch=>File.Exists(Path.Combine(bundled,"probe-"+arch,"AutoDiag.Cli.exe"))))return bundled;
+        for(DirectoryInfo? directory=new(appDirectory);directory is not null;directory=directory.Parent)
+            if(File.Exists(Path.Combine(directory.FullName,"AutoDiag.slnx")))return Path.Combine(directory.FullName,"artifacts");
+        return bundled;
+    }
     private bool _confirmHardware;public bool ConfirmHardware{get=>_confirmHardware;set{_confirmHardware=value;Notify();}}
     private bool _hardwareBusy;public bool HardwareBusy{get=>_hardwareBusy;private set{if(_hardwareBusy==value)return;_hardwareBusy=value;Notify();Notify(nameof(HardwareIdle));Notify(nameof(HardwareChecklist));Notify(nameof(CanCancelHardware));}}
     public bool HardwareIdle=>!HardwareBusy&&!HardwareLocked;
@@ -49,9 +56,9 @@ public sealed partial class MainViewModel
         _timer.Tick+=(_,_)=>TickTelemetry();
         LiveStartCommand=new ActionCommand(_=>{_timer.Stop();_replaying=false;_activeCold=ColdDemo;_captureStart=DateTimeOffset.UtcNow;_captureSchedule=new SamplingSchedule(DemoInterval);_recording=Telemetry.MakeDemo(1,_activeCold) with {Frames=[Telemetry.DemoFrame(0,_activeCold) with {CapturedAt=_captureStart}]};_timer.Interval=TimeSpan.FromMilliseconds(DemoInterval);_captureClock.Restart();TelemetryStatus="Demo-Aufzeichnung läuft; keine ECU-Abfragen.";Notify(nameof(SamplingInfo));UpdateTelemetry();_timer.Start();});
         LiveStopCommand=new ActionCommand(_=>{_timer.Stop();_captureClock.Stop();TelemetryStatus="Aufzeichnung / Replay angehalten.";});
-        LiveSaveCommand=new ActionCommand(_=>FileAction(()=>{if(_recording is null)throw new InvalidOperationException("Keine Daten.");Telemetry.Save(_recording,TelemetryPath);return "JSON gespeichert: "+TelemetryPath;}));
+        LiveSaveCommand=new ActionCommand(_=>FileAction(()=>{if(_recording is null)throw new InvalidOperationException("Keine Daten.");Telemetry.Save(_recording,DesktopFiles.PrepareExport(TelemetryPath));return "JSON gespeichert: "+TelemetryPath;}));
         LiveLoadCommand=new ActionCommand(_=>FileAction(()=>{_timer.Stop();var loaded=Telemetry.Load(TelemetryPath);_recording=loaded;_replaying=false;UpdateTelemetry();return "Import geladen; Quelle siehe Kennzeichnung.";}));
-        LiveCsvCommand=new ActionCommand(_=>FileAction(()=>{if(_recording is null)throw new InvalidOperationException("Keine Daten.");var csv=Path.ChangeExtension(TelemetryPath,".csv");Telemetry.Csv(_recording,csv);return "CSV gespeichert: "+csv;}));
+        LiveCsvCommand=new ActionCommand(_=>FileAction(()=>{if(_recording is null)throw new InvalidOperationException("Keine Daten.");var csv=Path.ChangeExtension(TelemetryPath,".csv");Telemetry.Csv(_recording,DesktopFiles.PrepareExport(csv));return "CSV gespeichert: "+csv;}));
         LiveReplayCommand=new ActionCommand(_=>{if(_recording is null)return;_timer.Stop();_captureClock.Stop();_timer.Interval=TimeSpan.FromSeconds(1);_replaying=true;_replayIndex=1;UpdateTelemetry();TelemetryStatus="Replay · Originalzeit (Anzeige aktualisiert mit 1 Hz).";_replayClock.Restart();_timer.Start();});
         ProbeCommand=new ActionCommand(async _=>await RunProbe());
     }

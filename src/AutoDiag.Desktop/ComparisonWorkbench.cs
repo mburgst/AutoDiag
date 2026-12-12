@@ -16,7 +16,7 @@ public sealed partial class MainViewModel
     public string SecondaryPlotSummary=>FormatSeries(TelemetryComparison.Describe(PlotFrames,SecondaryMetricKey));
     private static string FormatSeries(SeriesStatistics s)=>s.Available==0?$"Keine Werte · 0/{s.Frames}":$"Min {s.Minimum:F2} · Max {s.Maximum:F2} · Ø {s.Mean:F2} · Letzt {s.Last:F2} {s.Unit} · {s.Available}/{s.Frames} · Alter am Fensterende {s.LastAgeSeconds:F1} s";
     public string PlotTimeSummary=>PlotFrames.Count==0?"Keine Zeitachse":$"Gemeinsame Zeitachse: {PlotFrames[0].CapturedAt:HH:mm:ss} – {PlotFrames[^1].CapturedAt:HH:mm:ss} ({(PlotFrames[^1].CapturedAt-PlotFrames[0].CapturedAt).TotalSeconds:F1} s)";
-    private string _presetPath=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments),"AutoDiag-plot-preset.json");
+    private string _presetPath=DesktopFiles.DefaultPath("AutoDiag-plot-preset.json");
     private string _presetStatus="Favoriten enthalten ausschließlich Diagrammeinstellungen, keine Fahrzeugdaten.";
     public string PresetPath{get=>_presetPath;set{_presetPath=value;Notify();}}
     public string PresetStatus{get=>_presetStatus;private set{_presetStatus=value;Notify();}}
@@ -29,7 +29,7 @@ public sealed partial class MainViewModel
         CoolingPresetCommand=new ActionCommand(_=>SetPair("coolant","rpm"));
         BatteryPresetCommand=new ActionCommand(_=>SetPair("voltage","rpm"));
         LoadPresetCommand=new ActionCommand(_=>SetPair("load","maf"));
-        SavePresetCommand=new ActionCommand(_=>PresetAction(()=>{PlotPresets.Save(new("autodiag.plot-preset.v1",MetricKey,SecondaryMetricKey,new[]{0,60,300,900}[PlotWindowIndex]),PresetPath);return "Favorit gespeichert.";}));
+        SavePresetCommand=new ActionCommand(_=>PresetAction(()=>{PlotPresets.Save(new("autodiag.plot-preset.v1",MetricKey,SecondaryMetricKey,new[]{0,60,300,900}[PlotWindowIndex]),DesktopFiles.PrepareExport(PresetPath));return "Favorit gespeichert.";}));
         RestorePresetCommand=new ActionCommand(_=>PresetAction(()=>{var p=PlotPresets.Load(PresetPath);SetPair(p.Primary,p.Secondary);PlotWindowIndex=Array.IndexOf(new[]{0,60,300,900},p.WindowSeconds);return "Favorit geladen.";}));
     }
     private void PresetAction(Func<string> action){try{PresetStatus=action();}catch(Exception ex){PresetStatus="Fehler: "+ex.Message;}}
