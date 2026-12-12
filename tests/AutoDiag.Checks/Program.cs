@@ -840,3 +840,26 @@ try{
     Reject(()=>WorkerJournalReview.Parse("{\"schema\":\"autodiag.worker-stage.v1\",\"schema\":\"autodiag.worker-stage.v1\",\"stage\":\"Process\",\"state\":\"Enter\",\"utc\":\"2026-01-01T00:00:00Z\"}"),"Duplicate journal field rejected");
     File.WriteAllText(journalPath21,"");Assert(WorkerJournalReview.Load(journalPath21).ProcessStatus=="unknown","Empty journal not successful");
 }finally{journalDir21.Delete(true);}
+
+// v0.9.22 — reference scans are offline observations, never vehicle permissions.
+var ref22=ReferenceScans.Demo(false);var cand22=ReferenceScans.Demo(true);
+var cmp22=ReferenceScans.Compare(ref22,cand22);
+Assert(cmp22.Source=="simulation"&&cmp22.Modules.Count==10,"Reference comparison stays simulation and covers catalog");
+Assert(cmp22.Modules.Single(x=>x.Address=="16").ReachabilityState=="candidate-no-response","Reference reply vs candidate silence remains distinct");
+Assert(cmp22.Modules.Single(x=>x.Address=="03").ReachabilityState=="candidate-negative","Reference reply vs candidate negative distinct");
+Assert(cmp22.Modules.Single(x=>x.Address=="19").ReachabilityState=="incomplete","Omitted module not claimed absent");
+Assert(cmp22.Modules.Single(x=>x.Address=="01").Fields.Single(x=>x.Field=="installation").State=="incomplete","Unknown installation not a mismatch");
+Assert(cmp22.Modules.Single(x=>x.Address=="01").Fields.Single(x=>x.Field=="partNumber").State=="match","Nominal part number comparison");
+Assert(ReferenceScans.Compare(ref22 with{Source="manual-unverified"},cand22 with{Source="manual-unverified"}).Source=="offline-unverified","Manual reference never becomes live");
+Reject(()=>ReferenceScans.Compare(ref22,cand22 with{Source="manual-unverified"}),"Mixed reference sources rejected");
+Reject(()=>ReferenceScans.Compare(ref22,cand22 with{VehicleAlias="other"}),"Different nominal vehicle rejected");
+Reject(()=>ReferenceScans.Compare(ref22,cand22 with{Tool="carport"}),"Same tool not independent reference");
+Reject(()=>ReferenceScans.Compare(ref22,cand22 with{CapturedAt=ref22.CapturedAt}),"Identical nominal acquisition timestamps rejected");
+Reject(()=>ReferenceScans.Validate(cand22 with{Modules=[cand22.Modules[0],cand22.Modules[0]]}),"Duplicate reference module rejected");
+Reject(()=>ReferenceScans.Validate(cand22 with{Modules=[new("7E0","responded","unknown")]}),"CAN ID not allowed as logical address");
+Reject(()=>ReferenceScans.Validate(cand22 with{Modules=[new("16","no-response","unknown","part")]}),"Identity on missing response rejected");
+Reject(()=>ReferenceScans.Parse(ReportJson.Serialize(ref22).Replace("\"tool\": \"carport\"","\"tool\": \"carport\", \"tool\": \"autodiag\"")),"Duplicate reference field rejected");
+Reject(()=>ReferenceScans.Parse(ReportJson.Serialize(ref22).Replace("+00:00","")),"Reference timestamp requires offset");
+Reject(()=>ReferenceScans.Parse(ReportJson.Serialize(ref22).Replace("\"source\": \"simulation\"","\"source\": \"simulation\", \"canRoute\": \"7E0\"")),"Unknown route field rejected");
+Reject(()=>ModuleInventory.Parse(ReportJson.Serialize(inv).Replace("\"source\": \"simulation\"","\"source\": \"simulation\", \"source\": \"manual-unverified\"")),"Duplicate inventory field rejected");
+Reject(()=>ModuleInventory.Parse(ReportJson.Serialize(inv).Replace("+00:00","")),"Inventory requires offset");

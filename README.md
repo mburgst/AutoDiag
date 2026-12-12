@@ -237,3 +237,7 @@ Reine JSON-Pakete mit MIT-Lizenzangabe, Herkunft, versionierten Offline-Regeln u
 - Cancel button for supervised GUI workers; direct-child exit confirmation, no automatic retry, session lock on unconfirmed termination. Optional local stage journal, disabled by default.
 - Adjustable **simulated** acquisition intervals (250/500/1000/2000 ms) with skipped-slot accounting. No continuous native polling.
 - See [DRIVER-LIFECYCLE.md](docs/DRIVER-LIFECYCLE.md) for limitations, commands, and first-test precautions. No actual C# build or hardware validation in this environment.
+
+### v0.9.22 – independent reference comparisons
+
+Optional, offline manual comparison of reference-tool and AutoDiag module observations; strict JSON, provenance and separate reachability/installation/identity fields. Existing Steuergeräte view, CLI, safe new-file export. See [reference scans](docs/REFERENCE-SCANS.md). `validate-offline.ps1` runs build and offline suites without opening a driver. No new native requests; actual C# build and GD101 tests pending.

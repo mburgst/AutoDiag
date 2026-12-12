@@ -20,6 +20,7 @@ public sealed partial class MainViewModel
     public ICommand InventoryResetCommand {get;private set;}=null!;
     private void InitializeInventory()
     {
+        InitializeReferenceScans();
         InventoryAnalyzeCommand=new ActionCommand(_=>AnalyzeInventory());
         InventoryDemoCommand=new ActionCommand(_=>{InventoryInput=ReportJson.Serialize(ModuleInventory.DemoCapture());AnalyzeInventory();});
         InventoryResetCommand=new ActionCommand(_=>{InventoryInput=ReportJson.Serialize(ModuleInventory.Empty());ModuleSearch="";});

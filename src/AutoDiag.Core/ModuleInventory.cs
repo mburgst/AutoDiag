@@ -1,3 +1,4 @@
+using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 
@@ -28,20 +29,24 @@ public static class ModuleInventory
     {
         if (text is null || System.Text.Encoding.UTF8.GetByteCount(text) > MaxBytes)
             throw new InvalidDataException("Inventardatei zu groß oder fehlt.");
-        var capture = JsonSerializer.Deserialize<InventoryCapture>(text, Strict)
-            ?? throw new InvalidDataException("Leeres Inventar.");
-        _ = Review(capture);
-        return capture;
+        try {
+            using var doc=JsonDocument.Parse(text,new JsonDocumentOptions{MaxDepth=12});
+            void Check(JsonElement e){if(e.ValueKind==JsonValueKind.Object){var names=new HashSet<string>(StringComparer.OrdinalIgnoreCase);foreach(var p in e.EnumerateObject()){if(!names.Add(p.Name))throw new InvalidDataException("Doppeltes Inventarfeld.");Check(p.Value);}}else if(e.ValueKind==JsonValueKind.Array)foreach(var x in e.EnumerateArray())Check(x);}
+            var root=doc.RootElement;Check(root);
+            if(root.ValueKind!=JsonValueKind.Object||!root.TryGetProperty("capturedAt",out var stamp)||stamp.ValueKind!=JsonValueKind.String)throw new InvalidDataException("Erfassungszeit fehlt.");
+            var t=stamp.GetString();if(t is null||!(t.EndsWith('Z')||(t.Length>=6&&(t[^6] is '+' or '-')&&t[^3]==':')))throw new InvalidDataException("Explizite Zeitzone erforderlich.");
+            var capture = root.Deserialize<InventoryCapture>(Strict) ?? throw new InvalidDataException("Leeres Inventar.");
+            _ = Review(capture);return capture;
+        }catch(JsonException ex){throw new InvalidDataException("Ungültiges Inventar-JSON.",ex);}
     }
     public static InventoryCapture Load(string path)
     {
-        using var stream = File.OpenRead(path);
-        if (stream.Length > MaxBytes) throw new InvalidDataException("Inventardatei zu groß.");
-        using var reader = new StreamReader(stream);
-        var buffer = new char[MaxBytes + 1];
-        var count = reader.ReadBlock(buffer, 0, buffer.Length);
-        if (count > MaxBytes) throw new InvalidDataException("Inventardatei zu groß.");
-        return Parse(new string(buffer, 0, count));
+        using var stream=File.OpenRead(path);
+        if(stream.Length>MaxBytes)throw new InvalidDataException("Inventardatei zu groß.");
+        var bytes=new byte[checked((int)stream.Length)+1];int n=stream.ReadAtLeast(bytes,bytes.Length,false);
+        if(n!=bytes.Length-1)throw new InvalidDataException("Dateigröße während des Lesens verändert.");
+        try{return Parse(new UTF8Encoding(false,true).GetString(bytes,0,n).TrimStart('\uFEFF'));}
+        catch(DecoderFallbackException ex){throw new InvalidDataException("Ungültiges UTF-8.",ex);}
     }
     public static InventoryCapture Empty() => new("autodiag.inventory.v1", "manual-unverified",
         DateTimeOffset.UtcNow, "Eigene manuelle Zuordnung; Quelle und ursprünglichen Erfassungszeitpunkt eintragen.", []);

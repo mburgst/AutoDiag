@@ -1,0 +1,41 @@
+using System.Windows.Input;
+using AutoDiag.Core;
+namespace AutoDiag.Desktop;
+
+public record ReferenceRowView(string Heading,string Details,string NextCheck);
+public sealed partial class MainViewModel
+{
+    private string _referenceScanInput=ReportJson.Serialize(ReferenceScans.Template("carport"));
+    private string _candidateScanInput=ReportJson.Serialize(ReferenceScans.Template("autodiag"));
+    private string _referenceScanStatus="Noch kein Vergleich. Nur lokale, manuell zugeordnete Beobachtungen.";
+    private IReadOnlyList<ReferenceRowView> _referenceRows=[];
+    private ReferenceComparison? _referenceResult;
+    public ReferenceComparison? CurrentReferenceResult => _referenceResult;
+    public string ReferenceScanInput {get=>_referenceScanInput;set{if(_referenceScanInput==value)return;_referenceScanInput=value??"";Notify();InvalidateReference();}}
+    public string CandidateScanInput {get=>_candidateScanInput;set{if(_candidateScanInput==value)return;_candidateScanInput=value??"";Notify();InvalidateReference();}}
+    public string ReferenceScanStatus {get=>_referenceScanStatus;private set{_referenceScanStatus=value;Notify();}}
+    public IReadOnlyList<ReferenceRowView> ReferenceRows {get=>_referenceRows;private set{_referenceRows=value;Notify();}}
+    public ICommand ReferenceCompareCommand {get;private set;}=null!;
+    public ICommand ReferenceDemoCommand {get;private set;}=null!;
+    public ICommand ReferenceResetCommand {get;private set;}=null!;
+    private void InitializeReferenceScans(){
+        ReferenceCompareCommand=new ActionCommand(_=>CompareReferenceScans());
+        ReferenceDemoCommand=new ActionCommand(_=>{ReferenceScanInput=ReportJson.Serialize(ReferenceScans.Demo(false));CandidateScanInput=ReportJson.Serialize(ReferenceScans.Demo(true));CompareReferenceScans();});
+        ReferenceResetCommand=new ActionCommand(_=>{ReferenceScanInput=ReportJson.Serialize(ReferenceScans.Template("carport"));CandidateScanInput=ReportJson.Serialize(ReferenceScans.Template("autodiag"));InvalidateReference();});
+    }
+    private void InvalidateReference(){_referenceResult=null;ReferenceRows=[];ReferenceScanStatus="Eingabe geändert; bitte erneut vergleichen.";}
+    private void CompareReferenceScans(){
+        InvalidateReference();
+        try{
+            var result=ReferenceScans.Compare(ReferenceScans.Parse(ReferenceScanInput),ReferenceScans.Parse(CandidateScanInput));
+            ReferenceRows=result.Modules.Select(m=>new ReferenceRowView($"{m.Address} · {m.Name}",
+                string.Join("\n",m.Fields.Select(f=>$"{FieldLabel(f.Field)}: {ValueLabel(f.Reference)} / {ValueLabel(f.Candidate)} · {StateLabel(f.State)}")),m.NextCheck)).ToArray();
+            _referenceResult=result;
+            ReferenceScanStatus=$"{result.Source.ToUpperInvariant()} · {result.ReferenceTool} {result.ReferenceToolVersion} ({result.ReferenceTime:O}) / {result.CandidateTool} {result.CandidateToolVersion} ({result.CandidateTime:O})\n{result.Limitation}";
+        }catch(Exception ex){ReferenceScanStatus="Vergleich nicht möglich: "+ex.Message;}
+    }
+    public void ReferenceFileStatus(string message){ReferenceScanStatus=message+"\n"+(_referenceResult?.Limitation??"Kein gültiger Vergleich.");}
+    private static string FieldLabel(string s)=>s switch{"reachability"=>"Antwort","installation"=>"Verbau","partNumber"=>"Teilenummer","softwareVersion"=>"Softwareversion","protocol"=>"Protokoll",_=>s};
+    private static string StateLabel(string s)=>s switch{"match"=>"gleich","different"=>"abweichend",_=>"unvollständig"};
+    private static string ValueLabel(string? s)=>s switch{null=>"nicht erfasst","responded"=>"Antwort","negative"=>"abgelehnt","no-response"=>"keine Antwort","reported-present"=>"als verbaut gemeldet","reported-absent"=>"als nicht verbaut gemeldet","unknown"=>"unbekannt",_=>s};
+}

@@ -1,0 +1,42 @@
+{
+  "schema": "autodiag.reference-scan.v1",
+  "source": "simulation",
+  "tool": "carport",
+  "toolVersion": "DEMO",
+  "vehicleAlias": "synthetischer-q5",
+  "capturedAt": "2026-01-01T12:00:00Z",
+  "modules": [
+    {
+      "address": "01",
+      "reachability": "responded",
+      "installation": "reported-present",
+      "partNumber": "DEMO-A",
+      "softwareVersion": "0001",
+      "protocol": "uds"
+    },
+    {
+      "address": "16",
+      "reachability": "responded",
+      "installation": "reported-present",
+      "partNumber": "DEMO-B",
+      "softwareVersion": "0002",
+      "protocol": "kwp2000"
+    },
+    {
+      "address": "03",
+      "reachability": "responded",
+      "installation": "unknown",
+      "partNumber": null,
+      "softwareVersion": null,
+      "protocol": null
+    },
+    {
+      "address": "19",
+      "reachability": "responded",
+      "installation": "reported-present",
+      "partNumber": null,
+      "softwareVersion": null,
+      "protocol": null
+    }
+  ]
+}

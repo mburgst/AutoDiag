@@ -1,0 +1,5 @@
+# Validation v0.9.22
+
+Executed: dependency-free static source check (10 XML files, 11 project references, 19 tabs, 104 distinct GUI command references, 31 click handler references, 16 JSON examples, 258 named type declarations). Existing independent Python checks passed: SQLite schema and backup, 1,000 correlation comparisons, 100,000 sampling calculations, 64 workflow combinations. These do not execute the C# implementation. New reference comparison C# checks authored (19 assertions/rejections), not executed. GitHub CI and preflight updated, not executed.
+
+.NET SDK unavailable in this container (`command -v dotnet` returned no executable); therefore no actual compile, Avalonia runtime, PowerShell script or hardware test. No native requests introduced, J2534 sources and MIT license unchanged. Reference data is manually normalized, not a parser for CarPort's export or verified OEM routing. No independent license/provenance audit. Build on Windows with `validate-offline.ps1` before hardware use. No release claimed.

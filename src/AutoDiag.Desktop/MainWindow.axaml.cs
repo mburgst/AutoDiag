@@ -23,6 +23,32 @@ public partial class MainWindow:Window
             if(files.Count!=0)vm.OpenJournalReview(files[0].TryGetLocalPath()??throw new InvalidOperationException("Lokale Datei erforderlich."));
         }catch(Exception ex){vm.JournalFileStatus("Journal nicht geöffnet: "+ex.Message);}
     }
+    private async void OpenReferenceScan_Click(object? sender,RoutedEventArgs e)=>await OpenReferenceScan(false);
+    private async void OpenCandidateScan_Click(object? sender,RoutedEventArgs e)=>await OpenReferenceScan(true);
+    private async Task OpenReferenceScan(bool candidate)
+    {
+        if(DataContext is not MainViewModel vm)return;
+        try{
+            var files=await StorageProvider.OpenFilePickerAsync(new(){Title="Lokalen Referenzscan öffnen",AllowMultiple=false,FileTypeFilter=[InventoryJson]});
+            if(files.Count==0)return;
+            var path=files[0].TryGetLocalPath()??throw new InvalidOperationException("Lokale Datei erforderlich.");
+            var capture=await Task.Run(()=>ReferenceScans.Load(path));
+            if(candidate)vm.CandidateScanInput=ReportJson.Serialize(capture);else vm.ReferenceScanInput=ReportJson.Serialize(capture);
+        }catch(Exception ex){vm.ReferenceFileStatus("Referenzscan nicht geöffnet: "+ex.Message);}
+    }
+    private async void SaveReferenceComparison_Click(object? sender,RoutedEventArgs e)
+    {
+        if(DataContext is not MainViewModel vm)return;
+        try{
+            var result=vm.CurrentReferenceResult??throw new InvalidOperationException("Zuerst einen gültigen Vergleich erstellen.");
+            var file=await StorageProvider.SaveFilePickerAsync(new(){Title="Privaten Vergleich als neue Datei speichern",SuggestedFileName="AutoDiag-reference-comparison.json",DefaultExtension="json",FileTypeChoices=[InventoryJson],ShowOverwritePrompt=true});
+            if(file is null)return;
+            var path=file.TryGetLocalPath()??throw new InvalidOperationException("Lokale Datei erforderlich.");
+            if(!ReferenceEquals(result,vm.CurrentReferenceResult))throw new InvalidOperationException("Vergleich wurde geändert; erneut prüfen.");
+            await Task.Run(()=>DiagnosticDossier.SaveNewText(path,ReportJson.Serialize(result)));
+            vm.ReferenceFileStatus("Vergleich lokal gespeichert. Vor Weitergabe private Angaben prüfen.");
+        }catch(Exception ex){vm.ReferenceFileStatus("Speichern fehlgeschlagen: "+ex.Message);}
+    }
     private async void OpenInventory_Click(object? sender, RoutedEventArgs e)
     {
         if(DataContext is not MainViewModel vm)return;
@@ -31,12 +57,8 @@ public partial class MainWindow:Window
             if(!StorageProvider.CanOpen)throw new InvalidOperationException("Dateiauswahl nicht verfügbar; JSON direkt einfügen.");
             var files=await StorageProvider.OpenFilePickerAsync(new(){Title="Lokales ECU-Inventar öffnen",AllowMultiple=false,FileTypeFilter=[InventoryJson]});
             if(files.Count==0)return;
-            using var stream=await files[0].OpenReadAsync();
-            using var reader=new StreamReader(stream);
-            var buffer=new char[ModuleInventory.MaxBytes+1];
-            var count=await reader.ReadBlockAsync(buffer,0,buffer.Length);
-            if(count>ModuleInventory.MaxBytes)throw new InvalidDataException("Inventardatei zu groß.");
-            var capture=ModuleInventory.Parse(new string(buffer,0,count));
+            var path=files[0].TryGetLocalPath()??throw new InvalidOperationException("Lokale Datei erforderlich.");
+            var capture=await Task.Run(()=>ModuleInventory.Load(path));
             vm.ImportInventory(capture);
         }
         catch(Exception ex){vm.InventoryFileStatus("Import fehlgeschlagen; bisherige Ansicht unverändert: "+ex.Message);}
@@ -50,14 +72,9 @@ public partial class MainWindow:Window
             if(!StorageProvider.CanSave)throw new InvalidOperationException("Dateiauswahl nicht verfügbar.");
             var file=await StorageProvider.SaveFilePickerAsync(new(){Title="Privates ECU-Inventar speichern",SuggestedFileName="AutoDiag-inventory.json",DefaultExtension="json",FileTypeChoices=[InventoryJson],ShowOverwritePrompt=true});
             if(file is null)return;
-            using(var stream=await file.OpenWriteAsync())
-            {
-                if(stream.CanSeek){stream.Position=0;stream.SetLength(0);}
-                using var writer=new StreamWriter(stream);
-                await writer.WriteAsync(ReportJson.Serialize(capture));
-                await writer.FlushAsync();
-            }
-            vm.InventoryFileStatus("Inventar lokal gespeichert. Vor Weitergabe Herkunft und private Angaben prüfen.");
+            var path=file.TryGetLocalPath()??throw new InvalidOperationException("Lokale Datei erforderlich.");
+            await Task.Run(()=>DiagnosticDossier.SaveNewText(path,ReportJson.Serialize(capture)));
+            vm.InventoryFileStatus("Inventar als neue Datei lokal gespeichert. Vor Weitergabe Herkunft und private Angaben prüfen.");
         }
         catch(Exception ex){vm.InventoryFileStatus("Speichern fehlgeschlagen: "+ex.Message);}
     }

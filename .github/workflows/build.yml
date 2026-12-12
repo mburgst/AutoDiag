@@ -21,6 +21,7 @@ jobs:
         with:
           dotnet-version: '10.0.x'
       - run: python tools/check_correlation_reference.py
+      - run: python tools/verify_source.py
       - run: dotnet restore AutoDiag.slnx
       - run: dotnet build AutoDiag.slnx --configuration Release --no-restore
       - run: dotnet run --project tests/AutoDiag.Checks --configuration Release --no-build
@@ -34,6 +35,7 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw 'Correlation review failed' }
       - run: dotnet run --project src/AutoDiag.Cli --configuration Release --no-build -- plan cruise
       - run: dotnet run --project src/AutoDiag.Cli --configuration Release --no-build -- modules
+      - run: dotnet run --project src/AutoDiag.Cli --configuration Release --no-build -- reference-compare examples/reference-baseline-demo.json examples/reference-candidate-demo.json
       - run: dotnet run --project src/AutoDiag.Cli --configuration Release --no-build -- uds-demo part positive
       - run: dotnet run --project src/AutoDiag.Cli --configuration Release --no-build -- uds-demo faults unsupported
       - run: dotnet run --project src/AutoDiag.Cli --configuration Release --no-build -- definitions examples/definitions-demo.json
