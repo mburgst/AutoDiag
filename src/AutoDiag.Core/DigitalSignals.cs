@@ -34,21 +34,33 @@ public static class DigitalSignals
             phase++;
         }
     }
-    public static DigitalCapture Parse(string json)
+    public static DigitalCapture Parse(string json)=>ParseCore(json,true);
+    internal static DigitalCapture ParseCore(string json,bool normalizeSource)
     {
         if(Encoding.UTF8.GetByteCount(json)>MaxBytes)throw new InvalidDataException("Signaldatei zu groß.");
-        var c=JsonSerializer.Deserialize<DigitalCapture>(json,ReportJson.Options)??throw new InvalidDataException("Signaldatei leer.");
-        Validate(c);return c.Source=="simulation"?c:c with{Source="offline-unverified"};
+        using var doc=JsonDocument.Parse(json,new JsonDocumentOptions{MaxDepth=8});
+        static void Fields(JsonElement item,string[] expected)
+        {
+            if(item.ValueKind!=JsonValueKind.Object||!item.EnumerateObject().Select(p=>p.Name).Order(StringComparer.Ordinal).SequenceEqual(expected))
+                throw new InvalidDataException("Unbekannte, doppelte oder fehlende Signal-JSON-Felder.");
+        }
+        Fields(doc.RootElement,["samples","schema","source","step"]);
+        var samples=doc.RootElement.GetProperty("samples");
+        if(samples.ValueKind!=JsonValueKind.Array||samples.GetArrayLength()>MaxSamples)throw new InvalidDataException("Ungültige Stichprobenliste.");
+        foreach(var sample in samples.EnumerateArray())Fields(sample,["column","engine","marker","milliseconds"]);
+        var c=doc.RootElement.Deserialize<DigitalCapture>(ReportJson.Options)??throw new InvalidDataException("Signaldatei leer.");
+        Validate(c);return !normalizeSource||c.Source=="simulation"?c:c with{Source="offline-unverified"};
     }
     public static DigitalCapture Load(string path)
     {
         using var stream=File.OpenRead(path);if(stream.Length>MaxBytes)throw new InvalidDataException("Signaldatei zu groß.");
-        using var reader=new StreamReader(stream);var buffer=new char[MaxBytes+1];int n=reader.ReadBlock(buffer,0,buffer.Length);
-        if(n>MaxBytes)throw new InvalidDataException("Signaldatei zu groß.");return Parse(new string(buffer,0,n));
+        var buffer=new byte[checked((int)stream.Length)+1];int n=stream.ReadAtLeast(buffer,buffer.Length,false);
+        if(n!=buffer.Length-1)throw new InvalidDataException("Signaldatei während des Lesens verändert.");
+        return Parse(new UTF8Encoding(false,true).GetString(buffer,0,n).TrimStart('\uFEFF'));
     }
     public static void SaveNew(DigitalCapture c,string path)
     {
-        Validate(c);using var stream=new FileStream(path,FileMode.CreateNew,FileAccess.Write);using var w=new StreamWriter(stream);w.Write(ReportJson.Serialize(c));
+        Validate(c);var json=ReportJson.Serialize(c);if(Encoding.UTF8.GetByteCount(json)>MaxBytes)throw new InvalidDataException("Signaldatei zu groß.");DiagnosticDossier.SaveNewText(path,json);
     }
     public static DigitalCapture Demo(bool transferFault=true)=>new("autodiag.digital.v1","simulation","resume",[
         new(0,false,false,"before"),new(500,false,false),new(1000,true,!transferFault,"during"),new(1500,true,!transferFault),new(2000,false,false,"after"),new(2500,null,false),new(3500,false,false)]);

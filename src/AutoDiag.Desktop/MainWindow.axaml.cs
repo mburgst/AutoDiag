@@ -15,6 +15,14 @@ public partial class MainWindow:Window
         }
     }
     private static readonly FilePickerFileType InventoryJson = new("AutoDiag JSON") {Patterns=["*.json"]};
+    private async void OpenWorkerJournal_Click(object? sender,RoutedEventArgs e)
+    {
+        if(DataContext is not MainViewModel vm)return;
+        try{
+            var files=await StorageProvider.OpenFilePickerAsync(new(){Title="Privates Worker-Journal öffnen",AllowMultiple=false,FileTypeFilter=[new FilePickerFileType("Worker JSONL"){Patterns=["*.jsonl"]}]});
+            if(files.Count!=0)vm.OpenJournalReview(files[0].TryGetLocalPath()??throw new InvalidOperationException("Lokale Datei erforderlich."));
+        }catch(Exception ex){vm.JournalFileStatus("Journal nicht geöffnet: "+ex.Message);}
+    }
     private async void OpenInventory_Click(object? sender, RoutedEventArgs e)
     {
         if(DataContext is not MainViewModel vm)return;
@@ -60,10 +68,8 @@ public partial class MainWindow:Window
         {
             var files=await StorageProvider.OpenFilePickerAsync(new(){Title="Lokale Signalaufzeichnung öffnen",AllowMultiple=false,FileTypeFilter=[InventoryJson]});
             if(files.Count==0)return;
-            using var stream=await files[0].OpenReadAsync();using var reader=new StreamReader(stream);
-            var buffer=new char[DigitalSignals.MaxBytes+1];int n=await reader.ReadBlockAsync(buffer,0,buffer.Length);
-            if(n>DigitalSignals.MaxBytes)throw new InvalidDataException("Datei zu groß.");
-            vm.ImportDigital(DigitalSignals.Parse(new string(buffer,0,n)));
+            var path=files[0].TryGetLocalPath()??throw new InvalidOperationException("Lokale Datei erforderlich.");
+            vm.ImportDigital(await Task.Run(()=>DigitalSignals.Load(path)));
         }catch(Exception ex){vm.DigitalFileStatus("Import fehlgeschlagen: "+ex.Message);}
     }
     private async void SaveDigital_Click(object? sender, RoutedEventArgs e)
@@ -74,8 +80,9 @@ public partial class MainWindow:Window
             var capture=vm.ExportDigital();DigitalSignals.Validate(capture);
             var file=await StorageProvider.SaveFilePickerAsync(new(){Title="Signalaufzeichnung lokal speichern",SuggestedFileName="AutoDiag-digital.json",DefaultExtension="json",FileTypeChoices=[InventoryJson],ShowOverwritePrompt=true});
             if(file is null)return;
-            using var stream=await file.OpenWriteAsync();if(stream.CanSeek){stream.Position=0;stream.SetLength(0);}using var writer=new StreamWriter(stream);await writer.WriteAsync(ReportJson.Serialize(capture));await writer.FlushAsync();
-            vm.DigitalFileStatus("Aufzeichnung lokal gespeichert.");
+            var path=file.TryGetLocalPath()??throw new InvalidOperationException("Lokale Datei erforderlich.");
+            await Task.Run(()=>DigitalSignals.SaveNew(capture,path));
+            vm.DigitalFileStatus("Neue Aufzeichnung lokal gespeichert; vorhandene Dateien werden nicht überschrieben.");
         }catch(Exception ex){vm.DigitalFileStatus("Speichern fehlgeschlagen: "+ex.Message);}
     }
     private async void OpenMeasurement_Click(object? sender, RoutedEventArgs e)

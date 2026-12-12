@@ -65,6 +65,7 @@ public sealed partial class MainViewModel
     private void InitializeDossier()
     {
         void Try(Func<DossierInput> action){try{ImportDossier(action());}catch(Exception ex){DossierStatus="Keine Änderung an der Akte: "+ex.Message;}}
+        InitializeGuidedRecovery();
         ArchiveCurrentCommand=new ActionCommand(_=>{try{ArchiveSignals(ExportDossier());}catch(Exception ex){DossierStatus="Archiv nicht geändert: "+ex.Message;}});
         InvestigationSelectCommand=new ActionCommand(_=>{if(_investigation?.Next is {} item)DossierSelected=item.Step;});
         DossierWorkspaceCommand=new ActionCommand(_=>Try(()=>DiagnosticDossier.NewTelemetry(AgentTopic,_measurementSnapshot??throw new InvalidOperationException("Keine Messwert-Workbench geladen."),AgentContext)));
@@ -75,7 +76,7 @@ public sealed partial class MainViewModel
         DossierRefreshSignalsCommand=new ActionCommand(_=>Try(()=>{
             var current=ExportDossier();if(current.Topic!="cruise"||current.Source!="manual-unverified")throw new InvalidOperationException("Nur manuelle Tempomatakte aktualisierbar.");
             return current with{Signals=SignalText,Context=AgentGearbox,DigitalCaptures=null};}));
-        DossierDigitalCommand=new ActionCommand(_=>Try(()=>DiagnosticDossier.MergeDigital(ExportDossier(),_digitalCapture)));
+        DossierDigitalCommand=new ActionCommand(_=>Try(()=>{if(_digitalEditable)throw new InvalidOperationException("Laufende Prüfung zuerst beenden.");return DiagnosticDossier.MergeDigital(ExportDossier(),_digitalCapture);}));
         DossierAnnotateCommand=new ActionCommand(_=>Try(()=>{
             var selected=DossierSelected??throw new InvalidOperationException("Prüfschritt auswählen.");
             return DiagnosticDossier.Annotate(ExportDossier(),_dossierReview!.EvidenceRevision,selected.Id,DossierDisposition,DossierNoteText); }));
@@ -88,7 +89,8 @@ public sealed partial class MainViewModel
         _dossier=input;_dossierReview=review;_hypotheses=hypotheses;_investigation=investigation;DossierDiff="Akte geändert oder neu geöffnet; Vergleich erneut auswählen.";
         foreach(var name in new[]{nameof(DossierSummary),nameof(DossierNext),nameof(DossierProgress),nameof(DossierReady),nameof(DossierSteps),nameof(DossierHypotheses),nameof(InvestigationPending),nameof(InvestigationSummary),nameof(WorkflowSummary),nameof(SignalArchiveSummary),nameof(CanArchiveSignals)})Notify(name);
         DossierSelected=review.NextUnreviewed??review.Recommended;
-        DossierStatus="Private Offline-Akte · "+review.Source+" · nicht automatisch gespeichert.";
+        DossierStatus="Private Offline-Akte · "+review.Source+" · reguläre Datei nicht automatisch gespeichert.";
+        RefreshGuidedRecovery();
     }
     public DossierInput ExportDossier()=>_dossier??throw new InvalidOperationException("Zuerst Akte beginnen.");
     public string DossierHtml()=>WorkshopHtml.Render("AutoDiag · Diagnoseakte",ExportDossier().Source,DossierSummary);

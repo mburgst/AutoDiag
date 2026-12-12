@@ -802,3 +802,41 @@ Assert(echo20.ExitCode==0&&echo20.Output=="fixture-ok","Worker captures output a
 try{ProbeWorker.RunAsync(testExe20,ChildArgs20("--worker-fixture-large"),TimeSpan.FromSeconds(15)).GetAwaiter().GetResult();throw new Exception("Oversize stdout accepted");}catch(InvalidDataException){Console.WriteLine("PASS: Oversize stdout rejected");}
 try{ProbeWorker.RunAsync(testExe20,ChildArgs20("--worker-fixture-hang"),TimeSpan.FromMilliseconds(500)).GetAwaiter().GetResult();throw new Exception("Hanging worker accepted");}catch(TimeoutException){Console.WriteLine("PASS: Hanging worker terminated");}
 using(var stop20=new CancellationTokenSource(TimeSpan.FromMilliseconds(500))){try{ProbeWorker.RunAsync(testExe20,ChildArgs20("--worker-fixture-hang"),TimeSpan.FromSeconds(15),stop20.Token).GetAwaiter().GetResult();throw new Exception("Cancelled worker accepted");}catch(OperationCanceledException){Console.WriteLine("PASS: Running worker cancellation");}}
+
+// v0.9.21: offline guidance, safe evidence replacement, recovery and worker-journal analysis.
+var empty21=DiagnosticDossier.NewCruise(SignalMatrix.Template,"automatic");
+var plan21=GuidedSignalPlan.Review(empty21);
+Assert(plan21.Next=="on"&&plan21.Steps.Single(s=>s.Step=="clutch").State=="not-applicable","Guided plan skips automatic clutch");
+Assert(GuidedSignalPlan.Review(empty21 with{Context="unknown"}).Steps.Single(s=>s.Step=="clutch").State=="context-required","Unknown gearbox never assumes clutch applicability");
+var fullCapture21=DigitalSignals.Demo() with{Source="manual-unverified"};
+var captured21=DiagnosticDossier.MergeDigital(empty21,fullCapture21);
+Assert(GuidedSignalPlan.Review(captured21).Steps.Single(s=>s.Step=="resume").State=="complete","Completeness does not imply a healthy signal");
+var partialCapture21=fullCapture21 with{Samples=fullCapture21.Samples.Select(s=>s.Marker=="during"?s with{Engine=null}:s).ToArray()};
+Reject(()=>DiagnosticDossier.MergeDigital(captured21,partialCapture21),"Partial replacement cannot erase a known phase");
+Assert(GuidedSignalPlan.Review(DiagnosticDossier.MergeDigital(empty21,partialCapture21)).Steps.Single(s=>s.Step=="resume").State=="partial","New partial capture remains partial");
+Reject(()=>DigitalSignals.Parse(ReportJson.Serialize(fullCapture21).Replace("\"milliseconds\": 0,","\"milliseconds\": 0, \"milliseconds\": 0,")),"Duplicate digital sample field rejected");
+Reject(()=>DigitalSignals.Parse(ReportJson.Serialize(fullCapture21).Replace("\"milliseconds\": 0,","")),"Missing digital time rejected");
+var recoveryDir21=Directory.CreateTempSubdirectory("autodiag-recovery-");
+try{
+    var store21=new DossierRecovery(recoveryDir21.FullName);var pathA21=store21.Save(empty21);var pathB21=store21.Save(captured21);
+    Assert(pathA21!=pathB21&&DiagnosticDossier.Load(pathA21).Signals==empty21.Signals&&DiagnosticDossier.Load(pathB21).Signals==captured21.Signals,"Alternating recovery retains previous case");
+    Reject(()=>store21.Save(empty21 with{Schema="invalid"}),"Invalid recovery case rejected");
+    Assert(DiagnosticDossier.Load(pathA21).Signals==empty21.Signals&&DiagnosticDossier.Load(pathB21).Signals==captured21.Signals,"Invalid commit leaves both checkpoints intact");
+    Assert(store21.Save(captured21)==pathA21&&Directory.GetFiles(store21.DirectoryPath).Length==2,"Recovery bounded to two committed files per session");
+    Assert(new DossierRecovery(recoveryDir21.FullName).DirectoryPath!=store21.DirectoryPath,"Independent recovery session directory");
+}finally{recoveryDir21.Delete(true);}
+var journalDir21=Directory.CreateTempSubdirectory("autodiag-review-");
+try{
+    var run21=Guid.NewGuid().ToString("N");var journalPath21=Path.Combine(journalDir21.FullName,run21+".jsonl");
+    WorkerStageJournal.Append(journalDir21.FullName,run21,WorkerStage.Process,StageState.Enter);
+    WorkerStageJournal.Append(journalDir21.FullName,run21,WorkerStage.Open,StageState.Enter);
+    WorkerStageJournal.Append(journalDir21.FullName,run21,WorkerStage.Open,StageState.Completed);
+    WorkerStageJournal.Append(journalDir21.FullName,run21,WorkerStage.Exchange,StageState.Enter);
+    WorkerStageJournal.Append(journalDir21.FullName,run21,WorkerStage.Process,StageState.TimedOut);
+    var review21=WorkerJournalReview.Load(journalPath21);
+    Assert(review21.Source=="offline-unverified"&&review21.ProcessStatus=="TimedOut"&&review21.UnclosedStages.SequenceEqual(new[]{"Exchange"}),"Journal identifies unmatched phase without ECU diagnosis");
+    File.AppendAllText(journalPath21,"{\"schema\":");
+    Assert(WorkerJournalReview.Load(journalPath21).PartialTail,"Interrupted tail isolated");
+    Reject(()=>WorkerJournalReview.Parse("{\"schema\":\"autodiag.worker-stage.v1\",\"schema\":\"autodiag.worker-stage.v1\",\"stage\":\"Process\",\"state\":\"Enter\",\"utc\":\"2026-01-01T00:00:00Z\"}"),"Duplicate journal field rejected");
+    File.WriteAllText(journalPath21,"");Assert(WorkerJournalReview.Load(journalPath21).ProcessStatus=="unknown","Empty journal not successful");
+}finally{journalDir21.Delete(true);}

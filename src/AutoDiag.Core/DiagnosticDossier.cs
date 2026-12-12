@@ -37,6 +37,8 @@ public static class DiagnosticDossier
         CheckDuplicates(doc.RootElement);
         var input = doc.RootElement.Deserialize<DossierInput>(Strict) ?? throw new InvalidDataException("Leere Diagnoseakte.");
         // Reuse stricter timestamp/required-field checks for the nested fault input.
+        if (input.DigitalCaptures is not null)
+            foreach(var capture in doc.RootElement.GetProperty("digitalCaptures").EnumerateArray())_ = DigitalSignals.ParseCore(capture.GetRawText(),false);
         if (input.Workflow is not null) _ = DeclarativeWorkflow.Parse(doc.RootElement.GetProperty("workflow").GetRawText());
         if (input.EventPackage is not null) _ = OfflineDiagnosticPackages.Parse(doc.RootElement.GetProperty("eventPackage").GetRawText());
         if (input.Faults is not null) _ = FaultCases.Parse(doc.RootElement.GetProperty("faults").GetRawText());
@@ -202,8 +204,16 @@ public static class DiagnosticDossier
     {
         _=Review(input); DigitalSignals.Validate(capture);
         Require(input.Topic=="cruise" && (input.Source=="simulation")== (capture.Source=="simulation"),"Signalaufzeichnung passt nicht zu Thema oder Quelle.");
-        var existing=SignalMatrix.Analyze(input.Signals!).Evidence.Where(e=>e.Step!=capture.Step).ToList();
-        existing.AddRange(CaptureRows(capture));
+        var original=SignalMatrix.Analyze(input.Signals!).Evidence;
+        var replacement=CaptureRows(capture);
+        foreach(var old in original.Where(e=>e.Step==capture.Step))
+        {
+            var next=replacement.Single(e=>e.Channel==old.Channel);
+            Require(!(old.Before.HasValue&&!next.Before.HasValue || old.During.HasValue&&!next.During.HasValue || old.After.HasValue&&!next.After.HasValue),
+                "Neue Teilprüfung würde bekannte Phasenwerte entfernen. Zuerst vollständig erfassen; keine Vermischung verschiedener Prüfungen.");
+        }
+        var existing=original.Where(e=>e.Step!=capture.Step).ToList();
+        existing.AddRange(replacement);
         string Bit(bool? b)=>b is null?"?":b.Value?"1":"0";
         string csv="step;channel;before;during;after\n"+string.Join("\n",existing.OrderBy(x=>x.Step,StringComparer.Ordinal).ThenBy(x=>x.Channel,StringComparer.Ordinal).Select(e=>$"{e.Step};{e.Channel};{Bit(e.Before)};{Bit(e.During)};{Bit(e.After)}"));
         var updated=input with{Signals=csv,DigitalCaptures=[..(input.DigitalCaptures??[]).Where(c=>c.Step!=capture.Step),capture]};_=Review(updated);return updated;

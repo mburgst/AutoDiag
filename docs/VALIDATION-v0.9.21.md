@@ -1,0 +1,5 @@
+# Validation v0.9.21
+
+Executed: dependency-free source verifier (10 XML/XAML/project files, 11 project references, 19 tabs, 101 command bindings, 28 Click handlers, 14 JSON examples, 251 named types). All passed; not compiler or XAML runtime validation. Existing independent SQLite schema/backup, workflow (64), correlation (1,000), sampling (100,000) Python checks passed; these are not C# tests. GitHub YAML parsed. Original J2534 files and MIT license compared byte-for-byte to 0.9.20; unchanged. No new ECU queries.
+
+New C# checks authored for guided completeness, partial merge guard, strict parser, two-slot checkpoint recovery and worker journal review. **Not run**: .NET SDK not installed; no actual .NET build, C# regression run, Windows worker, GUI, performance measurement or GD101 test. No independent license or clean-room audit. New recovery and guided UI need runtime testing. Recovery is unencrypted, per session only, no global retention, and saves accepted data rather than unfinished input. Journal conclusions are metadata observations, not vehicle diagnoses.

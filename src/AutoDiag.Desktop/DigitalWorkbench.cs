@@ -65,6 +65,7 @@ public sealed partial class MainViewModel
     }
     private void SetDigital(DigitalCapture capture)
     {
+        _guidedRevision=null;_guidedCase=null;Notify(nameof(GuidedCanMerge));
         _digitalCapture=capture;DigitalColumnIndex=0;DigitalEngineIndex=0;_digitalZoomIndex=0;_digitalPan=0;Notify(nameof(DigitalZoomIndex));Notify(nameof(DigitalPan));RefreshDigital();
     }
     public void ImportDigital(DigitalCapture capture){if(_digitalEditable)throw new InvalidOperationException("Laufende Prüfung zuerst beenden.");SetDigital(capture);DigitalStatus="Lokale Offline-Datei geladen; Herkunft nicht unabhängig geprüft.";}
@@ -73,7 +74,7 @@ public sealed partial class MainViewModel
     private void RefreshDigital()
     {
         _digitalReview=DigitalSignals.Review(_digitalCapture);RefreshDigitalWindow();
-        foreach(var n in new[]{nameof(DigitalEditable),nameof(DigitalColumnEnabled),nameof(DigitalHeading),nameof(DigitalLaneText),nameof(DigitalMarkers),nameof(DigitalCanMark),nameof(DigitalNextPhase),nameof(DigitalPhaseHint),nameof(DigitalFinding),nameof(DigitalTracks),nameof(DigitalLimitation),nameof(DigitalIdle)})Notify(n);
+        foreach(var n in new[]{nameof(DigitalEditable),nameof(DigitalColumnEnabled),nameof(DigitalHeading),nameof(DigitalLaneText),nameof(DigitalMarkers),nameof(DigitalCanMark),nameof(DigitalNextPhase),nameof(DigitalPhaseHint),nameof(DigitalFinding),nameof(DigitalTracks),nameof(DigitalLimitation),nameof(DigitalIdle),nameof(GuidedCanMerge),nameof(GuidedCanStart)})Notify(n);
     }
     public bool DigitalIdle=>!_digitalEditable;
     private void RefreshDigitalWindow(){_digitalView=DigitalSignals.Window(_digitalCapture,(int)_digitalPan,new[]{1,2,5,10}[_digitalZoomIndex]);Notify(nameof(DigitalView));Notify(nameof(DigitalTimeText));}

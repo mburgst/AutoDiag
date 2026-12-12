@@ -1,6 +1,10 @@
-# AutoDiag 0.9.19 — lokale Fahrzeugdiagnose-Workbench
+# AutoDiag 0.9.21 — lokale Fahrzeugdiagnose-Workbench
 
 **Entwicklungsprototyp, Quellcode. Kein verifizierter Build, kein Hardwaretest.** Vorgesehen für Audi Q5 8R (2010), 2.0 TDI, GODIAG GD101, .NET 10 und Avalonia. Kein Cloud-Dienst und kein Abo erforderlich. Die OEM-Tempomatdiagnose bleibt Simulation bzw. manuelle Auswertung. Die Steuergeräteliste enthält unbestätigte Kandidaten, keinen Scan. Standard-OBD-Momentaufnahme, Mode-03-DTC-Abfrage, Adapterprobe und der begrenzte CLI-UDS-Read sind experimentell und am GD101 nicht getestet.
+
+## Neu in 0.9.21: Geführte Erfassung, Wiederherstellung und Worker-Journal
+
+Die Diagnoseakte führt durch fehlende normalisierte Tempomatphasen; manuelle Aufnahme und Übernahme sind an die ursprüngliche Akte gebunden. Teilaufnahmen dürfen keine bekannten Phasenwerte entfernen. Optionaler lokaler Wiederherstellungspunkt pro übernommener Aktenänderung (zwei alternierende Dateien pro Sitzung, kein automatisches Öffnen). Strikte Signal-JSON-Prüfung und nicht überschreibender Export. Offline-Auswertung des Worker-Phasenjournals mit fehlenden Abschlüssen und abgebrochenen Zeilen. Keine neuen ECU-Anfragen. [Dokumentation](docs/GUIDED-RECOVERY.md).
 
 ## Neu in 0.9.19: Gemeinsame Empfangslogik und virtuelles Adapterlabor
 
