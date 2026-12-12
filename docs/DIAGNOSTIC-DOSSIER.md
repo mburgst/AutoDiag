@@ -11,6 +11,12 @@ Goal: the offline assistant should maintain an explicit, inspectable working cas
 5. The recommendation is independent of the notebook. Select a step and record `reviewed` (documented, not necessarily passed), `blocked`, or `deferred`. The next undocumented step is displayed separately from the top recommendation. Changing evidence or context changes the SHA-256 revision and invalidates prior review associations; prior notes stay visible. A repeated note for the same revision and step replaces that note, so the journal is not an immutable event log.
 6. Save a private JSON case to a local path. HTML output contains symptom, observations, freeze frames, next checks, notes, provenance and limitations; review it before sharing. Neither file is anonymized or encrypted. No automatic save/upload. Do not commit cases to GitHub.
 
+### Local vehicle association
+
+For a manual dossier, open **Lokales Fahrzeugprofil** in Diagnoseakte, load profiles from Fahrzeughistorie and select the intended profile. IDs are displayed alongside profile labels. **Gesamte Akte diesem Profil zuordnen** explicitly associates the entire current dossier and its existing archive with that ID. Verify that each observation belongs to that vehicle and context before assigning it. The cockpit and private reports display the ID. The association creates a new revision and retains earlier notes as historical. An assigned case cannot be moved to another profile through this workflow. Begin a separate case for a different vehicle. The association is a local operator declaration. It gives no ECU identity, VIN verification or vehicle-access authorization.
+
+`history bind-dossier VEHICLE_ID CASE NEW_FILE [--db PATH]` checks that the profile exists in the selected database and saves a new private dossier. A bound file can be read on another computer as a declared association. Optional `vehicleProfileId` fields are omitted for older unbound dossiers and archives, preserving their revision. A pre-association reader will reject files containing the new field. If one file is bound, the other needs the same ID for `dossier diff`, `repeat-signals` and `dossier archive-signals`. Existing unbound files can still be compared under the previous source and topic checks. Simulation remains separate.
+
 ## CLI examples (PowerShell, from repository root)
 
 ```powershell

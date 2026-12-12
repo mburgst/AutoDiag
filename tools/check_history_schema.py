@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Independent SQLite schema/query smoke test, no .NET or hardware required."""
+from contextlib import closing
 import pathlib
 import sqlite3
 import tempfile
@@ -8,7 +9,7 @@ root = pathlib.Path(__file__).resolve().parents[1]
 schema = (root / 'src/AutoDiag.History/schema.sql').read_text(encoding='utf-8')
 with tempfile.TemporaryDirectory() as tmp:
     db = pathlib.Path(tmp) / 'history.db'
-    with sqlite3.connect(db) as c:
+    with closing(sqlite3.connect(db)) as c, c:
         c.execute('PRAGMA foreign_keys=ON')
         c.executescript(schema)
         assert c.execute('PRAGMA user_version').fetchone() == (1,)
@@ -35,7 +36,7 @@ with tempfile.TemporaryDirectory() as tmp:
             pass
         else:
             raise AssertionError('Vehicle with entries deleted')
-    with sqlite3.connect(db) as c:
+    with closing(sqlite3.connect(db)) as c, c:
         c.execute('PRAGMA foreign_keys=ON')
         assert c.execute('SELECT COUNT(*) FROM entries').fetchone() == (2,)
         c.execute('DELETE FROM entries WHERE id=$id', {'id':'first'})

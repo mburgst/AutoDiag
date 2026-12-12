@@ -1,4 +1,5 @@
 using AutoDiag.Core;
+using AutoDiag.History;
 using System.Windows.Input;
 
 namespace AutoDiag.Desktop;
@@ -52,6 +53,19 @@ public sealed partial class MainViewModel
     public string DossierDiff{get=>_dossierDiff;private set{_dossierDiff=value;Notify();}}
     public void CompareDossier(DossierInput before){DossierDiff="Keine gültige Auswertung.";DossierDiff=DossierComparison.Summary(DossierComparison.Compare(before,ExportDossier()));}
     public bool DossierReady=>_dossier is not null;
+    public bool DossierVehicleAssociationOpen=>_dossier is {Source:"manual-unverified",VehicleProfileId:null};
+    public string DossierVehicleProfileText=>_dossier?.VehicleProfileId is {} id
+        ? $"Manuell zugeordnet · {HistoryVehicles.FirstOrDefault(p=>p.Id==id)?.Display??"Lokales Fahrzeugprofil"} · {id}"
+        : "Keine lokale Profilzuordnung erfasst.";
+    private VehicleProfile? _dossierVehicleSelection;
+    public VehicleProfile? DossierVehicleSelection
+    {
+        get=>_dossierVehicleSelection;
+        set{if(_dossierVehicleSelection==value)return;_dossierVehicleSelection=value;Notify();Notify(nameof(DossierCanBindVehicle));}
+    }
+    public bool DossierCanBindVehicle=>DossierVehicleAssociationOpen&&DossierVehicleSelection is not null;
+    public ICommand DossierLoadVehicleProfilesCommand{get;private set;}=null!;
+    public ICommand DossierBindVehicleCommand{get;private set;}=null!;
     public IReadOnlyList<DossierStep> DossierSteps=>_dossierReview?.Steps??[];
     private DossierStep? _dossierSelected;
     public DossierStep? DossierSelected{get=>_dossierSelected;set{_dossierSelected=value;DossierNoteText=value?.Note?.Text??"";DossierDisposition=value?.Note?.Disposition??"reviewed";Notify();Notify(nameof(DossierSelectedAction));}}
@@ -72,6 +86,21 @@ public sealed partial class MainViewModel
     {
         void Try(Func<DossierInput> action){try{ImportDossier(action());}catch(Exception ex){DossierStatus="Keine Änderung an der Akte: "+ex.Message;}}
         InitializeGuidedRecovery();
+        DossierLoadVehicleProfilesCommand=new ActionCommand(_=>
+        {
+            try
+            {
+                HistoryVehicles=_history.Vehicles();
+                DossierVehicleSelection=null;
+                if(HistoryVehicles.Count==0)DossierStatus="In der Fahrzeughistorie ist noch kein Profil angelegt.";
+            }
+            catch(Exception ex){DossierStatus="Fahrzeugprofile nicht geladen: "+ex.Message;}
+        });
+        DossierBindVehicleCommand=new ActionCommand(_=>
+        {
+            if(!DossierCanBindVehicle)return;
+            Try(()=>_history.BindDossierVehicle(ExportDossier(),DossierVehicleSelection!.Id));
+        });
         ArchiveCurrentCommand=new ActionCommand(_=>{try{ArchiveSignals(ExportDossier());}catch(Exception ex){DossierStatus="Archiv nicht geändert: "+ex.Message;}});
         InvestigationSelectCommand=new ActionCommand(_=>{if(_investigation?.Next is {} item)DossierSelected=item.Step;});
         DossierWorkspaceCommand=new ActionCommand(_=>Try(()=>DiagnosticDossier.NewTelemetry(AgentTopic,_measurementSnapshot??throw new InvalidOperationException("Keine Messwert-Workbench geladen."),AgentContext)));
@@ -94,6 +123,8 @@ public sealed partial class MainViewModel
         var session=DiagnosticSession.FromCase(review,acquisition);
         _workflowReview=review.Workflow;_sessionReview=session;
         _acquisition=acquisition;_dossier=input;_dossierReview=review;_hypotheses=hypotheses;_investigation=investigation;DossierDiff="Akte geändert oder neu geöffnet; Vergleich erneut auswählen.";
+        DossierVehicleSelection=null;
+        Notify(nameof(DossierVehicleAssociationOpen));Notify(nameof(DossierVehicleProfileText));Notify(nameof(DossierCanBindVehicle));
         foreach(var name in new[]{nameof(SessionSummary),nameof(ElectricalSummary),nameof(AcquisitionSummary),nameof(DossierSummary),nameof(DossierNext),nameof(DossierProgress),nameof(DossierReady),nameof(DossierSteps),nameof(DossierHypotheses),nameof(InvestigationPending),nameof(InvestigationSummary),nameof(WorkflowSummary),nameof(SignalArchiveSummary),nameof(CanArchiveSignals)})Notify(name);
         DossierSelected=review.NextUnreviewed??review.Recommended;
         DossierStatus="Private Offline-Akte · "+review.Source+" · reguläre Datei nicht automatisch gespeichert.";

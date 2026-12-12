@@ -13,6 +13,7 @@ public static class DossierComparison
     {
         var a=DiagnosticDossier.Review(before);var b=DiagnosticDossier.Review(after);
         if(a.Source!=b.Source||a.Topic!=b.Topic||a.Primary.Source!=b.Primary.Source)throw new InvalidDataException("Vergleich nur bei gleicher Quelle und gleichem Thema.");
+        if(a.VehicleProfileId!=b.VehicleProfileId)throw new InvalidDataException("Akten haben unterschiedliche lokale Fahrzeugzuordnungen.");
         var ae=a.Primary.Evidence.ToDictionary(e=>e.Id,StringComparer.Ordinal);var be=b.Primary.Evidence.ToDictionary(e=>e.Id,StringComparer.Ordinal);
         var evidence=new List<DossierEvidenceChange>();
         foreach(var id in ae.Keys.Union(be.Keys,StringComparer.Ordinal).Order(StringComparer.Ordinal))
@@ -30,7 +31,8 @@ public static class DossierComparison
             if(kind is not null)steps.Add(new(id,kind,x,y));
         }
         return new("autodiag.dossier-diff.v1",a.Source,a.Topic,a.EvidenceRevision,b.EvidenceRevision,evidence,steps,a.Recommended?.Id,b.Recommended?.Id,
-            ["Reihenfolge durch Bediener gewählt, keine Zeit- oder Fahrzeugidentität bestätigt.","Nicht erneut vorgeschlagen bedeutet nicht behoben. Unterschiede können aus geänderter Eingabe, Kontext, Regeln oder Prüfumfang entstehen.","Vergleich der Primärevidenz und Prüfschritte, keine vollständige Differenz aller Rohdaten oder Freeze Frames."],a.Topic=="cruise"&&before.Context==after.Context?RepeatEvidence.FromCases(a,b,before.Context,after.Context):null);
+            [a.VehicleProfileId is {} profile?$"Beide Akten sind dem lokalen Profil {profile} manuell zugeordnet.":"Beide Akten wurden ohne lokale Profilzuordnung geöffnet.",
+             "Reihenfolge durch Bediener gewählt, keine Zeit- oder Fahrzeugidentität bestätigt.","Nicht erneut vorgeschlagen bedeutet nicht behoben. Unterschiede können aus geänderter Eingabe, Kontext, Regeln oder Prüfumfang entstehen.","Vergleich der Primärevidenz und Prüfschritte, keine vollständige Differenz aller Rohdaten oder Freeze Frames."],a.Topic=="cruise"&&before.Context==after.Context?RepeatEvidence.FromCases(a,b,before.Context,after.Context):null);
     }
     public static string Summary(DossierDiff diff)
     {

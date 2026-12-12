@@ -2,6 +2,8 @@
 
 **Entwicklungsprototyp, Windows-Offline-Build geprüft.** Vorgesehen für Audi Q5 8R (2010), 2.0 TDI, GODIAG GD101, .NET 10 und Avalonia. Kein Cloud-Dienst und kein Abo erforderlich. Die OEM-Tempomatdiagnose bleibt Simulation bzw. manuelle Auswertung. Die Steuergeräteliste enthält unbestätigte Kandidaten, keinen Scan. Standard-OBD-Momentaufnahme, Mode-03-DTC-Abfrage, Adapterprobe und der begrenzte CLI-UDS-Read sind experimentell und am GD101 nicht getestet. Der [Entwicklungsstand](docs/CODEX-STATUS.md) dokumentiert die Laufzeitprüfungen und offenen Gates.
 
+Im aktuellen Entwicklungsstand lässt sich die manuelle GRA-Standprüfung gezielt starten und der Originalakte zuordnen. Eingabezeiten und gemeldete Nichtunterstützung bleiben pro Phase nachvollziehbar. Die Akte kann ausdrücklich mit einem lokalen Fahrzeugprofil verbunden werden. [Geführte Standprüfung](docs/GUIDED-RECOVERY.md) · [Diagnoseakte](docs/DIAGNOSTIC-DOSSIER.md)
+
 ## Neu in 0.9.26: Diagnose-Cockpit und Steuergerätehistorie
 
 Die adaptive Diagnoseakte enthält eine gemeinsame, revisionsgebundene Arbeitsübersicht mit offenen, dokumentierten, blockierten und zurückgestellten Prüfungen, Datenqualität und zwei getrennten Empfehlungen (Prüfjournal und Messwertplan). Zeitliche Einordnung des Fehlerbefunds gegenüber der Messwertaufnahme, ohne Gleichzeitigkeit oder Kausalität zu behaupten. Steuergerätehistorie aus zwei bis 32 Aufnahmen desselben Werkzeugs (GUI zwei, CLI bis 32). Keine zusätzliche native Anfrage. [Dokumentation](docs/SESSION-AND-MODULE-HISTORY.md).

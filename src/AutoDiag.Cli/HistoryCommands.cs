@@ -13,7 +13,7 @@ internal static class HistoryCommands
         var store=new HistoryStore(db);
         void Count(int n){if(a.Count!=n)throw new ArgumentException("history help zeigt die Syntax.");}
         int? Km(int i)=>a.Count>i?int.Parse(a[i],CultureInfo.InvariantCulture):null;
-        if(a.Count<2||a[1]=="help")return new{commands=new[]{"history path","history backup NEW_FILE","history verify-backup FILE","history restore BACKUP NEW_DB --confirm","history vehicles","history add-vehicle LABEL MODEL ENGINE YEAR TRANSMISSION","history list VEHICLE_ID","history import VEHICLE_ID KIND FILE TITLE [KM] [--captured ISO]","history maintenance VEHICLE_ID TITLE NOTE [KM]","history show ENTRY_ID","history advise ENTRY_ID TOPIC","history compare BEFORE AFTER [METRIC]","history fault-case BEFORE AFTER","history export ENTRY_ID FILE","history share ENTRY_ID FILE","history delete ENTRY_ID --confirm","history delete-vehicle VEHICLE_ID --confirm"},option="--db PATH",limitation="Importierte OBD-Daten sind unbestätigt; keine Fahrzeugabfrage."};
+        if(a.Count<2||a[1]=="help")return new{commands=new[]{"history path","history backup NEW_FILE","history verify-backup FILE","history restore BACKUP NEW_DB --confirm","history vehicles","history add-vehicle LABEL MODEL ENGINE YEAR TRANSMISSION","history bind-dossier VEHICLE_ID CASE NEW_FILE","history list VEHICLE_ID","history import VEHICLE_ID KIND FILE TITLE [KM] [--captured ISO]","history maintenance VEHICLE_ID TITLE NOTE [KM]","history show ENTRY_ID","history advise ENTRY_ID TOPIC","history compare BEFORE AFTER [METRIC]","history fault-case BEFORE AFTER","history export ENTRY_ID FILE","history share ENTRY_ID FILE","history delete ENTRY_ID --confirm","history delete-vehicle VEHICLE_ID --confirm"},option="--db PATH",limitation="Importierte OBD-Daten sind unbestätigt; keine Fahrzeugabfrage."};
         switch(a[1]){
             case "backup":Count(3);return HistoryBackup.Copy(store.DatabasePath,a[2]);
             case "verify-backup":Count(3);return HistoryBackup.Verify(a[2]);
@@ -21,6 +21,11 @@ internal static class HistoryCommands
             case "path":Count(2);return new{path=store.DatabasePath};
             case "vehicles":Count(2);return store.Vehicles();
             case "add-vehicle":Count(7);return store.AddVehicle(a[2],a[3],a[4],int.Parse(a[5],CultureInfo.InvariantCulture),a[6]);
+            case "bind-dossier":
+                Count(5);
+                var bound=store.BindDossierVehicle(DiagnosticDossier.Load(a[3]),a[2]);
+                DiagnosticDossier.SaveNew(a[4],bound);
+                return new{bound.VehicleProfileId,path=a[4],association="manual-local-profile",privacy="private-review-before-sharing"};
             case "list":Count(3);return store.Entries(a[2]);
             case "import":if(a.Count is not (6 or 7))throw new ArgumentException("history import VEHICLE_ID KIND FILE TITLE [KM] [--captured ISO]");return store.Import(a[2],a[3],a[4],a[5],Km(6),captured);
             case "maintenance":if(a.Count is not (5 or 6))throw new ArgumentException("history maintenance VEHICLE_ID TITLE NOTE [KM]");return store.Maintenance(a[2],a[4],a[3],Km(5));

@@ -44,6 +44,30 @@ public sealed class HistoryStore
         using var c=Open();using var cmd=Command(c,"INSERT INTO vehicles VALUES ($id,$label,$model,$engine,$year,$trans,$date)",("$id",p.Id),("$label",p.Label),("$model",p.Model),("$engine",p.Engine),("$year",p.ModelYear),("$trans",p.Transmission),("$date",Utc(p.CreatedAt)));cmd.ExecuteNonQuery();return p;
     }
     public IReadOnlyList<VehicleProfile> Vehicles(){using var c=Open();using var cmd=Command(c,"SELECT id,label,model,engine,model_year,transmission,created_utc FROM vehicles ORDER BY label,id");using var r=cmd.ExecuteReader();var list=new List<VehicleProfile>();while(r.Read())list.Add(new(r.GetString(0),r.GetString(1),r.GetString(2),r.GetString(3),r.GetInt32(4),r.GetString(5),Date(r.GetString(6))));return list;}
+
+    public DossierInput BindDossierVehicle(DossierInput input,string vehicleId)
+    {
+        _=DiagnosticDossier.Review(input);
+        string id=Key(vehicleId);
+        if(input.Source!="manual-unverified")throw new InvalidDataException("Nur manuelle Akten einem Fahrzeugprofil zuordnen.");
+        if(input.VehicleProfileId is {} current && current!=id)
+            throw new InvalidDataException("Die Akte ist bereits einem anderen Fahrzeugprofil zugeordnet.");
+
+        if(!File.Exists(DatabasePath))throw new InvalidDataException("Keine lokale Fahrzeughistorie vorhanden.");
+        using(var c=Open())
+        using(var cmd=Command(c,"SELECT 1 FROM vehicles WHERE id=$id",("$id",id)))
+            if(cmd.ExecuteScalar() is null)throw new InvalidDataException("Fahrzeugprofil nicht in der lokalen Historie vorhanden.");
+
+        if(input.VehicleProfileId==id)return input;
+        var bound=input with
+        {
+            VehicleProfileId=id,
+            SignalArchive=input.SignalArchive?.Select(entry=>entry with{VehicleProfileId=id}).ToArray()
+        };
+        _=DiagnosticDossier.Review(bound);
+        return bound;
+    }
+
     public IReadOnlyList<HistoryItem> Entries(string vehicle,int limit=500){if(limit is <1 or >5000)throw new ArgumentOutOfRangeException(nameof(limit));using var c=Open();using var cmd=Command(c,"SELECT id,vehicle_id,kind,source,captured_utc,added_utc,mileage_km,title FROM entries WHERE vehicle_id=$v ORDER BY captured_utc DESC,id LIMIT $n",("$v",Key(vehicle)),("$n",limit));using var r=cmd.ExecuteReader();var list=new List<HistoryItem>();while(r.Read())list.Add(Item(r));return list;}
     private static HistoryItem Item(SqliteDataReader r)=>new(r.GetString(0),r.GetString(1),r.GetString(2),r.GetString(3),Date(r.GetString(4)),Date(r.GetString(5)),r.IsDBNull(6)?null:r.GetInt32(6),r.GetString(7));
     public StoredEntry Get(string id){using var c=Open();using var cmd=Command(c,"SELECT id,vehicle_id,kind,source,captured_utc,added_utc,mileage_km,title,payload FROM entries WHERE id=$id",("$id",Key(id)));using var r=cmd.ExecuteReader();if(!r.Read())throw new KeyNotFoundException("Sitzung nicht gefunden.");var item=Item(r);var payload=r.GetString(8);var validated=Validate(item.Kind,payload,item.CapturedAt);if(validated.Source!=item.Source||validated.Captured!=item.CapturedAt)throw new InvalidDataException("Inkonsistente gespeicherte Quelle oder Zeit.");return new(item,payload);}

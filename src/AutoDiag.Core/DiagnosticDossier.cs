@@ -13,7 +13,8 @@ public sealed record DossierInput(
     FaultCaseInput? Faults = null, IReadOnlyList<DossierNote>? Notes = null, IReadOnlyList<DigitalCapture>? DigitalCaptures = null,
     [property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] OfflineDiagnosticPackage? EventPackage = null,
     [property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] WorkflowPackage? Workflow = null,
-    [property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] IReadOnlyList<ArchivedSignalMatrix>? SignalArchive = null);
+    [property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] IReadOnlyList<ArchivedSignalMatrix>? SignalArchive = null,
+    [property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] string? VehicleProfileId = null);
 public sealed record DossierNote([property:JsonRequired] string EvidenceRevision, [property:JsonRequired] string StepId,
     [property:JsonRequired] string Disposition, [property:JsonRequired] string Text);
 public sealed record DossierStep(string Id, string Group, int Priority, string Reason, string Action,
@@ -22,7 +23,8 @@ public sealed record DossierReview(string Schema, string Source, string Topic, s
     AgentReport Primary, FaultCaseReport? RelatedFaults, IReadOnlyList<DossierStep> Steps,
     DossierStep? Recommended, DossierStep? NextUnreviewed, int StaleNotes, IReadOnlyList<DossierNote> OlderNotes,
     IReadOnlyList<DigitalReview> DigitalEvidence, IReadOnlyList<string> Limits, OfflineEventReview? EventEvidence = null,
-    WorkflowReview? Workflow = null, SignalArchiveReview? SignalArchive = null);
+    WorkflowReview? Workflow = null, SignalArchiveReview? SignalArchive = null,
+    [property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] string? VehicleProfileId = null);
 
 public static class DiagnosticDossier
 {
@@ -101,6 +103,9 @@ public static class DiagnosticDossier
         Require(input is not null && input.Schema == "autodiag.dossier.v1" && (input.Source is "manual-unverified" or "simulation"), "Unbekanntes Aktenschema oder Quelle.");
         Require(!string.IsNullOrWhiteSpace(input.Symptom) && input.Symptom.Length <= 500, "Symptom fehlt oder ist zu lang.");
         bool sim = input.Source == "simulation";
+        if(input.VehicleProfileId is {} profile)
+            Require(!sim && Guid.TryParseExact(profile,"N",out var id) && id!=Guid.Empty && profile==id.ToString("N"),
+                "Ungültige lokale Profil-ID oder Profilzuordnung einer Simulation.");
         AgentReport primary;
         if (input.Topic == "cruise")
         {
@@ -185,7 +190,8 @@ public static class DiagnosticDossier
         var ordered=steps.OrderBy(x=>x.Priority).ThenBy(x=>x.Id,StringComparer.Ordinal).ToArray();
         return new("autodiag.dossier-review.v1",input.Source,input.Topic,input.Symptom,revision,primary,faults,ordered,
             ordered.FirstOrDefault(),ordered.FirstOrDefault(x=>x.ReviewState=="unreviewed"),notes.Count-currentNotes.Count,notes.Where(n=>n.EvidenceRevision!=revision).ToArray(),digital,
-            ["Befunde sind manuell derselben Akte zugeordnet; Fahrzeugidentität und Gleichzeitigkeit nicht bestätigt.","Priorität ist Prüfreihenfolge, keine Wahrscheinlichkeit. Notizen ändern weder Befund noch Empfehlung. 'Geprüft' bedeutet nur dokumentiert, nicht bestanden oder repariert.","Änderungen an Evidenz setzen die Prüffortschrittszuordnung zurück. Historische Notizen bleiben erhalten.","Keine automatische Fahrzeugabfrage, kein Teiletausch aus dieser Akte. Private Daten vor Weitergabe prüfen.","Digitale Phasenübernahme normalisiert nur drei markierte Stichproben; die zuletzt übernommene Aufzeichnung pro Prüfschritt bleibt in der Akte erhalten."],eventEvidence,workflow,archive);
+            ["Befunde sind manuell derselben Akte zugeordnet; Fahrzeugidentität und Gleichzeitigkeit nicht bestätigt.","Priorität ist Prüfreihenfolge, keine Wahrscheinlichkeit. Notizen ändern weder Befund noch Empfehlung. 'Geprüft' bedeutet nur dokumentiert, nicht bestanden oder repariert.","Änderungen an Evidenz setzen die Prüffortschrittszuordnung zurück. Historische Notizen bleiben erhalten.","Keine automatische Fahrzeugabfrage, kein Teiletausch aus dieser Akte. Private Daten vor Weitergabe prüfen.","Digitale Phasenübernahme normalisiert nur drei markierte Stichproben; die zuletzt übernommene Aufzeichnung pro Prüfschritt bleibt in der Akte erhalten."],
+            eventEvidence,workflow,archive,input.VehicleProfileId);
     }
     private static IReadOnlyList<SignalEvidence> CaptureRows(DigitalCapture capture)
     {
@@ -232,6 +238,7 @@ public static class DiagnosticDossier
     public static string Summary(DossierReview review)
     {
         var b=new StringBuilder();b.AppendLine($"{review.Source} | {review.Topic} | {review.Symptom}");
+        if(review.VehicleProfileId is {} profile)b.AppendLine($"Manuell zugeordnete lokale Fahrzeugprofil-ID: {profile}");
         b.AppendLine($"Evidenzrevision: {review.EvidenceRevision[..12]} · {review.StaleNotes} ältere Notizen");
         b.AppendLine("Empfehlung: "+(review.Recommended?.Action??"–"));
         b.AppendLine("Nächster nicht dokumentierter Schritt: "+(review.NextUnreviewed?.Action??"keiner – keine Reparaturbestätigung"));

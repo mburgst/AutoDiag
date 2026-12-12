@@ -14,7 +14,7 @@ dotnet run --project src/AutoDiag.Desktop -c Release --no-build
 
 The `global.json` selects .NET 10 stable with feature-band roll-forward, not an exact reproducible SDK pin. `Directory.Build.props` sets the product version; status and UI read the assembly version, preparation and packaging read the project property. This fixes earlier hardcoded 0.9.2 packaging and worker version check. The prior script's architecture and native message-size checks remain. No automatic adapter/ECU probe as part of these checks.
 
-Optional Python 3 offline checks:
+Optional Python offline checks. The correlation reference requires Python 3.10 or later.
 
 ```powershell
 python tools/verify_source.py

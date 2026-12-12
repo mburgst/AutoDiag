@@ -7,7 +7,7 @@ public sealed partial class MainViewModel
 {
     private readonly HistoryStore _history=new(HistoryStore.DefaultPath);
     private IReadOnlyList<VehicleProfile> _vehicles=[];
-    public IReadOnlyList<VehicleProfile> HistoryVehicles {get=>_vehicles;private set{_vehicles=value;Notify();}}
+    public IReadOnlyList<VehicleProfile> HistoryVehicles {get=>_vehicles;private set{_vehicles=value;Notify();Notify(nameof(DossierVehicleProfileText));}}
     private VehicleProfile? _vehicle;
     public VehicleProfile? HistoryVehicle {get=>_vehicle;set{_vehicle=value;Notify();RefreshEntries();}}
     private IReadOnlyList<HistoryItem> _entries=[];

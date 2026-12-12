@@ -5,6 +5,7 @@
 - Erster vollständiger Windows-Release-Build und ausgeführte C#-Regressionen. Erwartung zum Datenschutzfehler und Prüfung des gerenderten HTML-Texts korrigiert, Nullable-Warnungen an den Validierungspfaden bereinigt.
 - Einspaltig scrollbare Desktop-Navigation, lesbare Kopfzeile im hellen Theme und bereinigtes Binding bei leerer Journal-Auswahl. Tatsächlicher Offline-UI-Test mit Simulation, Akte, Erfassung, CSV, Sicherung und Wiederherstellung. [Prüfprotokoll](CODEX-STATUS.md)
 - Die geführte Tempomatakte bietet gezielte Auswahl des Prüfschritts. Neue manuelle Digitalaufnahmen protokollieren Eingabezeit und gemeldete Nichtunterstützung je Beobachtung. Altaufnahmen behalten ihr Schema und ihre bisherige Zeitsemantik. [Geführte Standprüfung](GUIDED-RECOVERY.md)
+- Manuelle Akten lassen sich über die stabile SQLite-Profil-ID einem lokalen Fahrzeugprofil zuordnen. Wiederholungsvergleich und Signalarchiv prüfen dieselbe ID in beiden Akten. [Diagnoseakte](DIAGNOSTIC-DOSSIER.md)
 
 ## 0.2.0
 

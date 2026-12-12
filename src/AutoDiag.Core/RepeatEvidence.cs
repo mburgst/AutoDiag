@@ -12,6 +12,7 @@ public static class RepeatEvidence
     {
         if(a.Topic!="cruise"||b.Topic!="cruise"||a.Source!=b.Source||a.Primary.Source!=b.Primary.Source||earlierContext!=laterContext)
             throw new InvalidDataException("Signalvergleich erfordert zwei Tempomatakten mit gleicher Quelle und gleichem Getriebekontext.");
+        if(a.VehicleProfileId!=b.VehicleProfileId)throw new InvalidDataException("Signalvergleich erfordert dieselbe lokale Fahrzeugzuordnung.");
         var before=a.Primary.Evidence.ToDictionary(e=>e.Id,StringComparer.Ordinal);var after=b.Primary.Evidence.ToDictionary(e=>e.Id,StringComparer.Ordinal);
         var rows=new List<RepeatSignalFinding>();
         foreach(var id in before.Keys.Union(after.Keys,StringComparer.Ordinal).Order(StringComparer.Ordinal))

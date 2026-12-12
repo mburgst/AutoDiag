@@ -4,7 +4,8 @@ public sealed record SessionPhase(string Id,string State,string Detail);
 public sealed record SessionEvidenceQuality(int Observed,int NeedsVerification,int MissingOrPartial,int ReportedUnsupported,int DefinitionRequired,int ContextRequired,int NotApplicable,DateTimeOffset? RecordingStart,DateTimeOffset? RecordingEnd,DateTimeOffset? FaultTime,string TemporalRelation);
 public sealed record DiagnosticSessionReview(string Schema,string Source,string Topic,string Symptom,string EvidenceRevision,
     IReadOnlyList<SessionPhase> Phases,SessionEvidenceQuality Quality,int OpenSteps,int ReviewedSteps,int BlockedSteps,int DeferredSteps,int StaleNotes,
-    DossierStep? NextJournalStep,AcquisitionItem? NextMeasurement,IReadOnlyList<string> Limits);
+    DossierStep? NextJournalStep,AcquisitionItem? NextMeasurement,IReadOnlyList<string> Limits,
+    [property:System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] string? VehicleProfileId=null);
 
 // A projection of the current validated case, not a second decision engine or a live executor.
 public static class DiagnosticSession
@@ -32,13 +33,14 @@ public static class DiagnosticSession
              new("fault-context",dossier.RelatedFaults?.Codes is null?"missing-or-invalid":"recorded",dossier.RelatedFaults?.Codes is null?"Kein gültiger zugeordneter Standard-Fehlerbefund.":"Standard-Fehlerbefund vorhanden; kein vollständiger OEM-Scan."),
              new("investigation",work,$"{open} offen · {reviewed} dokumentiert · {blocked} blockiert · {deferred} zurückgestellt"),
              new("repair-verification","not-established","Unabhängige Vorher-/Nachher-Prüfung erforderlich; keine automatische Reparaturbestätigung.")],quality,open,reviewed,blocked,deferred,dossier.StaleNotes,dossier.NextUnreviewed,acquisition.Next,
-            ["Die beiden Vorschläge (Journal und Messwertplan) haben unterschiedliche Zwecke; die bestehende Prüfpriorität bleibt erhalten.","Zeitliche Überlappung bestätigt weder dasselbe Fahrzeug noch dieselbe Fehlerursache. Eingabezeiten manueller Signalphasen dienen der Dokumentation und fließen nicht in den Messrahmen-Zeitvergleich ein.","Dokumentierte, blockierte oder zurückgestellte Prüfungen sind keine bestandenen Prüfungen. Keine Hardwarefreigabe, keine automatischen Abfragen."]);
+            ["Die beiden Vorschläge (Journal und Messwertplan) haben unterschiedliche Zwecke; die bestehende Prüfpriorität bleibt erhalten.","Zeitliche Überlappung bestätigt weder dasselbe Fahrzeug noch dieselbe Fehlerursache. Eingabezeiten manueller Signalphasen dienen der Dokumentation und fließen nicht in den Messrahmen-Zeitvergleich ein.","Dokumentierte, blockierte oder zurückgestellte Prüfungen sind keine bestandenen Prüfungen. Keine Hardwarefreigabe, keine automatischen Abfragen."],dossier.VehicleProfileId);
     }
     public static string Summary(DiagnosticSessionReview r)
     {
         string Time(DateTimeOffset? t)=>t?.ToString("O")??"unbekannt";
         var q=r.Quality;
         return $"{r.Source} · {r.Topic} · Revision {r.EvidenceRevision[..12]}\n"+
+            (r.VehicleProfileId is {} profile?$"Manuell zugeordnete lokale Fahrzeugprofil-ID: {profile}\n":"")+
             string.Join("\n",r.Phases.Select(p=>$"{p.Id} [{p.State}] — {p.Detail}"))+
             $"\n\nMesswertqualität: {q.Observed} erfasst · {q.NeedsVerification} nachprüfen · {q.MissingOrPartial} fehlend/teilweise · {q.ReportedUnsupported} nicht unterstützt gemeldet · {q.DefinitionRequired} Definition fehlt · {q.ContextRequired} Kontext offen · {q.NotApplicable} nicht anwendbar"+
             $"\nAufnahme: {Time(q.RecordingStart)} bis {Time(q.RecordingEnd)}\nFehlerbefund: {Time(q.FaultTime)} · {q.TemporalRelation}"+

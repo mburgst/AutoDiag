@@ -4,7 +4,8 @@ namespace AutoDiag.Core;
 
 // Deliberately stores normalized matrices, not assertions about physical vehicle identity or capture time.
 public sealed record ArchivedSignalMatrix([property:JsonRequired] string Label,[property:JsonRequired] string Source,
-    [property:JsonRequired] string Context,[property:JsonRequired] string Signals);
+    [property:JsonRequired] string Context,[property:JsonRequired] string Signals,
+    [property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] string? VehicleProfileId=null);
 public sealed record SignalObservation(string Label,string State,string Detail);
 public sealed record ArchivedSignalFinding(string Id,string Classification,int Known,int Missing,int NotApplicable,
     IReadOnlyList<SignalObservation> Observations);
@@ -20,7 +21,8 @@ public static class SignalObservationArchive
         _=DiagnosticDossier.Review(current);_=DiagnosticDossier.Review(previous);
         Need(current.Topic=="cruise"&&previous.Topic=="cruise"&&current.Source==previous.Source&&current.Context==previous.Context,
             "Archiv erfordert Tempomatakten mit gleicher Quelle und gleichem Getriebekontext.");
-        var result=current with {SignalArchive=[..(current.SignalArchive??[]),new(label,current.Source,current.Context,previous.Signals!)]};
+        Need(current.VehicleProfileId==previous.VehicleProfileId,"Archiv erfordert dieselbe lokale Profilzuordnung in beiden Akten.");
+        var result=current with {SignalArchive=[..(current.SignalArchive??[]),new(label,current.Source,current.Context,previous.Signals!,previous.VehicleProfileId)]};
         _=DiagnosticDossier.Review(result);return result;
     }
     internal static SignalArchiveReview? FromCase(DossierInput input,AgentReport current)
@@ -32,7 +34,8 @@ public static class SignalObservationArchive
         foreach(var entry in input.SignalArchive)
         {
             Need(entry is not null&&entry.Label is {Length:>0 and <=100}&&entry.Label==entry.Label.Trim()&&!string.IsNullOrWhiteSpace(entry.Label)&&!entry.Label.Any(char.IsControl)&&labels.Add(entry.Label),"Ungültige oder doppelte Archivbezeichnung.");
-            Need(entry.Source==input.Source&&entry.Context==input.Context&&entry.Signals is {Length:>0 and <=16000},"Archivquelle, Kontext oder Signalmatrix ungültig.");
+            Need(entry.Source==input.Source&&entry.Context==input.Context&&entry.VehicleProfileId==input.VehicleProfileId&&entry.Signals is {Length:>0 and <=16000},
+                "Archivquelle, Kontext, Profilzuordnung oder Signalmatrix ungültig.");
             observations.Add((entry.Label,AdaptiveDiagnosis.Cruise(entry.Signals,entry.Context)));
         }
         observations.Add(("Aktuell",current));

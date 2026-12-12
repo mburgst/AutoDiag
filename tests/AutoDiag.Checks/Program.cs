@@ -1053,3 +1053,39 @@ Reject(()=>DiagnosticDossier.MergeDigital(reopened,missingEntry),"Incomplete rep
 var nowObserved=enteredCapture with{Samples=enteredCapture.Samples.Take(3).Select(s=>s with{Engine=s.Column,EngineReportedUnsupported=false}).ToArray()};
 Assert(GuidedSignalPlan.Review(DiagnosticDossier.MergeDigital(reopened,nowObserved)).Steps.Single(x=>x.Step=="resume").State=="complete","New complete observations can replace reported unsupported as one capture");
 Console.WriteLine("Manual GRA phase provenance checks passed.");
+
+// Match dossiers by an explicitly selected SQLite profile ID, including profiles with the same label.
+var profilesDir=Directory.CreateTempSubdirectory("autodiag-dossier-profiles-");
+try
+{
+    var profileStore=new HistoryStore(Path.Combine(profilesDir.FullName,"history.db"));
+    var firstProfile=profileStore.AddVehicle("Q5","Audi Q5 8R","unknown",2010,"unknown");
+    var secondProfile=profileStore.AddVehicle("Q5","Audi Q5 8R","unknown",2010,"unknown");
+    var unbound=SignalObservationArchive.Attach(captured21,empty21,"Earlier normalized observations");
+    var reviewUnbound=DiagnosticDossier.Review(unbound);
+    var oldNote=DiagnosticDossier.Annotate(unbound,reviewUnbound.EvidenceRevision,reviewUnbound.NextUnreviewed!.Id,"blocked","Synthetic note");
+    var firstBound=profileStore.BindDossierVehicle(oldNote,firstProfile.Id);
+    var secondBound=profileStore.BindDossierVehicle(oldNote,secondProfile.Id);
+    var savedBound=DiagnosticDossier.Parse(ReportJson.Serialize(firstBound));
+    var boundReview=DiagnosticDossier.Review(savedBound);
+
+    Assert(firstProfile.Display==secondProfile.Display&&firstProfile.Id!=secondProfile.Id,"Identically displayed local profiles have distinct IDs");
+    Assert(boundReview.VehicleProfileId==firstProfile.Id&&savedBound.SignalArchive!.Single().VehicleProfileId==firstProfile.Id,"Selected local ID survives saving the dossier and its existing archive");
+    Assert(boundReview.EvidenceRevision!=reviewUnbound.EvidenceRevision&&boundReview.StaleNotes==1,"Binding changes the case revision and preserves the earlier journal note");
+    Assert(DiagnosticSession.Review(savedBound).VehicleProfileId==firstProfile.Id&&MeasurementAcquisitionPlan.CaseHtml(savedBound).Contains(firstProfile.Id),"Session and workshop report show the local assignment");
+    Assert(ReferenceEquals(profileStore.BindDossierVehicle(firstBound,firstProfile.Id),firstBound),"Selecting the same existing profile is idempotent");
+    Assert(DossierComparison.Compare(firstBound,savedBound).RepeatSignals is not null,"Same-profile dossiers can be compared");
+    Assert(SignalObservationArchive.Attach(firstBound,savedBound,"Repeat within profile").SignalArchive?.Last().VehicleProfileId==firstProfile.Id,"New archive row retains the matching profile ID");
+    Reject(()=>DossierComparison.Compare(firstBound,secondBound),"Dossier diff refuses different profiles even with identical labels");
+    Reject(()=>DossierComparison.Compare(firstBound,unbound),"Dossier diff refuses mixed bound and unbound dossiers");
+    Reject(()=>RepeatEvidence.Review(firstBound,secondBound),"Repeat comparison refuses cross-profile signals");
+    Reject(()=>SignalObservationArchive.Attach(firstBound,secondBound,"Wrong vehicle"),"Archive refuses cross-profile signals");
+    Reject(()=>DiagnosticDossier.Review(firstBound with{SignalArchive=secondBound.SignalArchive}),"Imported archive cannot contradict dossier profile");
+    Reject(()=>profileStore.BindDossierVehicle(firstBound,secondProfile.Id),"Explicit binding cannot reassign a dossier to another vehicle");
+    Reject(()=>profileStore.BindDossierVehicle(unbound,Guid.NewGuid().ToString("N")),"Binding requires an existing SQLite profile");
+    Reject(()=>profileStore.BindDossierVehicle(DiagnosticDossier.Demo(),firstProfile.Id),"Synthetic dossier cannot be attached to a local vehicle");
+    Reject(()=>DiagnosticDossier.Review(unbound with{VehicleProfileId="Q5"}),"A nominal profile label is not a stable ID");
+    Assert(!ReportJson.Serialize(unbound).Contains("vehicleProfileId")&&DiagnosticDossier.Parse(ReportJson.Serialize(unbound)).VehicleProfileId is null,"Legacy dossiers retain their unbound file representation");
+}
+finally { profilesDir.Delete(true); }
+Console.WriteLine("Local dossier vehicle binding checks passed.");
