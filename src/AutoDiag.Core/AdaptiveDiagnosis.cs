@@ -36,9 +36,10 @@ public static class AdaptiveDiagnosis
     {
         if(gearbox is not ("unknown" or "manual" or "automatic"))throw new InvalidDataException("Getriebe: unknown, manual oder automatic.");
         var matrix=SignalMatrix.Analyze(csv);var facts=new List<AgentEvidence>();var advice=new List<AgentAdvice>();
+        var indexed=matrix.Evidence.ToDictionary(e=>(e.Step,e.Channel));
         EvidenceState Read(string step,string module)
         {
-            var e=matrix.Evidence.SingleOrDefault(x=>x.Step==step&&x.Channel==module);
+            indexed.TryGetValue((step,module),out var e);
             var s=step=="clutch"&&gearbox=="automatic"?EvidenceState.NotApplicable:Classify(e);
             facts.Add(new($"{step}.{module}",s,s==EvidenceState.NotApplicable?"Automatik laut Eingabe; Kupplungspedal nicht anwendbar":Bits(e)));return s;
         }

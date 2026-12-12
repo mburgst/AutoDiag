@@ -306,6 +306,17 @@
             <WrapPanel><Button Content="Virtuellen Test starten" Command="{Binding LabRunCommand}" Margin="0,0,8,6"/><Button Content="Alle Labortests ausführen" Command="{Binding LabSuiteCommand}" Margin="0,0,8,6"/></WrapPanel>
           </StackPanel></Border>
           <Border Classes="panel"><StackPanel Spacing="8"><TextBlock Classes="h2" Text="Ergebnis und Ereignisse"/><TextBox Text="{Binding LabResult,Mode=OneWay}" IsReadOnly="True" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="160" MaxHeight="500"/></StackPanel></Border>
+          <Border Classes="panel"><StackPanel Spacing="8">
+            <TextBlock Classes="h2" Text="Virtuelles Gesamtfahrzeug · GRA"/>
+            <TextBlock Text="SIMULATION · Sieben synthetische Szenarien. Keine echte Fahrzeugkommunikation. Modellauswahl ist keine reale Fehlerwahrscheinlichkeit." TextWrapping="Wrap"/>
+            <ComboBox ItemsSource="{Binding VehicleLabScenarios}" SelectedItem="{Binding VehicleLabSelectedScenario,Mode=TwoWay}" HorizontalAlignment="Stretch"><ComboBox.ItemTemplate><DataTemplate><TextBlock Text="{Binding Label}"/></DataTemplate></ComboBox.ItemTemplate></ComboBox>
+            <TextBlock Text="Nächste virtuelle Beobachtung (nach getrennten Modellpaaren sortiert)" TextWrapping="Wrap"/>
+            <ComboBox ItemsSource="{Binding VehicleLabChoices}" SelectedItem="{Binding VehicleLabSelectedCheck,Mode=TwoWay}" HorizontalAlignment="Stretch"><ComboBox.ItemTemplate><DataTemplate><StackPanel><TextBlock Text="{Binding Label}"/><StackPanel Orientation="Horizontal" Spacing="4"><TextBlock Text="Trennbare Modellpaare:"/><TextBlock Text="{Binding SeparatedPairs}"/></StackPanel></StackPanel></DataTemplate></ComboBox.ItemTemplate></ComboBox>
+            <WrapPanel><Button Content="Virtuelle Beobachtung erfassen" Command="{Binding VehicleLabRunCommand}" Margin="0,0,8,6"/><Button Content="Labor zurücksetzen" Command="{Binding VehicleLabResetCommand}" Margin="0,0,8,6"/></WrapPanel>
+            <TextBox Text="{Binding VehicleLabSummary,Mode=OneWay}" IsReadOnly="True" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="200" MaxHeight="500"/>
+            <CheckBox IsChecked="{Binding VehicleLabReplaceConfirmed,Mode=TwoWay}" Content="Aktuelle Diagnoseakte durch Simulation ersetzen (vorher ggf. speichern)"/>
+            <Button Content="Simulierte Akte übernehmen" Command="{Binding VehicleLabDossierCommand}" HorizontalAlignment="Left"/>
+          </StackPanel></Border>
         </StackPanel></ScrollViewer></TabItem>
       </TabControl>
     </Grid>

@@ -21,6 +21,7 @@ public sealed partial class MainViewModel
     public ICommand LabSuiteCommand{get;private set;}=null!;
     private void InitializeVirtualLab()
     {
+        InitializeVehicleLab();
         LabRunCommand=new ActionCommand(_=>{
             LabResult="Keine gültige Auswertung.";
             try {

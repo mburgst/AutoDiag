@@ -96,3 +96,6 @@ Delivered: declarative MIT-labelled offline JSON packages, bounded multi-conditi
 
 ## 0.9.12 checkpoint (source only)
 Delivered: modal graphical CSV mapper, bounded snapshot/preview and full validation, optional explicit mapping export, optimized per-frame parsing, direct Workbench-to-dossier bridge, investigation cross-reference UI/CLI and 20 new assertions. Existing native communication unchanged. P0: real build/Checks and Windows GUI smoke test; then GD101 bench and documented routes/actual GRA evidence. Next offline: multi-module virtual vehicle with consistent synthetic evidence, evidence-linked event review, import profiles with per-recording start confirmation, keyboard/accessibility checks and release readiness. No 1.0 or hardware success claim.
+
+## 0.9.13 checkpoint (source only)
+Delivered: seven deterministic synthetic GRA scenarios, eleven individually collected observations, shared dossier and hypotheses evaluation, closed-model pair discrimination, GUI lab and CLI dossier export, tests and CI steps. Logical module reachability is separate; no real routes, gateway scan or CAN simulator. P0: build/Checks/UI smoke test, GD101 bench and verified GRA data. Next offline: evidence-linked event review, repair comparison, configurable dashboard and parser robustness; no new speculative native queries. MIT/free/independent implementation unchanged.

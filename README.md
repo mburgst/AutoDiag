@@ -1,6 +1,10 @@
-# AutoDiag 0.9.12 — lokale Fahrzeugdiagnose-Workbench
+# AutoDiag 0.9.13 — lokale Fahrzeugdiagnose-Workbench
 
 **Entwicklungsprototyp, Quellcode. Kein verifizierter Build, kein Hardwaretest.** Vorgesehen für Audi Q5 8R (2010), 2.0 TDI, GODIAG GD101, .NET 10 und Avalonia. Kein Cloud-Dienst und kein Abo erforderlich. Die OEM-Tempomatdiagnose bleibt Simulation bzw. manuelle Auswertung. Die Steuergeräteliste enthält unbestätigte Kandidaten, keinen Scan. Standard-OBD-Momentaufnahme, Mode-03-DTC-Abfrage, Adapterprobe und der begrenzte CLI-UDS-Read sind experimentell und am GD101 nicht getestet.
+
+## Neu in 0.9.13: virtuelles Gesamtfahrzeug (GRA)
+
+Sieben zusammenhängende synthetische Szenarien; elf schrittweise erfassbare Beobachtungen. Die bestehende Akte, Hypothesen und Prüfschritte werden tatsächlich im Core ausgewertet. Ein separater, rein synthetischer Modellvergleich zeigt, welche noch nicht ausgeführten Prüfungen die verbliebenen Labormodelle unterscheiden können. Keine Aussage über reale Fehlerwahrscheinlichkeiten oder Audi-CAN-Adressen. [Dokumentation](docs/VIRTUAL-VEHICLE.md).
 
 ## Neu in 0.8: Vorbereitung des ersten Hardwaretests
 

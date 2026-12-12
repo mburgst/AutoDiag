@@ -551,3 +551,31 @@ Assert(InvestigationPlan.Review(merged).Pending.All(i=>i.Step.Id!="primary/trans
 Assert(InvestigationPlan.Review(DiagnosticDossier.NewTelemetry("coolant",external,"unknown")).PrimarySource==ExternalMeasurements.Source,"Investigation retains external primary source");
 Reject(()=>InvestigationPlan.FromCase(dossierReview,HypothesisWorkbench.Review(merged)),"Cross-revision links rejected");
 Console.WriteLine("CSV wizard and investigation graph checks added.");
+
+// Closed virtual vehicle: exercise the actual dossier and qualitative hypothesis engine.
+var initialVehicleLab=VirtualVehicleLab.Run("healthy",[]);
+Assert(initialVehicleLab.CompatibleModels.Count==7&&initialVehicleLab.Observations.Count==0&&initialVehicleLab.Review.Primary.Evidence.Where(e=>e.Id!="clutch.01").All(e=>e.State==EvidenceState.Missing),"Vehicle lab initial state contains no hidden observations");
+var labTransfer=VirtualVehicleLab.Run("resume-transfer",["resume"]);
+Assert(labTransfer.CompatibleModels.Order().SequenceEqual(new[]{"combined","resume-transfer"})&&labTransfer.Hypotheses.Hypotheses.Any(h=>h.Id=="transfer-resume"&&h.Status=="supported-for-review"),"Lab RESUME transfer leaves combined model open");
+Assert(labTransfer.Choices[0].SeparatedPairs==1&&labTransfer.Choices[0].TotalPairs==1,"Follow-up can discriminate remaining synthetic pair");
+var labCombined=VirtualVehicleLab.Run("combined",["resume","brake-pedal","faults","modules"]);
+Assert(labCombined.CompatibleModels.SequenceEqual(new[]{"combined"})&&labCombined.Review.Primary.Evidence.Single(e=>e.Id=="brake-pedal.01").State==EvidenceState.Unchanged&&labCombined.Review.RelatedFaults?.Codes?.Contains("P0571")==true,"Combined case retains both abnormalities");
+Assert(labCombined.Hypotheses.Hypotheses.Any(h=>h.Id=="transfer-resume"&&h.Status=="supported-for-review")&&labCombined.Hypotheses.Hypotheses.Any(h=>h.Id=="pedal-brake-pedal"&&h.Status=="supported-for-review"),"Both qualitative hypotheses retained");
+var labMissing=VirtualVehicleLab.Run("engine-unavailable",["resume","faults","modules"]);
+Assert(labMissing.Review.Primary.Evidence.Single(e=>e.Id=="resume.01").State==EvidenceState.Missing&&labMissing.Review.RelatedFaults?.Codes is null&&labMissing.Hypotheses.Hypotheses.Single(h=>h.Id=="transfer-resume").Status=="open","No engine response is not a transfer diagnosis or empty fault list");
+Assert(labMissing.Observations.Single(o=>o.CheckId=="modules").Modules!["01"]=="no-response","Module observations remain separate");
+Assert(labCombined.Dossier.Source=="simulation"&&labCombined.Dossier.DigitalCaptures!.All(c=>c.Source=="simulation")&&labCombined.Hypotheses.Source=="simulation"&&labCombined.Investigation.Source=="simulation","Synthetic provenance across all layers");
+Assert(DiagnosticDossier.Parse(ReportJson.Serialize(labCombined.Dossier)).Source=="simulation","Synthetic dossier roundtrip");
+Assert(VirtualVehicleLab.Run("healthy",["on","off"]).Review.Primary.Evidence.Where(e=>e.Id.StartsWith("on.")||e.Id.StartsWith("off.")).All(e=>e.State==EvidenceState.Expected),"Latching switches preserve expected semantics");
+foreach(var model in VirtualVehicleLab.Scenarios)
+{
+    var result=VirtualVehicleLab.Run(model.Id,VirtualVehicleLab.Checks.Select(c=>c.Id).ToArray());
+    Assert(result.CompatibleModels.SequenceEqual(new[]{model.Id})&&result.Choices.Count==0,"Full synthetic discrimination: "+model.Id);
+    var first=VirtualVehicleLab.Run(model.Id,["resume"]);
+    Assert(first.CompatibleModels.Contains(model.Id)&&first.Choices.All(c=>c.SeparatedPairs>=0&&c.SeparatedPairs<=c.TotalPairs),"Pair counts bounded: "+model.Id);
+    Assert(ReportJson.Serialize(first)==ReportJson.Serialize(VirtualVehicleLab.Run(model.Id,["resume"])),"Deterministic lab: "+model.Id);
+}
+Reject(()=>VirtualVehicleLab.Run("unknown",[]),"Unknown vehicle lab scenario rejected");
+Reject(()=>VirtualVehicleLab.Run("healthy",["resume","resume"]),"Duplicate lab check rejected");
+Reject(()=>VirtualVehicleLab.Run("healthy",["unknown"]),"Unknown lab check rejected");
+Console.WriteLine("Virtual vehicle lab checks added.");
