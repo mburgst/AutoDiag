@@ -1,0 +1,35 @@
+# Driver lifecycle, cancellation and capture timing (0.9.20)
+
+The native standard-OBD path and virtual lifecycle lab share `DriverLifecycle`. Open is followed by supply-voltage check, Connect, filter and the existing exchange. Acquired channels and devices are released in reverse order, even after errors. A failed acquisition is not released. Cleanup failures are aggregated with the original exception. The original read-only query set and CAN route are unchanged. Probe uses the same resource helper. No actual GD101 validation.
+
+## Offline checks
+
+```powershell
+dotnet run --project src/AutoDiag.Cli -- lifecycle-lab suite
+dotnet run --project src/AutoDiag.Cli -- lifecycle-lab run exchange+disconnect+close
+dotnet run --project tests/AutoDiag.Checks
+```
+
+Eleven lifecycle scenarios include simultaneous exchange/disconnect/close failures. The tests also start a synthetic process (echo, excessive output, timeout and cancellation). These tests do not load a driver. The existing 16 adapter-exchange tests remain. `prepare-hardware.ps1` and CI include the lifecycle suite.
+
+## Worker supervision
+
+The GUI launches the direct internal worker only after the existing explicit approval and compatibility checks. It no longer launches a second CLI supervisor for this path. The standalone public CLI retains its subprocess and handles Ctrl+C during the supervised call. Standard output is limited to 2 Mi characters and standard error to 64 Ki characters; streams are drained without storing excess and rejected if over limit. Cancellation/timeout attempts to terminate the process tree and waits up to five additional seconds for the direct child to exit. If termination cannot be confirmed the GUI locks further hardware operations for the session. A confirmed exit does NOT prove that driver/device resources were released. A cancelled operation invalidates prior approvals; manually inspect/reconnect the adapter before further use. No automatic retry. Closing the window during an active operation requests cancellation and defers closure until the operation ends; close again afterwards. This is a hard process abort, not a graceful interruption of a blocked vendor DLL. It is not a Windows Job Object guarantee for arbitrary descendants.
+
+## Optional local phase journal
+
+Before launching the application or CLI, optionally set:
+
+```powershell
+$env:AUTODIAG_OPERATION_LOG = '1'
+```
+
+Logs are off by default. Per-run files are written under `%LOCALAPPDATA%/AutoDiag/logs/workers/<random-id>.jsonl`. Each line contains schema, UTC timestamp, phase and state. No arguments, device identifiers, ECU payloads, VIN or DLL paths are written by this journal. The parent records process entry/outcome; the worker records entry/return/failure at open, voltage, version, connect, filter, exchange, disconnect and close as applicable. A completed phase means the wrapped operation returned, not that the vehicle is healthy; the probe's nonzero voltage status is reported separately. Writes are best effort and flushed; a crash, logging failure, sudden power loss or the 32 KiB per-file limit can leave incomplete entries. The last stage is an investigation clue, not proof of where the failure occurred. There is no total directory retention policy yet. Private logs are unencrypted. Review before sharing.
+
+## Sampling preparation
+
+The GUI offers target intervals 250/500/1000/2000 ms for the next **simulated** recording. The scheduler uses elapsed monotonic time and an initial UTC anchor. Delayed ticks skip missed slots rather than synthesizing samples or issuing catch-up bursts. The actual elapsed timestamp and skipped-slot count are visible. This is not a verified hard real-time rate, and it does not introduce continuous ECU polling. Existing 3,600-frame cap applies, so at 250 ms nominal duration is approximately 15 minutes. A sleep longer than 24 h stops the simulated acquisition. Replay uses its existing one-second UI refresh.
+
+## Release blockers
+
+Actual .NET compilation, test execution, Avalonia visual checks, Windows process termination validation, and GD101 hardware test are all required before a real vehicle operation is considered verified. No new OEM routes, raw commands, programming or writes to ECU configuration. MIT/free/independent implementation remains the project policy.

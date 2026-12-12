@@ -42,14 +42,20 @@ public static class StandardObd
             try{
                 T Export<T>(string n)where T:Delegate=>Marshal.GetDelegateForFunctionPointer<T>(NativeLibrary.GetExport(lib,n));
                 var open=Export<Open>("PassThruOpen");var close=Export<Close>("PassThruClose");var connect=Export<Connect>("PassThruConnect");var disconnect=Export<Disconnect>("PassThruDisconnect");var ioctl=Export<Ioctl>("PassThruIoctl");var filter=Export<Filter>("PassThruStartMsgFilter");var read=Export<Transfer>("PassThruReadMsgs");var write=Export<Transfer>("PassThruWriteMsgs");
-                Check(open(IntPtr.Zero,out var device),"Open");
-                try{
-                    Check(ioctl(device,3,IntPtr.Zero,out var mv),"READ_VBATT");
-                    if(mv<11800||mv>15500)throw new InvalidOperationException($"Versorgung {mv/1000.0:F2} V außerhalb der konservativen AutoDiag-Freigabe (11,8–15,5 V).");
-                    Check(connect(device,Iso15765,0,500000,out var channel),"Connect");
-                    try{
+                return DriverLifecycle.Run<object>(
+                    ()=>WorkerStageJournal.Run(WorkerStage.Open,()=>{Check(open(IntPtr.Zero,out var device),"Open");return device;}),
+                    device=>WorkerStageJournal.Run(WorkerStage.Close,()=>Check(close(device),"Close")),
+                    device=>WorkerStageJournal.Run(WorkerStage.Voltage,()=>{
+                        Check(ioctl(device,3,IntPtr.Zero,out var mv),"READ_VBATT");
+                        if(mv<11800||mv>15500)throw new InvalidOperationException($"Versorgung {mv/1000.0:F2} V außerhalb der konservativen AutoDiag-Freigabe (11,8–15,5 V).");
+                    }),
+                    device=>WorkerStageJournal.Run(WorkerStage.Connect,()=>{Check(connect(device,Iso15765,0,500000,out var channel),"Connect");return channel;}),
+                    channel=>WorkerStageJournal.Run(WorkerStage.Disconnect,()=>Check(disconnect(channel),"Disconnect")),
+                    channel=>WorkerStageJournal.Run(WorkerStage.Filter,()=>{
                         var mask=Msg.Create(255,255,255,255);var pattern=Msg.Create(0,0,7,0xE8);var flow=Msg.Create(0,0,7,0xE0);
                         Check(filter(channel,3,ref mask,ref pattern,ref flow,out _),"StartMsgFilter");
+                    }),
+                    channel=>WorkerStageJournal.Run<object>(WorkerStage.Exchange,()=>{
                         // One outstanding request, physical engine candidate only. No raw public API.
                         byte[]? Exchange(byte[] payload,Func<byte[],UdsReplyKind> classify,int budgetMs,RouteRecorder? trace=null){
                             var data=new byte[4+payload.Length];data[2]=7;data[3]=0xE0;payload.CopyTo(data,4);
@@ -93,9 +99,8 @@ public static class StandardObd
                             if(stop){values.Add(ObdMode01.Missing(p,"no-response"));continue;}
                             var bytes=Query(p.Id);var value=bytes is null?ObdMode01.Missing(p,"no-response"):ObdMode01.Decode(p,bytes);values.Add(value);if(value.Quality!="ok")stop=true;
                         }
-                        return new("autodiag.telemetry.v1","obd-mode01-experimental","Nicht verifiziertes Fahrzeug (standardisierte Motor-PIDs)",[new(DateTimeOffset.UtcNow,values)]);
-                    }finally{Check(disconnect(channel),"Disconnect");}
-                }finally{Check(close(device),"Close");}
+                        return new TelemetryRecording("autodiag.telemetry.v1","obd-mode01-experimental","Nicht verifiziertes Fahrzeug (standardisierte Motor-PIDs)",[new(DateTimeOffset.UtcNow,values)]);
+                    }));
             }finally{NativeLibrary.Free(lib);}
         }finally{if(held)mutex.ReleaseMutex();}
     }

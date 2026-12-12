@@ -1,6 +1,10 @@
 using AutoDiag.Core;
 using AutoDiag.History;
 using AutoDiag.J2534;
+// Child process fixtures only: no driver calls or vehicle access.
+if(args.Length==1&&args[0]=="--worker-fixture-echo"){Console.Write("fixture-ok");return;}
+if(args.Length==1&&args[0]=="--worker-fixture-hang"){Thread.Sleep(10000);return;}
+if(args.Length==1&&args[0]=="--worker-fixture-large"){Console.Write(new string('x',2*1024*1024+1));return;}
 void Assert(bool condition,string message){if(!condition)throw new Exception(message);Console.WriteLine("PASS: "+message);}
 CruiseSession Full(Scenario s){var x=new CruiseSession(s);foreach(var step in CruiseSession.Steps)x.Capture(step.Id);return x;}
 Assert(new CruiseSession(Scenario.Healthy).Results.All(x=>x.Observation==Observation.NotTested),"Initial state not tested");
@@ -764,3 +768,37 @@ Reject(()=>WorkerCompatibility.Validate(workerStatusFixture.Replace(AppVersion.V
 Reject(()=>WorkerCompatibility.Validate(workerStatusFixture.Replace("4152","4151"),"x86"),"Mismatched worker layout");
 Reject(()=>WorkerCompatibility.Validate("{}","x86"),"Missing worker handshake fields");
 Reject(()=>WorkerCompatibility.Validate("{\"version\":\"a\",\"version\":\"b\"}","x86"),"Duplicate worker handshake fields");
+
+// v0.9.20: the same open/close nesting as native code, no real device.
+var lifecycleCases=VirtualLifecycleLab.Suite();
+Assert(lifecycleCases.Count==11&&lifecycleCases.All(x=>x.MatchesExpectation&&x.Source=="simulation"),"Shared driver lifecycle fault injection");
+Assert(VirtualLifecycleLab.Run("exchange+disconnect+close").Errors==3,"Original exchange failure and both cleanup failures preserved");
+Assert(VirtualLifecycleLab.Run("connect").Stages.SequenceEqual(new[]{"open","voltage","connect","close"}),"Failed connect never disconnects an unacquired channel");
+var schedule20=new SamplingSchedule(250);
+Assert(!schedule20.TrySample(249)&&schedule20.TrySample(250)&&!schedule20.TrySample(250),"No early or duplicate sample");
+Assert(schedule20.TrySample(1100)&&schedule20.SkippedSlots==2&&schedule20.NextDueMs==1250&&!schedule20.TrySample(1100),"Delayed tick records once and counts skipped slots");
+foreach(var ms20 in SamplingSchedule.IntervalsMs){var sc20=new SamplingSchedule(ms20);Assert(sc20.TrySample(ms20)&&sc20.TrySample(4L*ms20)&&sc20.SkippedSlots==2,"Bounded schedule "+ms20);}
+var journalDir20=Directory.CreateTempSubdirectory("autodiag-journal-");
+try{
+    var id20=Guid.NewGuid().ToString("N");
+    WorkerStageJournal.Append(journalDir20.FullName,id20,WorkerStage.Open,StageState.Enter);
+    WorkerStageJournal.Append(journalDir20.FullName,id20,WorkerStage.Open,StageState.Completed);
+    var journalLines20=File.ReadAllLines(Path.Combine(journalDir20.FullName,id20+".jsonl"));
+    Assert(journalLines20.Length==2&&journalLines20.All(x=>{using var doc20=System.Text.Json.JsonDocument.Parse(x);return doc20.RootElement.EnumerateObject().Select(p=>p.Name).Order().SequenceEqual(new[]{"schema","stage","state","utc"});}),"Stage journal uses allowlisted metadata only");
+    try{WorkerStageJournal.Append(journalDir20.FullName,"../invalid",WorkerStage.Open,StageState.Enter);throw new Exception("Invalid journal ID accepted");}catch(ArgumentException){}
+    for(int i=0;i<500;i++)WorkerStageJournal.Append(journalDir20.FullName,id20,WorkerStage.Exchange,StageState.Enter);
+    Assert(new FileInfo(Path.Combine(journalDir20.FullName,id20+".jsonl")).Length<=32768,"Journal bounded per run");
+}finally{journalDir20.Delete(true);}
+using(var cancelled20=new CancellationTokenSource()){
+    cancelled20.Cancel();
+    try{ProbeWorker.RunAsync("this-executable-must-not-start",[],TimeSpan.FromSeconds(1),cancelled20.Token).GetAwaiter().GetResult();throw new Exception("Cancelled worker launched");}catch(OperationCanceledException){Console.WriteLine("PASS: Pre-cancelled worker never starts");}
+}
+
+// Actual child-process tests when the .NET suite runs; no shell or adapter.
+var testExe20=Environment.ProcessPath??throw new InvalidOperationException("Test process path unavailable");
+string[] ChildArgs20(string flag)=>Path.GetFileNameWithoutExtension(testExe20).Equals("dotnet",StringComparison.OrdinalIgnoreCase)?[System.Reflection.Assembly.GetExecutingAssembly().Location,flag]:[flag];
+var echo20=ProbeWorker.RunAsync(testExe20,ChildArgs20("--worker-fixture-echo"),TimeSpan.FromSeconds(15)).GetAwaiter().GetResult();
+Assert(echo20.ExitCode==0&&echo20.Output=="fixture-ok","Worker captures output and confirms direct exit");
+try{ProbeWorker.RunAsync(testExe20,ChildArgs20("--worker-fixture-large"),TimeSpan.FromSeconds(15)).GetAwaiter().GetResult();throw new Exception("Oversize stdout accepted");}catch(InvalidDataException){Console.WriteLine("PASS: Oversize stdout rejected");}
+try{ProbeWorker.RunAsync(testExe20,ChildArgs20("--worker-fixture-hang"),TimeSpan.FromMilliseconds(500)).GetAwaiter().GetResult();throw new Exception("Hanging worker accepted");}catch(TimeoutException){Console.WriteLine("PASS: Hanging worker terminated");}
+using(var stop20=new CancellationTokenSource(TimeSpan.FromMilliseconds(500))){try{ProbeWorker.RunAsync(testExe20,ChildArgs20("--worker-fixture-hang"),TimeSpan.FromSeconds(15),stop20.Token).GetAwaiter().GetResult();throw new Exception("Cancelled worker accepted");}catch(OperationCanceledException){Console.WriteLine("PASS: Running worker cancellation");}}

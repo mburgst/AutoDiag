@@ -34,7 +34,7 @@ public static class Telemetry
 {
     public const int MaxFrames=3600;
     private static readonly JsonSerializerOptions StrictRecordingOptions=new(ReportJson.Options){PropertyNameCaseInsensitive=false,UnmappedMemberHandling=System.Text.Json.Serialization.JsonUnmappedMemberHandling.Disallow};
-    public static TelemetryFrame DemoFrame(int second, bool coldRunning=false)
+    public static TelemetryFrame DemoFrame(double second, bool coldRunning=false)
     {
         double temp=20+70*(1-Math.Exp(-second/80.0));
         if(coldRunning) temp=20+50*(1-Math.Exp(-second/65.0));

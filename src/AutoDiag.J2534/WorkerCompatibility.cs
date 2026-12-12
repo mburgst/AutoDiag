@@ -27,9 +27,9 @@ public static class WorkerCompatibility
             throw new InvalidDataException("Ungültiger Worker-Status.", ex);
         }
     }
-    public static async Task CheckAsync(string path, string architecture)
+    public static async Task CheckAsync(string path, string architecture,CancellationToken cancel=default)
     {
-        var result = await ProbeWorker.RunAsync(path, ["status"], TimeSpan.FromSeconds(10));
+        var result = await ProbeWorker.RunAsync(path, ["status"], TimeSpan.FromSeconds(10),cancel);
         if (result.ExitCode != 0) throw new IOException("Worker-Statusabfrage fehlgeschlagen: " + result.Error);
         Validate(result.Output, architecture);
     }

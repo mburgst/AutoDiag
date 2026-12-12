@@ -117,3 +117,9 @@ Delivered: case-owned persisted workflows with applicable journal steps and revi
 
 ## 0.9.19 checkpoint (source only)
 Delivered: shared internal engine receive loop, virtual J2534-envelope/status lab with 16 cases, deadline and status/count hardening, worker compatibility handshake, stationary setup checklist and CI/preflight integration. No additional ECU services or addresses. P0 remains actual .NET build, Checks, UI smoke, GD101 bench, then verified OEM routes and GRA mappings. Further work: native test double covering open/connect/filter/close, reliable cancellation and bounded error traces, controlled stationary recording with documented routes, provenance of observations, SBOM/license audit. Never treat virtual test results as live permission.
+
+### v0.9.20 — lifecycle and acquisition preparation
+
+Source implementation: shared lifecycle helper, 11 virtual lifecycle cases, bounded worker output, cancellation and direct-child exit check, opt-in phase journal, configurable simulated acquisition intervals. CI/preflight tests updated. Real .NET build and hardware validation remain open.
+
+Next combined package: first fix any actual build/test failures, then evidence capture metadata and crash recovery for local workspaces; develop native acquisition only after verified GD101 communication and explicit bounds/approval. Consider a Windows Job Object supervisor, staged cancellation, verified OEM definition import and end-to-end UI smoke tests. Do not claim real GRA support or add unverified routes. No public 1.0 until validated.

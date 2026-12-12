@@ -1,0 +1,37 @@
+using System.Windows.Input;
+using AutoDiag.Core;
+using AutoDiag.J2534;
+namespace AutoDiag.Desktop;
+public sealed partial class MainViewModel
+{
+    private CancellationTokenSource? _hardwareCancellation;
+    private bool _hardwareLocked;
+    public bool HardwareLocked=>_hardwareLocked;
+    public bool CanCancelHardware=>HardwareBusy&&_hardwareCancellation is {IsCancellationRequested:false};
+    private CancellationToken HardwareToken=>_hardwareCancellation?.Token??throw new InvalidOperationException("Kein aktiver Hardwarevorgang.");
+    public ICommand CancelHardwareCommand{get;private set;}=null!;
+    public ICommand LifecycleSuiteCommand{get;private set;}=null!;
+    private string _hardwareOperationInfo="Kein aktiver Worker. Stage-Journal optional über AUTODIAG_OPERATION_LOG=1.";
+    public string HardwareOperationInfo{get=>_hardwareOperationInfo;private set{_hardwareOperationInfo=value;Notify();}}
+    private void InitializeHardwareCancellation(){
+        CancelHardwareCommand=new ActionCommand(_=>RequestHardwareCancellation());
+        LifecycleSuiteCommand=new ActionCommand(_=>{
+            var runs=VirtualLifecycleLab.Suite();
+            AdapterLabText=$"SIMULATION · Lifecycle {runs.Count(x=>x.MatchesExpectation)}/{runs.Count}\n"+string.Join("\n",runs.Select(x=>$"{(x.MatchesExpectation?"OK":"FAIL")} · {x.Scenario}: {string.Join(" → ",x.Stages)} · Fehler {x.Errors}"));
+        });
+    }
+    private void BeginHardware(){_hardwareCancellation=new();HardwareOperationInfo="Worker läuft. Abbruch möglich; keine automatische Wiederholung.";HardwareBusy=true;}
+    private void EndHardware(){_hardwareCancellation?.Dispose();_hardwareCancellation=null;HardwareBusy=false;}
+    public void RequestHardwareCancellation(){if(!CanCancelHardware)return;_hardwareCancellation!.Cancel();InvalidateHardware();ConfirmHardware=false;HardwareOperationInfo="Abbruch angefordert. Prozessende abwarten; Adapter anschließend manuell prüfen und neu verbinden.";Notify(nameof(CanCancelHardware));}
+    private void HandleHardwareFailure(Exception ex){
+        InvalidateHardware();ConfirmHardware=false;
+        if(ex is WorkerTerminationException){_hardwareLocked=true;Notify(nameof(HardwareLocked));Notify(nameof(HardwareIdle));}
+        HardwareOperationInfo=ex is WorkerTerminationException?ex.Message:ex is OperationCanceledException or TimeoutException?"Abbruch/Timeout. Adapter manuell prüfen und neu verbinden. "+ex.Message:"Worker-Prüfung fehlgeschlagen: "+ex.Message;
+    }
+    private async Task<WorkerResult> RunHardwareWorker(string path,IEnumerable<string> args,TimeSpan timeout){
+        var result=await ProbeWorker.RunAsync(path,args,timeout,HardwareToken);
+        HardwareToken.ThrowIfCancellationRequested();
+        HardwareOperationInfo=$"Worker beendet · Exitcode {result.ExitCode}"+(result.RunId is null?" · Stage-Journal aus":" · Journal-ID: "+result.RunId);
+        return result;
+    }
+}
