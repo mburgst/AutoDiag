@@ -25,6 +25,7 @@ $status = Get-Content (Join-Path $logDir 'worker-status.stdout.txt') -Raw | Conv
 $version = ([xml](Get-Content -Raw (Join-Path $PSScriptRoot 'Directory.Build.props'))).Project.PropertyGroup.Version
 if ($version -notmatch '^\d+\.\d+\.\d+$') { throw 'Invalid project version.' }
 if ($status.version -ne $version -or $status.nativeMessageSize -ne 4152 -or $status.architecture -ne $Architecture) { throw 'Worker version, architecture or message size mismatch.' }
+Invoke-Logged 'adapter-lab' $worker @('adapter-lab','suite')
 Invoke-Logged 'drivers' $worker @('drivers')
 Write-Host "Preflight completed; private logs: $logDir"
 Write-Host 'No adapter was opened and no vehicle request was issued. Review logs before sharing.'

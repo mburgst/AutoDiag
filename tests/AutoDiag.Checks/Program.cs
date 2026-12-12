@@ -742,3 +742,25 @@ try
 finally{persistDir.Delete(true);}
 
 Assert(InvestigationPlan.Review(persistArchive).Pending.Single(x=>x.Step.Id=="archive/resume.01").Links.Any(l=>l.HypothesisId=="repeat-resume.01"&&l.SharedEvidenceIds.Contains("archive/resume.01")),"Archive discrepancy links to its own hypothesis, not a substituted current observation");
+
+// v0.9.19: production receive loop exercised without a native driver.
+var adapterCases = VirtualAdapterLab.Suite();
+Assert(adapterCases.Count == 16 && adapterCases.All(x => x.MatchesExpectation), "All virtual adapter scenarios match expectations");
+foreach (var adapterCase in adapterCases)
+{
+    Assert(adapterCase.Source == "simulation" && adapterCase.Writes == 1, "No retry or live source: " + adapterCase.Scenario);
+    Assert(adapterCase.Evidence is null || !RouteCheck.IsPositive(adapterCase.Evidence), "No virtual route authorizes live use: " + adapterCase.Scenario);
+}
+Assert(VirtualAdapterLab.Run("write-error").Reads == 0, "Failed write never reads");
+Assert(VirtualAdapterLab.Run("pending-limit").Reads == 9, "Pending limit terminates");
+Assert(VirtualAdapterLab.Run("late").Evidence is {Outcome:"no-final-response",ResponseHex:null}, "Late response rejected");
+Assert(VirtualAdapterLab.Run("event-cap").Timeline is {OmittedEvents:>0,Events.Count:128}, "Timeline cap and omissions");
+Assert(VirtualAdapterLab.Run("foreign-positive").Reads == 3, "Wrong envelope and unrelated PID ignored");
+Assert(VirtualAdapterLab.Run("positive").Evidence!.SupportedPids.SequenceEqual(new[]{"05","20"}), "Bitmap decoded through shared loop");
+var workerStatusFixture = ReportJson.Serialize(new {version=AppVersion.Value,architecture="X86",nativeMessageSize=4152,mode="read-only-development"});
+WorkerCompatibility.Validate(workerStatusFixture,"x86");
+Reject(()=>WorkerCompatibility.Validate(workerStatusFixture,"x64"),"Mismatched worker architecture");
+Reject(()=>WorkerCompatibility.Validate(workerStatusFixture.Replace(AppVersion.Value,"0.0.0"),"x86"),"Mismatched worker version");
+Reject(()=>WorkerCompatibility.Validate(workerStatusFixture.Replace("4152","4151"),"x86"),"Mismatched worker layout");
+Reject(()=>WorkerCompatibility.Validate("{}","x86"),"Missing worker handshake fields");
+Reject(()=>WorkerCompatibility.Validate("{\"version\":\"a\",\"version\":\"b\"}","x86"),"Duplicate worker handshake fields");

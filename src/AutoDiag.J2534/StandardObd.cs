@@ -53,19 +53,11 @@ public static class StandardObd
                         // One outstanding request, physical engine candidate only. No raw public API.
                         byte[]? Exchange(byte[] payload,Func<byte[],UdsReplyKind> classify,int budgetMs,RouteRecorder? trace=null){
                             var data=new byte[4+payload.Length];data[2]=7;data[3]=0xE0;payload.CopyTo(data,4);
-                            var request=Msg.Create(data);uint n=1;Check(write(channel,ref request,ref n,300),"WriteMsgs (allowlisted read)");if(n!=1)throw new IOException("Keine Nachricht gesendet.");trace?.Record(RouteEventKind.WriteAccepted);
-                            var timer=Stopwatch.StartNew();int pending=0;while(timer.ElapsedMilliseconds<budgetMs){
-                                var response=Msg.Create();n=1;int rc=read(channel,ref response,ref n,100);
-                                if(rc!=0&&rc!=0x09&&rc!=0x10)Check(rc,"ReadMsgs");
-                                if(n==0){trace?.Record(RouteEventKind.EmptyRead,rc);if(rc==0||rc==0x10)Thread.Sleep(5);continue;}
-                                if(n!=1||rc==0x10)throw new IOException("Inkonsistente ReadMsgs-Anzahl oder Status.");
-                                var bytes=EngineEnvelope.Extract(response.ProtocolId,response.RxStatus,response.DataSize,response.ExtraDataIndex,response.Data);
-                                if(bytes is null){trace?.Record(RouteEventKind.IgnoredEnvelope);continue;}
-                                var kind=classify(bytes);
-                                if(kind==UdsReplyKind.Unrelated){trace?.Record(RouteEventKind.Unrelated);continue;}
-                                if(kind==UdsReplyKind.Pending){trace?.Record(RouteEventKind.Pending);if(++pending>8)throw new TimeoutException("Zu viele Pending-Antworten; keine Wiederholung.");continue;}
-                                trace?.Record(RouteEventKind.FinalReply);return bytes;
-                            }trace?.Record(RouteEventKind.Deadline);return null;
+                            var clock=Stopwatch.StartNew();
+                            return EngineExchange.Run(
+                                ()=>{var request=Msg.Create(data);uint n=1;int rc=write(channel,ref request,ref n,300);return new DriverWrite(rc,n);},
+                                timeout=>{var response=Msg.Create();uint n=1;int rc=read(channel,ref response,ref n,timeout);return new DriverRead(rc,n,response.ProtocolId,response.RxStatus,response.DataSize,response.ExtraDataIndex,response.Data);},
+                                ()=>clock.ElapsedMilliseconds, Thread.Sleep, classify,budgetMs,trace);
                         }
                         byte[]? Query(byte? pid){
                             if((pid is null)!=faultsOnly)throw new InvalidOperationException("Falscher Abfragemodus.");
@@ -81,11 +73,7 @@ public static class StandardObd
                         }
                         if(routeOnly){
                             var trace=new RouteRecorder();
-                            var bytes=Exchange([1,0],b=>{
-                                if(b.Length==3&&b[0]==0x7F&&b[1]==1)return b[2]==0x78?UdsReplyKind.Pending:UdsReplyKind.Negative;
-                                if(b.Length>=1&&b[0]==0x41&&(b.Length==1||b[1]==0))return UdsReplyKind.Positive;
-                                return UdsReplyKind.Unrelated;
-                            },800,trace);
+                            var bytes=Exchange([1,0],EngineExchange.ClassifyRoute,800,trace);
                             return RouteCheck.Interpret(bytes,"obd-route-experimental") with {Timeline=trace.Finish()};
                         }
                         if(uds is UdsReadOperation operation){

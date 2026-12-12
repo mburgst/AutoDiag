@@ -16,15 +16,20 @@ public sealed record RouteTimeline(string Schema, IReadOnlyList<RouteEvent> Even
 // In-memory only; no extra calls to the driver, no message contents or device identifiers.
 internal sealed class RouteRecorder
 {
-    private readonly Stopwatch _clock = Stopwatch.StartNew();
+    private readonly Func<long> _elapsed;
+    internal RouteRecorder(Func<long>? elapsed = null)
+    {
+        var clock = Stopwatch.StartNew();
+        _elapsed = elapsed ?? (() => clock.ElapsedMilliseconds);
+    }
     private readonly List<RouteEvent> _events = [];
     private long _omitted;
     internal void Record(RouteEventKind kind, int? status = null)
     {
-        if (_events.Count < 128) _events.Add(new(_clock.ElapsedMilliseconds, kind, status));
+        if (_events.Count < 128) _events.Add(new(_elapsed(), kind, status));
         else _omitted++;
     }
-    internal RouteTimeline Finish() => new("autodiag.route-timeline.v1", _events.ToArray(), _omitted, _clock.ElapsedMilliseconds);
+    internal RouteTimeline Finish() => new("autodiag.route-timeline.v1", _events.ToArray(), _omitted, _elapsed());
 }
 
 public sealed record RouteTraceReview(string Source, string Outcome, long? ElapsedMs, int RecordedEvents, long OmittedEvents,

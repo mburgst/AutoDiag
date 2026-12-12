@@ -23,8 +23,8 @@ public sealed partial class MainViewModel
     public string RealFaultText{get=>_realFaultText;private set{_realFaultText=value;Notify();Notify(nameof(FilteredStandardFaults));Notify(nameof(StandardFaultSummary));}}
     public ICommand SnapshotCommand{get;private set;}=null!;
     public ICommand ReadDtcCommand{get;private set;}=null!;
-    private void InitializeHardwareDiagnostics(){RouteCommand=new ActionCommand(async _=>await QueryRoute());DriverCheckCommand=new ActionCommand(async _=>await CheckDriver());SnapshotCommand=new ActionCommand(async _=>await QueryEcu(false));ReadDtcCommand=new ActionCommand(async _=>await QueryEcu(true));}
-    private void InvalidateHardware(){_lastFaultReport=null;RealFaultText="Kein aktueller gültiger Mode-03-Befund.";_probedDriverId=null;_snapshotDriverId=null;_routeDriverId=null;ConfirmStationary=false;}
+    private void InitializeHardwareDiagnostics(){InitializeAdapterLab();RouteCommand=new ActionCommand(async _=>await QueryRoute());DriverCheckCommand=new ActionCommand(async _=>await CheckDriver());SnapshotCommand=new ActionCommand(async _=>await QueryEcu(false));ReadDtcCommand=new ActionCommand(async _=>await QueryEcu(true));}
+    private void InvalidateHardware(){_lastFaultReport=null;RealFaultText="Kein aktueller gültiger Mode-03-Befund.";_probedDriverId=null;_snapshotDriverId=null;_routeDriverId=null;ConfirmStationary=false;Notify(nameof(HardwareChecklist));}
     private async Task CheckDriver()
     {
         if(HardwareBusy)return;
@@ -32,6 +32,7 @@ public sealed partial class MainViewModel
         if(driver is null||!OperatingSystem.IsWindows()||!File.Exists(path)){PreflightText="Treiber wählen und passenden Windows-Worker veröffentlichen.";return;}
         HardwareBusy=true;
         try{
+            await WorkerCompatibility.CheckAsync(path,driver.Architecture);
             var r=await ProbeWorker.RunAsync(path,["driver-check",driver.Id],TimeSpan.FromSeconds(10));
             if(r.ExitCode!=0)throw new IOException(r.Error);
             if(SelectedDriver?.Id!=driver.Id||WorkerPath!=path)throw new InvalidOperationException("Treiber oder Worker geändert.");
@@ -50,6 +51,7 @@ public sealed partial class MainViewModel
         if(driver is null||_probedDriverId!=driver.Id||!File.Exists(path)||!OperatingSystem.IsWindows()){EcuStatus="Zuerst erfolgreichen Adaptertest durchführen.";return;}
         HardwareBusy=true;EcuStatus="Einzelne PID-00-Abfrage läuft …";
         try{
+            await WorkerCompatibility.CheckAsync(path,driver.Architecture);
             var r=await ProbeWorker.RunAsync(path,["obd-route",driver.Id,"--confirm-stationary"],TimeSpan.FromSeconds(35));
             if(r.ExitCode!=0)throw new IOException(r.Error);
             if(SelectedDriver?.Id!=driver.Id||WorkerPath!=path)throw new InvalidOperationException("Treiber oder Worker geändert.");
@@ -73,6 +75,7 @@ public sealed partial class MainViewModel
         if(faults){_lastFaultReport=null;RealFaultText="Abfrage läuft; vorheriges Ergebnis nicht mehr aktuell.";}
         else _snapshotDriverId=null;
         try{
+            await WorkerCompatibility.CheckAsync(path,driver.Architecture);
             var r=await ProbeWorker.RunAsync(path,[faults?"obd-faults":"obd-snapshot",driver.Id,"--confirm-stationary"],TimeSpan.FromSeconds(35));
             if(r.ExitCode!=0)throw new IOException(r.Error);
             if(SelectedDriver?.Id!=driver.Id||WorkerPath!=path)throw new InvalidOperationException("Treiber oder Worker während der Abfrage geändert; Ergebnis nicht übernommen.");
