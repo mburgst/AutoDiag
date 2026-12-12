@@ -24,7 +24,10 @@ public static class OfflineUdsTrace
         foreach(var e in input)
         {
             if(e.ElapsedMs>4000)return Finish("deadline-exceeded");
-            var result=UdsRead.Offline(operation,e.Hex);events.Add(new(e.ElapsedMs,result.Reply));
+            UdsReadResult result;
+            try { result=UdsRead.Offline(operation,e.Hex); }
+            catch(FormatException) { events.Add(new(e.ElapsedMs,new(UdsReplyKind.Invalid,"","Ungültige Hex-Kodierung")));return Finish("invalid"); }
+            events.Add(new(e.ElapsedMs,result.Reply));
             switch(result.Reply.Kind){
                 case UdsReplyKind.Unrelated:continue;
                 case UdsReplyKind.Pending: if(++pending>8)return Finish("pending-limit");continue;

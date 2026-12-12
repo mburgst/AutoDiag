@@ -7,6 +7,10 @@ public sealed partial class MainViewModel
 {
     private DossierInput? _dossier;
     private DossierReview? _dossierReview;
+    private HypothesisReview? _hypotheses;
+    private bool _showOpenHypotheses;
+    public bool ShowOpenHypotheses{get=>_showOpenHypotheses;set{if(_showOpenHypotheses==value)return;_showOpenHypotheses=value;Notify();Notify(nameof(DossierHypotheses));}}
+    public string DossierHypotheses=>_hypotheses is {} h?HypothesisWorkbench.Summary(h,ShowOpenHypotheses):"Keine Akte ausgewertet.";
     private string _dossierStatus="Neue Akte beginnen oder gespeicherte Akte öffnen.";
     public string DossierStatus{get=>_dossierStatus;private set{_dossierStatus=value;Notify();}}
     public string DossierSummary=>_dossierReview is {} r?DiagnosticDossier.Summary(r):"Keine Akte ausgewertet.";
@@ -48,9 +52,9 @@ public sealed partial class MainViewModel
     }
     public void ImportDossier(DossierInput input)
     {
-        var review=DiagnosticDossier.Review(input); // commit only after successful validation
-        _dossier=input;_dossierReview=review;DossierDiff="Akte geändert oder neu geöffnet; Vergleich erneut auswählen.";
-        foreach(var name in new[]{nameof(DossierSummary),nameof(DossierNext),nameof(DossierProgress),nameof(DossierReady),nameof(DossierSteps)})Notify(name);
+        var (review,hypotheses)=HypothesisWorkbench.EvaluateCase(input); // commit only after successful validation
+        _dossier=input;_dossierReview=review;_hypotheses=hypotheses;DossierDiff="Akte geändert oder neu geöffnet; Vergleich erneut auswählen.";
+        foreach(var name in new[]{nameof(DossierSummary),nameof(DossierNext),nameof(DossierProgress),nameof(DossierReady),nameof(DossierSteps),nameof(DossierHypotheses)})Notify(name);
         DossierSelected=review.NextUnreviewed??review.Recommended;
         DossierStatus="Private Offline-Akte · "+review.Source+" · nicht automatisch gespeichert.";
     }

@@ -56,6 +56,8 @@ jobs:
       - run: dotnet run --project src/AutoDiag.Cli --configuration Release --no-build -- dossier merge-digital examples/dossier-demo.json examples/digital-resume-demo.json dossier-ci.json
       - run: dotnet run --project src/AutoDiag.Cli --configuration Release --no-build -- dossier html dossier-ci.json dossier-ci.html
       - run: dotnet run --project src/AutoDiag.Cli --configuration Release --no-build -- dossier diff examples/dossier-demo.json dossier-ci.json
+      - run: dotnet run --project src/AutoDiag.Cli --configuration Release --no-build -- lab suite
+      - run: dotnet run --project src/AutoDiag.Cli --configuration Release --no-build -- hypotheses examples/dossier-demo.json
       - name: Record synthetic benchmark and dependency inventory (private development; no release)
         shell: pwsh
         run: |

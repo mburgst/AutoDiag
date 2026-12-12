@@ -4,7 +4,7 @@
     <Style Selector="TextBlock.h2"><Setter Property="FontSize" Value="18"/><Setter Property="FontWeight" Value="SemiBold"/></Style>
     <Style Selector="TextBlock.muted"><Setter Property="Opacity" Value="0.73"/></Style>
     <Style Selector="Border.panel"><Setter Property="Background" Value="{DynamicResource SystemControlBackgroundAltHighBrush}"/><Setter Property="BorderBrush" Value="{DynamicResource SystemControlForegroundBaseLowBrush}"/><Setter Property="BorderThickness" Value="1"/><Setter Property="CornerRadius" Value="10"/><Setter Property="Padding" Value="16"/></Style>
-    <Style Selector="TabItem"><Setter Property="Width" Value="184"/><Setter Property="Padding" Value="12,6"/><Setter Property="FontSize" Value="14"/><Setter Property="HorizontalContentAlignment" Value="Left"/></Style>
+    <Style Selector="TabItem"><Setter Property="Width" Value="184"/><Setter Property="Padding" Value="12,4"/><Setter Property="FontSize" Value="13"/><Setter Property="HorizontalContentAlignment" Value="Left"/></Style>
   </Window.Styles>
   <Grid RowDefinitions="Auto,*,Auto">
     <Border Grid.Row="0" Background="#17283D" Padding="22,15">
@@ -25,7 +25,7 @@
               <Border Grid.Column="1" Classes="panel"><StackPanel Spacing="5"><TextBlock Classes="muted" Text="{Binding ShellProgress}" TextWrapping="Wrap"/><TextBlock Classes="h2" Text="{Binding ProgressText}"/><ProgressBar Minimum="0" Maximum="8" Value="{Binding Progress}" Height="6"/></StackPanel></Border>
             </Grid>
 <Border Classes="panel" IsVisible="{Binding ShowCruiseCard}"><StackPanel Spacing="8"><TextBlock Classes="h2" Text="{Binding NavCruise}" /><TextBlock Text="{Binding ShellCruiseHint}" TextWrapping="Wrap"/><WrapPanel><Button Content="{Binding ShellDemoAction}" Command="{Binding NavigateCommand}" CommandParameter="2" Margin="0,0,8,6"/><Button Content="{Binding NavDigital}" Command="{Binding NavigateCommand}" CommandParameter="13" Margin="0,0,8,6"/><Button Content="{Binding NavAdaptive}" Command="{Binding NavigateCommand}" CommandParameter="11" Margin="0,0,8,6"/><Button Content="{Binding NavDossier}" Command="{Binding NavigateCommand}" CommandParameter="17" Margin="0,0,8,6"/></WrapPanel></StackPanel></Border>
-<Border Classes="panel" IsVisible="{Binding ShowHardwareCard}"><StackPanel Spacing="8"><TextBlock Classes="h2" Text="{Binding NavHardware}" /><TextBlock Text="{Binding ShellHardwareHint}" TextWrapping="Wrap"/><WrapPanel><Button Content="{Binding ShellHardwareAction}" Command="{Binding NavigateCommand}" CommandParameter="4" Margin="0,0,8,6"/><Button Content="{Binding NavModules}" Command="{Binding NavigateCommand}" CommandParameter="1" Margin="0,0,8,6"/><Button Content="{Binding NavProtocols}" Command="{Binding NavigateCommand}" CommandParameter="12" Margin="0,0,8,6"/></WrapPanel></StackPanel></Border>
+<Border Classes="panel" IsVisible="{Binding ShowHardwareCard}"><StackPanel Spacing="8"><TextBlock Classes="h2" Text="{Binding NavHardware}" /><TextBlock Text="{Binding ShellHardwareHint}" TextWrapping="Wrap"/><WrapPanel><Button Content="{Binding ShellHardwareAction}" Command="{Binding NavigateCommand}" CommandParameter="4" Margin="0,0,8,6"/><Button Content="{Binding NavModules}" Command="{Binding NavigateCommand}" CommandParameter="1" Margin="0,0,8,6"/><Button Content="{Binding NavProtocols}" Command="{Binding NavigateCommand}" CommandParameter="12" Margin="0,0,8,6"/><Button Content="{Binding NavVirtualLab}" Command="{Binding NavigateCommand}" CommandParameter="18" Margin="0,0,8,6"/></WrapPanel></StackPanel></Border>
 <Border Classes="panel" IsVisible="{Binding ShowHistoryCard}"><StackPanel Spacing="8"><TextBlock Classes="h2" Text="{Binding NavHistory}" /><TextBlock Text="{Binding ShellHistoryHint}" TextWrapping="Wrap"/><WrapPanel><Button Content="{Binding NavHistory}" Command="{Binding NavigateCommand}" CommandParameter="10" Margin="0,0,8,6"/><Button Content="{Binding NavLive}" Command="{Binding NavigateCommand}" CommandParameter="6" Margin="0,0,8,6"/><Button Content="{Binding NavReports}" Command="{Binding NavigateCommand}" CommandParameter="5" Margin="0,0,8,6"/></WrapPanel></StackPanel></Border>
           </StackPanel></ScrollViewer>
         </TabItem>
@@ -275,7 +275,19 @@
             <TextBox Text="{Binding DossierNoteText,Mode=TwoWay}" Watermark="Beobachtung oder Grund (privat)" AcceptsReturn="True" TextWrapping="Wrap" MaxLength="1000" Height="80"/><Button Content="Prüfnotiz übernehmen" Command="{Binding DossierAnnotateCommand}" HorizontalAlignment="Left"/>
           </StackPanel></Border>
           <Border Classes="panel"><StackPanel Spacing="8"><TextBlock Classes="h2" Text="Gesamtbefund / Evidenz"/><TextBlock Text="{Binding DossierSummary}" TextWrapping="Wrap"/></StackPanel></Border>
+          <Border Classes="panel"><StackPanel Spacing="8"><TextBlock Classes="h2" Text="Hypothesen und Gegenbefunde"/><TextBlock Classes="muted" Text="Qualitative Hinweise, keine Fehlerwahrscheinlichkeit. Gegenbefunde schließen intermittierende Fehler nicht aus." TextWrapping="Wrap"/><CheckBox IsChecked="{Binding ShowOpenHypotheses,Mode=TwoWay}" Content="Auch offene Hypothesen anzeigen"/><TextBlock Text="{Binding DossierHypotheses}" TextWrapping="Wrap"/></StackPanel></Border>
           <Border Classes="panel" IsEnabled="{Binding DossierReady}"><StackPanel Spacing="8"><TextBlock Classes="h2" Text="Vergleich mit gespeicherter Akte"/><Button Content="Frühere Akte zum Vergleich öffnen" Click="CompareDossier_Click" HorizontalAlignment="Left"/><TextBlock Text="{Binding DossierDiff}" TextWrapping="Wrap"/></StackPanel></Border>
+        </StackPanel></ScrollViewer></TabItem>
+        <TabItem Header="{Binding NavVirtualLab}"><ScrollViewer><StackPanel Margin="12,16,6,6" Spacing="12">
+          <TextBlock Classes="h1" Text="Virtuelles ECU-Labor"/>
+          <TextBlock Text="SIMULATION · Testet ausschließlich den vorhandenen Offline-UDS-Decoder. Keine CAN-Adresse, kein Treiber und keine Freigabe für echte Diagnose." TextWrapping="Wrap"/>
+          <Border Classes="panel"><StackPanel Spacing="8">
+            <TextBlock Classes="h2" Text="Reproduzierbarer Test"/>
+            <TextBlock Text="Diagnosedienst"/><ComboBox ItemsSource="{Binding LabOperations}" SelectedItem="{Binding LabOperation,Mode=TwoWay}" HorizontalAlignment="Stretch"/>
+            <TextBlock Text="Antwortszenario"/><ComboBox ItemsSource="{Binding LabScenarios}" SelectedItem="{Binding LabScenario,Mode=TwoWay}" HorizontalAlignment="Stretch"><ComboBox.ItemTemplate><DataTemplate><TextBlock Text="{Binding Label}"/></DataTemplate></ComboBox.ItemTemplate></ComboBox>
+            <WrapPanel><Button Content="Virtuellen Test starten" Command="{Binding LabRunCommand}" Margin="0,0,8,6"/><Button Content="Alle Labortests ausführen" Command="{Binding LabSuiteCommand}" Margin="0,0,8,6"/></WrapPanel>
+          </StackPanel></Border>
+          <Border Classes="panel"><StackPanel Spacing="8"><TextBlock Classes="h2" Text="Ergebnis und Ereignisse"/><TextBox Text="{Binding LabResult,Mode=OneWay}" IsReadOnly="True" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="160" MaxHeight="500"/></StackPanel></Border>
         </StackPanel></ScrollViewer></TabItem>
       </TabControl>
     </Grid>

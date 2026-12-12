@@ -1,4 +1,4 @@
-# AutoDiag 0.9.8 — lokale Fahrzeugdiagnose-Workbench
+# AutoDiag 0.9.9 — lokale Fahrzeugdiagnose-Workbench
 
 **Entwicklungsprototyp, Quellcode. Kein verifizierter Build, kein Hardwaretest.** Vorgesehen für Audi Q5 8R (2010), 2.0 TDI, GODIAG GD101, .NET 10 und Avalonia. Kein Cloud-Dienst und kein Abo erforderlich. Die OEM-Tempomatdiagnose bleibt Simulation bzw. manuelle Auswertung. Die Steuergeräteliste enthält unbestätigte Kandidaten, keinen Scan. Standard-OBD-Momentaufnahme, Mode-03-DTC-Abfrage, Adapterprobe und der begrenzte CLI-UDS-Read sind experimentell und am GD101 nicht getestet.
 
@@ -172,3 +172,10 @@ Added the Protokolle view, KWP2000 local/identity response decoder, limited dire
 - Revisionsgebundenes Prüfjournal mit dokumentiert/blockiert/zurückgestellt; neue Evidenz entwertet alte Zuordnungen, nicht die Notizen. Empfehlung bleibt unabhängig vom Journal. Lokale JSON-Akte und HTML-Bericht, Vergleich gespeicherter Aktenrevisionen, Avalonia-Ansicht und `dossier help`.
 - Zentrale Versionsquelle für CLI, UI und Windows-Skripte; optimierte deskriptive Statistik; `bench 5` (synthetische Offline-Benchmarks), `tools/verify_source.py`, erweiterte CI. Kein neuer nativer Fahrzeugzugriff.
 - Siehe [Diagnoseakte](docs/DIAGNOSTIC-DOSSIER.md), [Build- und Testablauf](docs/DEVELOPMENT-CHECKS.md) und [Validierung](docs/VALIDATION-v0.9.8.md). SDK-Build und Hardwarevalidierung offen.
+
+## 0.9.9 — Virtuelles ECU-Labor und Hypothesen (source only)
+
+- Virtuelle Anwendungsschicht für die vier vorhandenen UDS-Lesedienste; 49 deterministische Testkombinationen. Keine native Schnittstelle, kein CAN-Bus und keine bestätigte Fahrzeugadressierung.
+- Qualitative Hypothesen in der Diagnoseakte: Prüfhinweis, Gegenbefund, offen (und gemischte Hinweise bei künftigen Regeln). Kein Wahrscheinlichkeitsmodell. Kühlmittel- und Batteriehypothesen bleiben mangels spezifischer Evidenz offen.
+- `lab list`, `lab run part delayed`, `lab suite`, `hypotheses examples/dossier-demo.json` für die JSON-CLI. Alle offline; Laborsuite liefert Exitcode 1 bei Abweichung.
+- Siehe [Labor und Hypothesen](docs/VIRTUAL-LAB.md), [Validierung](docs/VALIDATION-v0.9.9.md). C#-Ausführung und Hardwarevalidierung offen.
