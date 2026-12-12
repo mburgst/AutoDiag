@@ -9,7 +9,7 @@ function Run-Dotnet([string[]]$Arguments) {
     & dotnet @Arguments
     if ($LASTEXITCODE -ne 0) { throw "dotnet failed: $LASTEXITCODE" }
 }
-$version='0.9.0'
+$version='0.9.1'
 $root=Join-Path $PSScriptRoot 'artifacts'
 New-Item -ItemType Directory -Force $root | Out-Null
 $stage=Join-Path $root ("AutoDiag-$version-win-$DesktopArchitecture-local-"+[Guid]::NewGuid().ToString('N'))

@@ -216,3 +216,28 @@ try{
     Assert(doc9.RootElement.EnumerateObject().Count()==5&&!log.Contains("private-name")&&!log.Contains("private-note"),"Strict operational metadata fields");
 }finally{Directory.Delete(backupDir,true);}
 Console.WriteLine("All v0.9 offline checks passed.");
+
+// v0.9.1: original synthetic offline protocol fixtures, not OEM definitions.
+Assert(KwpOffline.Decode("local",6,"61 06 AA BB").RecordHex=="AABB","KWP local payload retained without invented scaling");
+Assert(KwpOffline.Decode("identity",0x91,"5A 44").Outcome=="positive-option-unverified","KWP identity option cannot be inferred");
+Assert(KwpOffline.Decode("local",6,"61 07 AA").Outcome=="unrelated","KWP wrong identifier");
+Assert(KwpOffline.Decode("local",6,"7F 21 78").Outcome=="pending","KWP pending distinct");
+Assert(KwpOffline.Decode("local",6,"7F 21 31").NegativeCode==0x31,"KWP negative response");
+Assert(KwpOffline.Decode("local",6,"61 06").Outcome=="invalid","KWP truncated");
+Assert(Tp20Offline.Decode("1A 00 04 61 06 AA BB") is {Outcome:"assembled",PayloadHex:"6106AABB",NextSequence:11},"TP2 single segment");
+Assert(Tp20Offline.Decode("2F 00 07 61 06 AA BB CC\n10 DD EE") is {Outcome:"assembled",PayloadHex:"6106AABBCCDDEE",NextSequence:1},"TP2 sequence rollover");
+Assert(Tp20Offline.Decode("2F 00 07 61 06 AA BB CC\n11 DD EE").Outcome=="sequence-error","TP2 sequence mismatch");
+Assert(Tp20Offline.Decode("2F 00 07 61 06 AA BB CC").Outcome=="incomplete","TP2 incomplete");
+Assert(Tp20Offline.Decode("10 00 05 61 06 AA BB").Outcome=="length-error","TP2 premature final");
+Assert(Tp20Offline.Decode("10 00 03 61 06 AA BB").Outcome=="length-error","TP2 oversized final");
+Assert(Tp20Offline.Decode("B1").Outcome=="unsupported-control-frame","TP2 ACK not misread as data");
+Assert(Tp20Offline.Decode("10 00 03 61 06 AA\n11 00 01 44").Outcome=="length-error","TP2 two messages rejected");
+Assert(FreezeFrameOffline.Decode(2,0,"42 02 00 01 28").TriggerCode=="P0128","Freeze frame trigger code");
+Assert(FreezeFrameOffline.Decode(2,0,"42 02 00 00 00").Outcome=="no-stored-frame-indicated","Freeze frame no frame distinct");
+Assert(FreezeFrameOffline.Decode(5,0,"42 05 00 82") is {Source:"offline-unverified",Measurement.Value:90,Measurement.Quality:"offline-unverified"},"Freeze frame coolant value");
+Assert(FreezeFrameOffline.Decode(0x0C,0,"42 0C 00 1F 40").Measurement?.Value==2000,"Freeze frame rpm");
+Assert(FreezeFrameOffline.Decode(5,0,"42 05 01 82").Outcome=="unrelated","Freeze frame wrong index");
+Assert(FreezeFrameOffline.Decode(5,0,"42 05 00").Outcome=="invalid","Freeze frame truncated");
+Assert(FreezeFrameOffline.Decode(5,0,"7F 02 31").Outcome=="negative","Freeze frame rejected not missing");
+Reject(()=>DiagnosticHex.Parse("GG",8),"Invalid hex rejected");
+Console.WriteLine("All v0.9.1 offline checks passed.");

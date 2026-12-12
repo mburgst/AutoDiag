@@ -1,4 +1,4 @@
-# AutoDiag 0.9.0 — lokale Fahrzeugdiagnose-Workbench
+# AutoDiag 0.9.1 — lokale Fahrzeugdiagnose-Workbench
 
 **Entwicklungsprototyp, Quellcode. Kein verifizierter Build, kein Hardwaretest.** Vorgesehen für Audi Q5 8R (2010), 2.0 TDI, GODIAG GD101, .NET 10 und Avalonia. Kein Cloud-Dienst und kein Abo erforderlich. Die OEM-Tempomatdiagnose bleibt Simulation bzw. manuelle Auswertung. Die Steuergeräteliste enthält unbestätigte Kandidaten, keinen Scan. Standard-OBD-Momentaufnahme, Mode-03-DTC-Abfrage, Adapterprobe und der begrenzte CLI-UDS-Read sind experimentell und am GD101 nicht getestet.
 
@@ -131,3 +131,7 @@ UDS-Trace-JSON enthält relative Empfangszeiten in Millisekunden und reassemblie
 ## 0.9.0 — Quality checkpoint (source only)
 
 Private SQLite snapshot, verification and restore to a new file via GUI and `history backup`, `history verify-backup`, `history restore`. Deletion preserves a private snapshot; not secure erasure. Optional metadata-only operational log (`AUTODIAG_OPERATION_LOG=1`) and `support-info`. `package-windows.ps1` prepares local self-contained packages; not cleared for redistribution. See [backup/privacy](docs/BACKUP-AND-PRIVACY.md), [local package](docs/LOCAL-PACKAGE.md), [release gates](docs/RELEASE-GATES.md) and [validation](docs/VALIDATION-v0.9.md). No new ECU requests; actual GRA and build/hardware tests remain open.
+
+## 0.9.1 — offline legacy protocols (source only)
+
+Added the Protokolle view, KWP2000 local/identity response decoder, limited directional TP2.0 message reassembler, and Mode 02 freeze-frame decoder. See [protocol reference and examples](docs/LEGACY-PROTOCOLS.md) and [Q5 evidence checklist](docs/Q5-EVIDENCE.md). No live legacy protocol support or new ECU requests. The initial local build, checks, UI and vehicle validation remain required. MIT, permanently free upstream, original implementation only.

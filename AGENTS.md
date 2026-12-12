@@ -56,3 +56,7 @@ AutoDiag is a local .NET 10 / C# / Avalonia diagnostic workbench for Audi Q5 8R 
 - Backup/restore is local and never overwrites; deletion creates private unencrypted pre-delete backup. Do not describe as secure erasure. No automatic pruning. Do not publish backup or log data. No periodic backups or GUI database switch yet.
 - Operational logging opt-in, metadata only, no raw payloads or arguments; process success is not ECU success. No changes to native diagnostic calls.
 - Local Windows package only; no release before all gates in docs/RELEASE-GATES.md. Inventory is not complete SBOM. Resolve build/runtime and vehicle validation before new features. No publication without owner approval. MIT and no monetization unchanged.
+
+## v0.9.1 additions
+- `kwp-offline`, `tp20-offline`, `freeze-offline` are strictly offline; they cannot generate or send ECU commands. Keep `positive-option-unverified` for generic KWP identity (option need not echo), opaque OEM record values, explicit incomplete/invalid vs negative classifications. TP2 data reassembly is not a channel state machine. See `docs/LEGACY-PROTOCOLS.md`.
+- Do not infer a real ECU identity, route, DTC repair or verified signal from user-supplied payload. No automatic live Mode 02 or KWP/TP2 requests; no code copied from other diagnostics projects. MIT/free rules unchanged. Use `docs/Q5-EVIDENCE.md` for first hardware handoff; prioritize local build and real GRA evidence before more speculative features.

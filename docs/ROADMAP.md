@@ -48,3 +48,8 @@
 ## 0.9.0 checkpoint (source only)
 - Delivered: local SQLite backup/structural verification/restore into new file, pre-delete backup, opt-in worker operation metadata, allowlisted support info, local portable packaging script and dependency inventory command. Release gate checklist. No new ECU requests.
 - Pending: build/tests, package execution, GUI smoke tests, full SBOM/license audit, installer, translations, periodic backup/retention, GD101 bench and actual ECU route/measurement validation. Prioritize actual GRA diagnosis next; 1.0 is blocked until verified scope and owner approval.
+
+## 0.9.1 checkpoint (source only)
+- Delivered: offline KWP local/identity response classification, one-message TP2 directional data-frame reassembly, Mode 02 single-response freeze-frame decoder, GUI tab, CLI, synthetic fixtures and additional CI commands. No new native requests or verified VAG routes. See LEGACY-PROTOCOLS.md.
+- P0 remains: successful build and C# checks on Windows, GD101 bench test and standard engine response evidence, exact Q5 engine/transmission and ECU identity. See FIRST-HARDWARE-TEST.md and Q5-EVIDENCE.md.
+- Next: use actual evidence to identify documented gateway/ECU route and safe read services; design TP2 control/ACK/timing using independently verified requirements only if needed. Implement GRA acquisition once exact route/definitions are supported. No speculative OEM scan. Release remains blocked.

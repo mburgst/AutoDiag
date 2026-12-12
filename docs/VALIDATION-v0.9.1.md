@@ -1,0 +1,5 @@
+# Validation v0.9.1
+
+Executed: parsed XML/XAML/project/solution files and project reference paths, JSON/YAML syntax; static command-name and navigation index coverage; compared all native J2534 files and MIT license to v0.9.0 byte-for-byte; preserved all original archive files. Re-ran both independent Python SQLite schema and backup checks successfully. These checks do not run the new C# protocol implementations or Avalonia bindings. Source archive CRC test performed after packaging.
+
+Added 22 C# assertions covering KWP service/identifier and negative/pending/malformed responses, TP2 length, wraparound, sequence errors, control-frame rejection and truncation, freeze-frame DTC/no-frame/PID/temperature/rpm and invalid input. CI updated with three offline CLI examples. Tests and CI not executed: .NET SDK and PowerShell not installed, NuGet hostname resolution fails. No hardware connected; no native requests added or sent. No verified OEM measurements, gateway routing, TP2 channel management or KWP transport. No independent license/provenance audit. No GitHub publication.

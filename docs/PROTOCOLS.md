@@ -33,3 +33,6 @@ KWP2000 and VW TP2.0 still need an independent protocol requirements review and 
 ## v0.8.0
 - Manufacturer download: https://godiag.com/pages/download/godiag (GD101 J2534 package; not bundled).
 - Read API behavior reference: https://www.scandoc.de/ja/develop/j2534/pt_readmsg.html (message count, timeout, empty buffer, overflow; interface facts only). Single PID 00 test uses the already existing fixed route and ISO-TP driver path; no new OEM operation. Native read now checks count even on timeout and stops on inconsistent buffer-empty/count. This behavior is not yet verified with the GD101.
+
+## v0.9.1
+Offline KWP/TP2 and freeze-frame interpretation only; see [LEGACY-PROTOCOLS.md](LEGACY-PROTOCOLS.md). No new ECU transport or request has been enabled.
