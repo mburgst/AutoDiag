@@ -45,4 +45,29 @@ public partial class MainWindow:Window
         }
         catch(Exception ex){vm.InventoryFileStatus("Speichern fehlgeschlagen: "+ex.Message);}
     }
+    private async void OpenDigital_Click(object? sender, RoutedEventArgs e)
+    {
+        if(DataContext is not MainViewModel vm||!vm.DigitalIdle)return;
+        try
+        {
+            var files=await StorageProvider.OpenFilePickerAsync(new(){Title="Lokale Signalaufzeichnung öffnen",AllowMultiple=false,FileTypeFilter=[InventoryJson]});
+            if(files.Count==0)return;
+            using var stream=await files[0].OpenReadAsync();using var reader=new StreamReader(stream);
+            var buffer=new char[DigitalSignals.MaxBytes+1];int n=await reader.ReadBlockAsync(buffer,0,buffer.Length);
+            if(n>DigitalSignals.MaxBytes)throw new InvalidDataException("Datei zu groß.");
+            vm.ImportDigital(DigitalSignals.Parse(new string(buffer,0,n)));
+        }catch(Exception ex){vm.DigitalFileStatus("Import fehlgeschlagen: "+ex.Message);}
+    }
+    private async void SaveDigital_Click(object? sender, RoutedEventArgs e)
+    {
+        if(DataContext is not MainViewModel vm||!vm.DigitalIdle)return;
+        try
+        {
+            var capture=vm.ExportDigital();DigitalSignals.Validate(capture);
+            var file=await StorageProvider.SaveFilePickerAsync(new(){Title="Signalaufzeichnung lokal speichern",SuggestedFileName="AutoDiag-digital.json",DefaultExtension="json",FileTypeChoices=[InventoryJson],ShowOverwritePrompt=true});
+            if(file is null)return;
+            using var stream=await file.OpenWriteAsync();if(stream.CanSeek){stream.Position=0;stream.SetLength(0);}using var writer=new StreamWriter(stream);await writer.WriteAsync(ReportJson.Serialize(capture));await writer.FlushAsync();
+            vm.DigitalFileStatus("Aufzeichnung lokal gespeichert.");
+        }catch(Exception ex){vm.DigitalFileStatus("Speichern fehlgeschlagen: "+ex.Message);}
+    }
 }

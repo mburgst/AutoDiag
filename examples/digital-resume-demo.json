@@ -1,0 +1,49 @@
+{
+  "schema": "autodiag.digital.v1",
+  "source": "simulation",
+  "step": "resume",
+  "samples": [
+    {
+      "milliseconds": 0,
+      "column": false,
+      "engine": false,
+      "marker": "before"
+    },
+    {
+      "milliseconds": 500,
+      "column": false,
+      "engine": false,
+      "marker": "none"
+    },
+    {
+      "milliseconds": 1000,
+      "column": true,
+      "engine": false,
+      "marker": "during"
+    },
+    {
+      "milliseconds": 1500,
+      "column": true,
+      "engine": false,
+      "marker": "none"
+    },
+    {
+      "milliseconds": 2000,
+      "column": false,
+      "engine": false,
+      "marker": "after"
+    },
+    {
+      "milliseconds": 2500,
+      "column": null,
+      "engine": false,
+      "marker": "none"
+    },
+    {
+      "milliseconds": 3500,
+      "column": false,
+      "engine": false,
+      "marker": "none"
+    }
+  ]
+}

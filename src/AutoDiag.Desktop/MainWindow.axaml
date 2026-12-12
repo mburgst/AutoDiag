@@ -18,13 +18,14 @@
       <TabControl TabStripPlacement="Left" SelectedIndex="{Binding Page, Mode=TwoWay}" Margin="18,8,18,14">
         <TabItem Header="Übersicht">
           <ScrollViewer><StackPanel Spacing="16" Margin="6,18,6,6">
-            <TextBlock Classes="h1" Text="Diagnoseübersicht"/><TextBlock Classes="muted" Text="Entwicklungsstand 0.9.3 · lokale Workbench"/>
+            <TextBlock Classes="h1" Text="Diagnoseübersicht"/><TextBlock Classes="muted" Text="Entwicklungsstand 0.9.4 · lokale Workbench"/>
             <Grid ColumnDefinitions="*,*,*">
               <Border Classes="panel" Margin="0,0,8,0"><StackPanel Spacing="8"><TextBlock Classes="muted" Text="Fahrzeugprofil"/><TextBlock Classes="h2" Text="Audi Q5 8R"/><TextBlock Text="2.0 TDI · 2010"/></StackPanel></Border>
               <Border Grid.Column="1" Classes="panel" Margin="0,0,8,0"><StackPanel Spacing="8"><TextBlock Classes="muted" Text="Datenquelle"/><TextBlock Classes="h2" Text="Simulation"/><TextBlock Text="Nur Tempomat-Demo"/></StackPanel></Border>
               <Border Grid.Column="2" Classes="panel"><StackPanel Spacing="8"><TextBlock Classes="muted" Text="Prüffortschritt"/><TextBlock Classes="h2" Text="{Binding ProgressText}"/><TextBlock Text="Tempomat-Prüfschritte"/></StackPanel></Border>
             </Grid>
             <Border Classes="panel"><StackPanel Spacing="12"><TextBlock Classes="h2" Text="Erster Anwendungsfall: Tempomat"/><TextBlock TextWrapping="Wrap" Text="Geführte Prüfung von Hebel und Bremssignal. Teste die Oberfläche mit verschiedenen synthetischen Fehlerszenarien; eine echte Fehlerursache wird nicht vorgetäuscht."/><WrapPanel><Button Content="Tempomat (Demo)" Command="{Binding NavigateCommand}" CommandParameter="2" Margin="0,0,8,6"/><Button Content="Steuergeräte / Identität" Command="{Binding NavigateCommand}" CommandParameter="1" Margin="0,0,8,6"/><Button Content="Adaptive Diagnose" Command="{Binding NavigateCommand}" CommandParameter="11" Margin="0,0,8,6"/></WrapPanel></StackPanel></Border>
+            <Border Classes="panel"><StackPanel Spacing="8"><TextBlock Classes="h2" Text="Digitale Tempomatprüfung"/><TextBlock Text="Manuell erfasste Schalterzustände mit Phasenmarkern und Zoom vergleichen." TextWrapping="Wrap"/><Button Content="Signalprüfung öffnen" Command="{Binding NavigateCommand}" CommandParameter="13"/></StackPanel></Border>
             <Border Classes="panel"><StackPanel Spacing="8"><TextBlock Classes="h2" Text="Hardware-Status"/><TextBlock TextWrapping="Wrap" Text="GODIAG GD101: Registry-Erkennung vorbereitet. Die Hardwareprobe läuft in einem isolierten Worker. Experimentelle Standard-OBD-Abfragen sind in der Hardwareansicht und CLI verfügbar."/><Button Content="Hardware vorbereiten" Command="{Binding NavigateCommand}" CommandParameter="4" HorizontalAlignment="Left"/></StackPanel></Border>
           </StackPanel></ScrollViewer>
         </TabItem>
@@ -168,8 +169,28 @@
             <Button Content="Offline auswerten" Command="{Binding LegacyDecodeCommand}"/>
             <TextBox Text="{Binding LegacyResult,Mode=OneWay}" IsReadOnly="True" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="240" FontFamily="Consolas"/>
           </StackPanel></Border></StackPanel></ScrollViewer></TabItem>
+        <TabItem Header="Digitalsignale"><ScrollViewer><StackPanel Margin="12,16,6,6" Spacing="12">
+          <TextBlock Classes="h1" Text="Digitale Signalprüfung"/><TextBlock Text="Manuelle Stichproben oder lokale Offline-Dateien. Kein ECU-Zugriff. Zustände vor, während und nach der Betätigung erfassen." TextWrapping="Wrap"/>
+          <Border Classes="panel"><StackPanel Spacing="10">
+            <TextBlock Classes="h2" Text="Prüfung vorbereiten"/><TextBlock Classes="muted" Text="Neue Prüfung, Beispiel oder Import ersetzen die aktuelle Ansicht. Vorher bei Bedarf lokal speichern." TextWrapping="Wrap"/>
+            <ComboBox ItemsSource="{Binding DigitalStepOptions}" SelectedIndex="{Binding DigitalStepIndex,Mode=TwoWay}" IsEnabled="{Binding DigitalIdle}" HorizontalAlignment="Stretch"/>
+            <WrapPanel><Button Content="Neue manuelle Prüfung" Command="{Binding DigitalStartCommand}" IsEnabled="{Binding DigitalIdle}" Margin="0,0,8,6"/><Button Content="Beispiel laden" Command="{Binding DigitalDemoCommand}" IsEnabled="{Binding DigitalIdle}" Margin="0,0,8,6"/><Button Content="JSON öffnen" Click="OpenDigital_Click" IsEnabled="{Binding DigitalIdle}" Margin="0,0,8,6"/><Button Content="JSON speichern" Click="SaveDigital_Click" IsEnabled="{Binding DigitalIdle}" Margin="0,0,8,6"/></WrapPanel>
+            <TextBlock Text="{Binding DigitalHeading}" FontWeight="SemiBold" TextWrapping="Wrap"/>
+            <Grid ColumnDefinitions="*,*"><StackPanel Margin="0,0,8,0" Spacing="5"><TextBlock Text="STG 16 · Lenksäule"/><ComboBox ItemsSource="{Binding DigitalValueOptions}" SelectedIndex="{Binding DigitalColumnIndex,Mode=TwoWay}" IsEnabled="{Binding DigitalColumnEnabled}" HorizontalAlignment="Stretch"/></StackPanel><StackPanel Grid.Column="1" Spacing="5"><TextBlock Text="STG 01 · Motor"/><ComboBox ItemsSource="{Binding DigitalValueOptions}" SelectedIndex="{Binding DigitalEngineIndex,Mode=TwoWay}" IsEnabled="{Binding DigitalEditable}" HorizontalAlignment="Stretch"/></StackPanel></Grid>
+            <WrapPanel><Button Content="{Binding DigitalNextPhase}" Command="{Binding DigitalPhaseCommand}" IsEnabled="{Binding DigitalCanMark}" Margin="0,0,8,6"/><Button Content="Zusätzliche Stichprobe" Command="{Binding DigitalSampleCommand}" IsEnabled="{Binding DigitalEditable}" Margin="0,0,8,6"/><Button Content="Prüfung beenden" Command="{Binding DigitalStopCommand}" IsEnabled="{Binding DigitalEditable}" Margin="0,0,8,6"/></WrapPanel>
+            <TextBlock Text="{Binding DigitalPhaseHint}" IsVisible="{Binding DigitalEditable}" TextWrapping="Wrap"/><TextBlock Text="{Binding DigitalStatus}" TextWrapping="Wrap"/>
+          </StackPanel></Border>
+          <Border Classes="panel"><StackPanel Spacing="10"><TextBlock Classes="h2" Text="Signalverlauf"/><TextBlock Text="{Binding DigitalLaneText}" TextWrapping="Wrap"/>
+            <Grid ColumnDefinitions="Auto,*,Auto,*"><TextBlock Text="Zoom" VerticalAlignment="Center" Margin="0,0,8,0"/><ComboBox Grid.Column="1" ItemsSource="{Binding DigitalZoomOptions}" SelectedIndex="{Binding DigitalZoomIndex,Mode=TwoWay}" HorizontalAlignment="Stretch"/><TextBlock Grid.Column="2" Text="Position" VerticalAlignment="Center" Margin="12,0,8,0"/><Slider Grid.Column="3" Minimum="0" Maximum="100" Value="{Binding DigitalPan,Mode=TwoWay}"/></Grid>
+            <local:DigitalSignalChart View="{Binding DigitalView}" Height="210"/><TextBlock Text="{Binding DigitalTimeText}" TextWrapping="Wrap"/><TextBlock Text="{Binding DigitalMarkers}" TextWrapping="Wrap"/>
+          </StackPanel></Border>
+          <Border Classes="panel"><StackPanel Spacing="8"><TextBlock Classes="h2" Text="Auswertung"/><TextBlock Text="{Binding DigitalFinding}" TextWrapping="Wrap"/>
+            <ItemsControl ItemsSource="{Binding DigitalTracks}"><ItemsControl.ItemTemplate><DataTemplate><Grid ColumnDefinitions="*,*,*,*,*" Margin="0,3"><TextBlock Text="{Binding Channel,StringFormat='STG {0}'}"/><TextBlock Grid.Column="1" Text="{Binding Available,StringFormat='Werte: {0}'}"/><TextBlock Grid.Column="2" Text="{Binding Missing,StringFormat='Fehlend: {0}'}"/><TextBlock Grid.Column="3" Text="{Binding ObservedChanges,StringFormat='Wechsel: {0}'}"/><TextBlock Grid.Column="4" Text="{Binding UncertainIntervals,StringFormat='Lücken: {0}'}"/></Grid></DataTemplate></ItemsControl.ItemTemplate></ItemsControl>
+            <TextBlock Classes="muted" Text="{Binding DigitalLimitation}" TextWrapping="Wrap"/>
+          </StackPanel></Border>
+        </StackPanel></ScrollViewer></TabItem>
       </TabControl>
     </Grid>
-    <Border Grid.Row="2" Background="#17283D" Padding="16,9"><Grid ColumnDefinitions="*,Auto"><TextBlock Foreground="#D4E1F1" Text="{Binding Footer}" TextTrimming="CharacterEllipsis"/><TextBlock Grid.Column="1" Foreground="#A8BBD3" Text="READ-ONLY DESIGN  /  v0.9.3"/></Grid></Border>
+    <Border Grid.Row="2" Background="#17283D" Padding="16,9"><Grid ColumnDefinitions="*,Auto"><TextBlock Foreground="#D4E1F1" Text="{Binding Footer}" TextTrimming="CharacterEllipsis"/><TextBlock Grid.Column="1" Foreground="#A8BBD3" Text="READ-ONLY DESIGN  /  v0.9.4"/></Grid></Border>
   </Grid>
 </Window>

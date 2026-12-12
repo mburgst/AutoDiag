@@ -21,7 +21,7 @@ public sealed partial class MainViewModel
     public IReadOnlyList<ObdMode01.Pid> Metrics=>ObdMode01.Pids;
     private int _metricIndex=1;public int MetricIndex{get=>_metricIndex;set{if(value<0||value>=Metrics.Count)return;_metricIndex=value;Notify();Notify(nameof(MetricKey));Notify(nameof(MetricSummary));RefreshComparison();}}
     public string MetricKey=>Metrics[MetricIndex].Key;
-    public string MetricSummary{get{var list=VisibleFrames.Select(f=>f.Values.FirstOrDefault(v=>v.Id==MetricKey)?.Value).OfType<double>().ToArray();return list.Length==0?"Keine Messwerte":$"Min {list.Min():F1} · Max {list.Max():F1} · Letzt {list[^1]:F1} {Metrics[MetricIndex].Unit}";}}
+    public string MetricSummary{get{var s=TelemetryComparison.Describe(VisibleFrames,MetricKey);return s.Available==0?"Keine Messwerte":$"Min {s.Minimum:F1} · Max {s.Maximum:F1} · Letzt {s.Last:F1} {s.Unit}";}}
     public string FrameCount=>$"{VisibleFrames.Count} / {_recording?.Frames.Count??0} Messrahmen";
     private bool _activeCold;
     private bool _cold;public bool ColdDemo{get=>_cold;set{_cold=value;Notify();}}
