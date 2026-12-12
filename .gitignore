@@ -23,3 +23,9 @@ snapshot.json
 *.db-journal
 *.sqlite
 *.sqlite-*
+
+# Private backup / log data and development packages
+**/backups/
+**/logs/
+*.db.*.tmp
+*.db.*.tmp-*

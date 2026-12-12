@@ -194,3 +194,25 @@ var invalidDriverFile=Path.GetTempFileName();try{
     Assert(!DriverInspection.Inspect(badDriver with{LibraryPath="relative.dll"}).Candidate,"Relative DLL path rejected");
 }finally{File.Delete(invalidDriverFile);}
 Console.WriteLine("All v0.8 checks passed.");
+
+// v0.9: offline backup/restore and minimal operational metadata.
+var backupDir=Path.Combine(Path.GetTempPath(),"autodiag-backup-check-"+Guid.NewGuid().ToString("N"));
+Directory.CreateDirectory(backupDir);
+try{
+    var db=Path.Combine(backupDir,"history.db");var hs9=new HistoryStore(db);
+    var v9=hs9.AddVehicle("private-name","Q5","TDI",2010,"unknown");
+    var n9=hs9.Maintenance(v9.Id,"private-note","note",218000);
+    var bk=Path.Combine(backupDir,"snapshot.db");var receipt=HistoryBackup.Copy(db,bk);
+    Assert(receipt.Bytes>0&&receipt.Sha256.Length==64&&HistoryBackup.Verify(bk).Integrity=="ok","Verified backup with hash");
+    Assert(hs9.DeleteEntry(n9.Id)&&Directory.GetFiles(Path.Combine(backupDir,"backups"),"*.db").Length==1,"Automatic pre-delete backup");
+    var restored=Path.Combine(backupDir,"restored.db");HistoryBackup.Copy(bk,restored);
+    Assert(new HistoryStore(restored).Get(n9.Id).Payload.Contains("private-note"),"Restore into new DB preserves old entry");
+    try{HistoryBackup.Copy(bk,db);throw new Exception("Existing DB overwritten");}catch(IOException){Console.WriteLine("PASS: Existing DB cannot be overwritten");}
+    var bad=Path.Combine(backupDir,"bad.db");File.WriteAllText(bad,"not sqlite");
+    try{HistoryBackup.Copy(bad,Path.Combine(backupDir,"bad-copy.db"));throw new Exception("Corrupt DB accepted");}catch(Microsoft.Data.Sqlite.SqliteException){Console.WriteLine("PASS: Corrupt backup rejected");}
+    Assert(!File.Exists(Path.Combine(backupDir,"bad-copy.db")),"Corrupt backup never published");
+    var logs=Path.Combine(backupDir,"logs");Assert(OperationalLog.Append(logs,OperationCategory.AdapterProbe,OperationOutcome.TimedOut,42),"Operational metadata written");
+    var log=File.ReadAllText(Directory.GetFiles(logs).Single());using var doc9=System.Text.Json.JsonDocument.Parse(log);
+    Assert(doc9.RootElement.EnumerateObject().Count()==5&&!log.Contains("private-name")&&!log.Contains("private-note"),"Strict operational metadata fields");
+}finally{Directory.Delete(backupDir,true);}
+Console.WriteLine("All v0.9 offline checks passed.");

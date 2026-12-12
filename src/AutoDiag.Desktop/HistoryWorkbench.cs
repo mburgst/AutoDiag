@@ -35,6 +35,11 @@ public sealed partial class MainViewModel
     private string _historyResult="Historie noch nicht geladen. Daten bleiben lokal.";
     public string HistoryResult {get=>_historyResult;private set{_historyResult=value;Notify();}}
     public string HistoryDatabasePath=>_history.DatabasePath;
+    public string BackupPath {get;set;}=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments),"AutoDiag-backup.db");
+    public string RestorePath {get;set;}=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments),"AutoDiag-restored.db");
+    public ICommand HistoryBackupCommand{get;private set;}=null!;
+    public ICommand HistoryVerifyBackupCommand{get;private set;}=null!;
+    public ICommand HistoryRestoreCommand{get;private set;}=null!;
     public ICommand HistoryRefreshCommand{get;private set;}=null!;
     public ICommand HistoryAddVehicleCommand{get;private set;}=null!;
     public ICommand HistorySaveTelemetryCommand{get;private set;}=null!;
@@ -55,6 +60,9 @@ public sealed partial class MainViewModel
     private void ReloadHistory(string? selected=null){var id=selected??HistoryVehicle?.Id;HistoryVehicles=_history.Vehicles();HistoryVehicle=HistoryVehicles.FirstOrDefault(x=>x.Id==id)??HistoryVehicles.FirstOrDefault();}
     private HistoryItem Added(HistoryItem item){RefreshEntries();HistoryEntry=HistoryEntries.FirstOrDefault(x=>x.Id==item.Id);return item;}
     private void InitializeHistory(){
+        HistoryBackupCommand=new ActionCommand(_=>HistoryAction(()=>HistoryBackup.Copy(_history.DatabasePath,BackupPath)));
+        HistoryVerifyBackupCommand=new ActionCommand(_=>HistoryAction(()=>HistoryBackup.Verify(BackupPath)));
+        HistoryRestoreCommand=new ActionCommand(_=>HistoryAction(()=>HistoryBackup.Copy(BackupPath,RestorePath)));
         HistoryRefreshCommand=new ActionCommand(_=>HistoryAction(()=>{ReloadHistory();return new{profiles=HistoryVehicles.Count,entries=HistoryEntries.Count};}));
         HistoryAddVehicleCommand=new ActionCommand(_=>HistoryAction(()=>{var p=_history.AddVehicle(VehicleLabel,VehicleModel,VehicleEngine,int.Parse(VehicleYear),VehicleTransmission);ReloadHistory(p.Id);return p;}));
         HistorySaveTelemetryCommand=new ActionCommand(_=>HistoryAction(()=>Added(_history.Add(VehicleId(),"telemetry",ReportJson.Serialize(_recording??throw new InvalidOperationException("Keine Messwerte.")),HistoryTitle,Mileage()))));

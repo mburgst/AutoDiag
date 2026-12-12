@@ -32,3 +32,5 @@ jobs:
       - run: dotnet run --project src/AutoDiag.Cli --configuration Release --no-build -- agent cruise examples/agent-resume-transfer.csv automatic
       - run: dotnet run --project src/AutoDiag.Cli --configuration Release --no-build -- route-decode 410008000001
       - run: dotnet list AutoDiag.slnx package --vulnerable --include-transitive
+      - run: dotnet run --project src/AutoDiag.Cli --configuration Release --no-build -- support-info
+      - run: dotnet package list --project AutoDiag.slnx --include-transitive --format json --output-version 1

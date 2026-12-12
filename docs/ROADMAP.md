@@ -44,3 +44,7 @@
 - Delivered: offline PE inspection and SHA-256, single standard PID-00 route test with explicit outcome, GUI prerequisite gate, stricter native read handling and Windows build/worker preflight script. No new OEM service or route. Offline decoder and tests added.
 - Still pending: .NET compilation and all C# tests, UI smoke test, vendor ABI validation and real GD101 evidence. Do not treat 0.8 as completed hardware validation. No real GRA signals, VAG gateway, KWP2000 or TP2.0.
 - Next: use FIRST-HARDWARE-TEST.md locally, resolve build issues first. Review each observed response before extending. In parallel, quality work (backups, release packaging, privacy, dependency/license/SBOM) may proceed without hardware. Public release only after verified scope and owner approval.
+
+## 0.9.0 checkpoint (source only)
+- Delivered: local SQLite backup/structural verification/restore into new file, pre-delete backup, opt-in worker operation metadata, allowlisted support info, local portable packaging script and dependency inventory command. Release gate checklist. No new ECU requests.
+- Pending: build/tests, package execution, GUI smoke tests, full SBOM/license audit, installer, translations, periodic backup/retention, GD101 bench and actual ECU route/measurement validation. Prioritize actual GRA diagnosis next; 1.0 is blocked until verified scope and owner approval.

@@ -53,8 +53,8 @@ public sealed class HistoryStore
         using var c=Open();using var cmd=Command(c,"INSERT INTO entries VALUES ($id,$v,$k,$s,$c,$a,$m,$t,$p)",("$id",item.Id),("$v",item.VehicleId),("$k",kind),("$s",item.Source),("$c",Utc(item.CapturedAt)),("$a",Utc(now)),("$m",mileage),("$t",item.Title),("$p",payload));cmd.ExecuteNonQuery();return item;
     }
     public HistoryItem Maintenance(string vehicle,string note,string title,int? mileage,DateTimeOffset? date=null)=>Add(vehicle,"maintenance",ReportJson.Serialize(new MaintenanceNote(Text(note,2000))),title,mileage,date);
-    public bool DeleteEntry(string id){using var c=Open();using var cmd=Command(c,"DELETE FROM entries WHERE id=$id",("$id",Key(id)));return cmd.ExecuteNonQuery()==1;}
-    public bool DeleteVehicle(string id){using var c=Open();using var cmd=Command(c,"DELETE FROM vehicles WHERE id=$id",("$id",Key(id)));return cmd.ExecuteNonQuery()==1;}
+    public bool DeleteEntry(string id){_=Key(id);if(File.Exists(DatabasePath))HistoryBackup.BeforeDeletion(DatabasePath);using var c=Open();using var cmd=Command(c,"DELETE FROM entries WHERE id=$id",("$id",Key(id)));return cmd.ExecuteNonQuery()==1;}
+    public bool DeleteVehicle(string id){_=Key(id);if(File.Exists(DatabasePath))HistoryBackup.BeforeDeletion(DatabasePath);using var c=Open();using var cmd=Command(c,"DELETE FROM vehicles WHERE id=$id",("$id",Key(id)));return cmd.ExecuteNonQuery()==1;}
     private static T Read<T>(string payload) where T:class=>JsonSerializer.Deserialize<T>(payload,ReportJson.Options)??throw new InvalidDataException("Leere Daten.");
     private static (string Source,DateTimeOffset Captured) Validate(string kind,string payload,DateTimeOffset fallback){
         if(System.Text.Encoding.UTF8.GetByteCount(payload)>MaxPayload)throw new InvalidDataException("Sitzung zu groß.");

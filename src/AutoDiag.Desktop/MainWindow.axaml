@@ -34,7 +34,7 @@
       <TabControl Grid.Column="1" SelectedIndex="{Binding Page, Mode=TwoWay}" Margin="18,8,18,14">
         <TabItem Header="Übersicht">
           <ScrollViewer><StackPanel Spacing="16" Margin="6,18,6,6">
-            <TextBlock Classes="h1" Text="Diagnoseübersicht"/><TextBlock Classes="muted" Text="Entwicklungsstand 0.8.0 · lokale Workbench"/>
+            <TextBlock Classes="h1" Text="Diagnoseübersicht"/><TextBlock Classes="muted" Text="Entwicklungsstand 0.9.0 · lokale Workbench"/>
             <Grid ColumnDefinitions="*,*,*">
               <Border Classes="panel" Margin="0,0,8,0"><StackPanel Spacing="8"><TextBlock Classes="muted" Text="Fahrzeugprofil"/><TextBlock Classes="h2" Text="Audi Q5 8R"/><TextBlock Text="2.0 TDI · 2010"/></StackPanel></Border>
               <Border Grid.Column="1" Classes="panel" Margin="0,0,8,0"><StackPanel Spacing="8"><TextBlock Classes="muted" Text="Datenquelle"/><TextBlock Classes="h2" Text="Simulation"/><TextBlock Text="Keine echten Messwerte"/></StackPanel></Border>
@@ -121,8 +121,9 @@
             <ComboBox ItemsSource="{Binding HistoryMetrics}" SelectedItem="{Binding HistoryMetric,Mode=TwoWay}"/><Button Content="Sitzungen vergleichen" Command="{Binding HistoryCompareCommand}"/>
             <TextBox Text="{Binding HistoryOutputPath,Mode=TwoWay}" Watermark="Neue Exportdatei"/>
             <WrapPanel><Button Margin="0,0,8,6" Content="Privater Rohdatenexport" Command="{Binding HistoryExportCommand}"/><Button Margin="0,0,8,6" Content="Datensparsame Support-Zusammenfassung" Command="{Binding HistoryShareCommand}"/></WrapPanel>
-            <CheckBox Content="Ausgewählte Sitzung endgültig aus der Historie löschen" IsChecked="{Binding ConfirmHistoryDelete,Mode=TwoWay}"/><Button Content="Sitzung löschen" Command="{Binding HistoryDeleteCommand}"/>
+            <CheckBox Content="Sitzung löschen (private Sicherung bleibt erhalten)" IsChecked="{Binding ConfirmHistoryDelete,Mode=TwoWay}"/><Button Content="Sitzung löschen" Command="{Binding HistoryDeleteCommand}"/>
           </StackPanel></Border>
+          <StackPanel Spacing="8"><TextBlock Text="Private Datenbanksicherung" Classes="h2"/><TextBlock Text="Unverschlüsselt; nicht teilen. Vor Löschungen wird eine private Sicherung angelegt. Wiederherstellung ausschließlich in eine neue Datei, keine automatische Umschaltung." TextWrapping="Wrap"/><TextBox Text="{Binding BackupPath,Mode=TwoWay}" Watermark="Neue Backup-Datei / vorhandenes Backup prüfen"/><WrapPanel><Button Margin="0,0,8,6" Content="Backup erstellen" Command="{Binding HistoryBackupCommand}"/><Button Margin="0,0,8,6" Content="Backup prüfen" Command="{Binding HistoryVerifyBackupCommand}"/></WrapPanel><TextBox Text="{Binding RestorePath,Mode=TwoWay}" Watermark="Neue Datenbank für Wiederherstellung"/><Button Content="In neue Datei wiederherstellen" Command="{Binding HistoryRestoreCommand}"/></StackPanel>
           <TextBox Text="{Binding HistoryResult,Mode=OneWay}" IsReadOnly="True" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="180"/>
         </StackPanel></ScrollViewer></TabItem>
         <TabItem Header="Adaptiv"><ScrollViewer><StackPanel Margin="6,18,6,6" Spacing="12">
@@ -144,6 +145,6 @@
         </StackPanel></ScrollViewer></TabItem>
       </TabControl>
     </Grid>
-    <Border Grid.Row="2" Background="#17283D" Padding="16,9"><Grid ColumnDefinitions="*,Auto"><TextBlock Foreground="#D4E1F1" Text="{Binding Footer}"/><TextBlock Grid.Column="1" Foreground="#A8BBD3" Text="READ-ONLY DESIGN  /  v0.8.0"/></Grid></Border>
+    <Border Grid.Row="2" Background="#17283D" Padding="16,9"><Grid ColumnDefinitions="*,Auto"><TextBlock Foreground="#D4E1F1" Text="{Binding Footer}"/><TextBlock Grid.Column="1" Foreground="#A8BBD3" Text="READ-ONLY DESIGN  /  v0.9.0"/></Grid></Border>
   </Grid>
 </Window>

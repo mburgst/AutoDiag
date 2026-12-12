@@ -51,3 +51,8 @@ AutoDiag is a local .NET 10 / C# / Avalonia diagnostic workbench for Audi Q5 8R 
 - `driver-check DRIVER` parses the registered DLL without executing it; SHA-256 is not a trust or ABI assertion. `prepare-hardware.ps1` never opens the adapter; it prepares matching Windows worker and private local logs. Review manufacturer driver provenance and logs before sharing.
 - `obd-route DRIVER --confirm-stationary` sends exactly one existing standard PID 00 request; only after successful probe and separate explicit operator approval. `route-decode HEX` is strictly offline and never eligible for live gate. Positive route is not VAG logical module identification. GUI requires successful probe and route before snapshot, then complete snapshot before DTC. CLI remains manually sequenced, not automatic authorization. No automatic retries or new OEM requests.
 - See `docs/FIRST-HARDWARE-TEST.md`. Never claim the real GRA diagnosis is implemented. Build and actual GD101/ECU validation remain release blockers. MIT and permanently free independent upstream rules unchanged.
+
+## v0.9.0 additions
+- Backup/restore is local and never overwrites; deletion creates private unencrypted pre-delete backup. Do not describe as secure erasure. No automatic pruning. Do not publish backup or log data. No periodic backups or GUI database switch yet.
+- Operational logging opt-in, metadata only, no raw payloads or arguments; process success is not ECU success. No changes to native diagnostic calls.
+- Local Windows package only; no release before all gates in docs/RELEASE-GATES.md. Inventory is not complete SBOM. Resolve build/runtime and vehicle validation before new features. No publication without owner approval. MIT and no monetization unchanged.

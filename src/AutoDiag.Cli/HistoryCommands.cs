@@ -13,8 +13,11 @@ internal static class HistoryCommands
         var store=new HistoryStore(db);
         void Count(int n){if(a.Count!=n)throw new ArgumentException("history help zeigt die Syntax.");}
         int? Km(int i)=>a.Count>i?int.Parse(a[i],CultureInfo.InvariantCulture):null;
-        if(a.Count<2||a[1]=="help")return new{commands=new[]{"history path","history vehicles","history add-vehicle LABEL MODEL ENGINE YEAR TRANSMISSION","history list VEHICLE_ID","history import VEHICLE_ID KIND FILE TITLE [KM] [--captured ISO]","history maintenance VEHICLE_ID TITLE NOTE [KM]","history show ENTRY_ID","history advise ENTRY_ID TOPIC","history compare BEFORE AFTER [METRIC]","history export ENTRY_ID FILE","history share ENTRY_ID FILE","history delete ENTRY_ID --confirm","history delete-vehicle VEHICLE_ID --confirm"},option="--db PATH",limitation="Importierte OBD-Daten sind unbestätigt; keine Fahrzeugabfrage."};
+        if(a.Count<2||a[1]=="help")return new{commands=new[]{"history path","history backup NEW_FILE","history verify-backup FILE","history restore BACKUP NEW_DB --confirm","history vehicles","history add-vehicle LABEL MODEL ENGINE YEAR TRANSMISSION","history list VEHICLE_ID","history import VEHICLE_ID KIND FILE TITLE [KM] [--captured ISO]","history maintenance VEHICLE_ID TITLE NOTE [KM]","history show ENTRY_ID","history advise ENTRY_ID TOPIC","history compare BEFORE AFTER [METRIC]","history export ENTRY_ID FILE","history share ENTRY_ID FILE","history delete ENTRY_ID --confirm","history delete-vehicle VEHICLE_ID --confirm"},option="--db PATH",limitation="Importierte OBD-Daten sind unbestätigt; keine Fahrzeugabfrage."};
         switch(a[1]){
+            case "backup":Count(3);return HistoryBackup.Copy(store.DatabasePath,a[2]);
+            case "verify-backup":Count(3);return HistoryBackup.Verify(a[2]);
+            case "restore":Count(5);if(a[4]!="--confirm")throw new ArgumentException("--confirm erforderlich; nur neue Datenbank.");return HistoryBackup.Copy(a[2],a[3]);
             case "path":Count(2);return new{path=store.DatabasePath};
             case "vehicles":Count(2);return store.Vehicles();
             case "add-vehicle":Count(7);return store.AddVehicle(a[2],a[3],a[4],int.Parse(a[5],CultureInfo.InvariantCulture),a[6]);

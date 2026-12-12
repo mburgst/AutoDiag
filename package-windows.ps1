@@ -1,0 +1,33 @@
+# Local development package only. No driver distribution or GitHub release.
+param([ValidateSet('x64','arm64')][string]$DesktopArchitecture='x64',
+      [ValidateSet('x86','x64','arm64')][string[]]$WorkerArchitectures=@('x86','x64'))
+$ErrorActionPreference='Stop'
+Set-Location $PSScriptRoot
+if ($env:OS -ne 'Windows_NT') { throw 'Windows packaging requires Windows.' }
+if (-not (Get-Command dotnet -ErrorAction SilentlyContinue)) { throw '.NET 10 SDK required.' }
+function Run-Dotnet([string[]]$Arguments) {
+    & dotnet @Arguments
+    if ($LASTEXITCODE -ne 0) { throw "dotnet failed: $LASTEXITCODE" }
+}
+$version='0.9.0'
+$root=Join-Path $PSScriptRoot 'artifacts'
+New-Item -ItemType Directory -Force $root | Out-Null
+$stage=Join-Path $root ("AutoDiag-$version-win-$DesktopArchitecture-local-"+[Guid]::NewGuid().ToString('N'))
+New-Item -ItemType Directory $stage | Out-Null
+Run-Dotnet @('restore','AutoDiag.slnx')
+Run-Dotnet @('build','AutoDiag.slnx','-c','Release','--no-restore')
+Run-Dotnet @('run','--project','tests/AutoDiag.Checks','-c','Release','--no-build')
+Run-Dotnet @('publish','src/AutoDiag.Desktop','-c','Release','-r',"win-$DesktopArchitecture",'--self-contained','true','-o',$stage)
+foreach($arch in ($WorkerArchitectures | Select-Object -Unique)) {
+    $worker=Join-Path $stage "artifacts/probe-$arch"
+    Run-Dotnet @('publish','src/AutoDiag.Cli','-c','Release','-r',"win-$arch",'--self-contained','true','-o',$worker)
+}
+Copy-Item -Path @('LICENSE','docs/LOCAL-PACKAGE.md','docs/FIRST-HARDWARE-TEST.md') -Destination $stage
+$inventory=Join-Path $stage 'dependency-inventory.json'
+& dotnet package list --project AutoDiag.slnx --include-transitive --format json --output-version 1 > $inventory
+if($LASTEXITCODE -ne 0){throw 'Dependency inventory failed.'}
+$zip="$stage.zip"
+Compress-Archive -Path (Join-Path $stage '*') -DestinationPath $zip
+$hash=(Get-FileHash $zip -Algorithm SHA256).Hash.ToLowerInvariant()
+Set-Content -Path "$zip.sha256" -Value "$hash  $([IO.Path]::GetFileName($zip))" -Encoding ascii
+Write-Host "LOCAL DEVELOPMENT PACKAGE (not cleared for public redistribution): $zip"
