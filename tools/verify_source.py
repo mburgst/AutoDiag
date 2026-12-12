@@ -32,6 +32,23 @@ pages = len(re.findall(r'<TabItem\s', window))
 assert re.search(r'PageCount\s*=\s*'+str(pages)+r'\s*;', code), 'Page count mismatch'
 for target in re.findall(r'CommandParameter="(\d+)"', window):
     assert int(target) < pages, f'Invalid navigation target {target}'
+# Catch duplicate column-zero named declarations in file-scoped namespaces.
+# Deliberately lightweight; does not parse C# or replace Roslyn.
+declarations = {}
+for p in (root / 'src').rglob('*.cs'):
+    if {'bin', 'obj', 'artifacts'}.intersection(p.parts):
+        continue
+    source = p.read_text(encoding='utf-8-sig')
+    ns = re.search(r'^namespace ([\w.]+);', source, re.M)
+    if not ns:
+        continue
+    for modifiers, name in re.findall(r'^((?:(?:public|internal|sealed|static|abstract|partial|readonly) +)*)(?:class|struct|interface|enum|record(?: +struct| +class)?) +(\w+)\b', source, re.M):
+        key = (ns.group(1), name)
+        partial = 'partial' in modifiers.split()
+        if key in declarations:
+            previous, was_partial = declarations[key]
+            assert partial and was_partial, f'Duplicate type {key}: {previous} and {p}'
+        declarations[key] = (p, partial)
 examples = sorted((root / 'examples').glob('*.json'))
 for p in examples:
     json.loads(p.read_text(encoding='utf-8-sig'))
@@ -39,4 +56,4 @@ for name in ['prepare-hardware.ps1', 'package-windows.ps1']:
     assert 'Directory.Build.props' in (root / name).read_text(encoding='utf-8'), f'Version not read centrally: {name}'
 assert 'version=AppVersion.Value' in (root/'src/AutoDiag.Cli/Program.cs').read_text(encoding='utf-8')
 assert 'MIT License' in (root/'LICENSE').read_text(encoding='utf-8')
-print(json.dumps(dict(version=version,xml_files=len(xmls),project_references=refs,pages=pages,command_properties=len(commands),click_handlers=len(handlers),json_examples=len(examples),result='static checks passed',limitation='not a C# build or UI runtime validation'),indent=2))
+print(json.dumps(dict(version=version,xml_files=len(xmls),project_references=refs,pages=pages,command_properties=len(commands),click_handlers=len(handlers),json_examples=len(examples),named_types=len(declarations),result='static checks passed',limitation='not a C# build or UI runtime validation'),indent=2))

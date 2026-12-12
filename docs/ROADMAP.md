@@ -87,3 +87,6 @@
 - Delivered: virtual application-layer UDS lab with 49 deterministic combinations, structured malformed-hex result, expected/actual outcome, suite CLI exit codes and CI commands. Dossier-linked qualitative hypothesis review, source and revision, counterevidence and open hypotheses filter; dashboard lab shortcut and compact navigation.
 - Still pending: .NET build and C# checks, visual validation, GD101 bench and verified Audi routing/GRA definitions; full CAN/TP2 simulator, fault evidence correlation within hypotheses, import mapping, persisted workspaces, full SBOM and provenance audit. No actual ECU validation or public release yet.
 - Next offline priorities: configurable CSV import with explicit source/units and missing values; robust replay/persistent workspace; local build and smoke checks. Keep release gates independent from simulated test success.
+
+## 0.9.10 checkpoint (source only)
+External CSV/TSV import with explicit mapping, persistent measurement workspaces, qualitative DTC/topic associations with freeze-frame context, and duplicate type fix. Runtime build/test outstanding. Next: versioned offline diagnosis packages with validation and provenance, robustness tests and quality gates. Real GD101 and Q5 GRA evidence remains P0; no further speculative live requests or 1.0 until verified.

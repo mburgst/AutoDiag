@@ -60,6 +60,23 @@ public sealed partial class MainViewModel
         foreach(var n in new[]{nameof(MeasurementSource),nameof(MeasurementZoom),nameof(MeasurementPan),nameof(MeasurementA),nameof(MeasurementB),nameof(MeasurementReference),nameof(MeasurementNote)})Notify(n);
         RefreshMeasurement();
     }
+    public SavedMeasurementWorkspace ExportWorkspace()
+    {
+        var review=ExportMeasurement();var recording=_measurementSnapshot??throw new InvalidOperationException("Keine Aufzeichnung.");
+        return new("autodiag.measurement-workspace.v1",recording,review.Tracks.Select(t=>t.Id).ToArray(),new[]{1,2,5,10}[_measurementZoom],_measurementPan,_measurementA,_measurementB,review.Tracks[0].ManualReference,_measurementMarkers.ToArray());
+    }
+    public void ImportWorkspace(SavedMeasurementWorkspace w)
+    {
+        _=MeasurementWorkspaces.Review(w);
+        _measurementSnapshot=w.Recording with{Frames=w.Recording.Frames.ToArray()};
+        _measurementMarkers.Clear();_measurementMarkers.AddRange(w.Markers??[]);
+        Array.Clear(_measurementMetrics);
+        for(int i=0;i<w.Metrics.Count;i++)_measurementMetrics[i]=Array.FindIndex(ObdMode01.Pids.ToArray(),p=>p.Key==w.Metrics[i])+1;
+        _measurementZoom=Array.IndexOf(new[]{1,2,5,10},w.Zoom);_measurementPan=w.Pan;_measurementA=w.CursorA;_measurementB=w.CursorB;
+        _measurementReference=w.ManualReference?.ToString("R",CultureInfo.CurrentCulture)??"";_measurementNote="";
+        foreach(var n in new[]{nameof(MeasurementSource),nameof(MeasurementMetric1),nameof(MeasurementMetric2),nameof(MeasurementMetric3),nameof(MeasurementMetric4),nameof(MeasurementZoom),nameof(MeasurementPan),nameof(MeasurementA),nameof(MeasurementB),nameof(MeasurementReference),nameof(MeasurementNote)})Notify(n);
+        RefreshMeasurement();
+    }
     public MeasurementReview ExportMeasurement()=>_measurementReview??throw new InvalidOperationException("Keine gültige Messwertauswertung.");
     public void MeasurementFileStatus(string value){_measurementStatus=value;Notify(nameof(MeasurementStatus));}
     private void SetMeasurementMetric(int slot,int value)

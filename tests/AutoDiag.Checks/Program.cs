@@ -466,3 +466,28 @@ Assert(HypothesisWorkbench.Review(tempCase).Hypotheses.All(h=>h.Status=="open"),
 Console.WriteLine("Virtual ECU and qualitative hypothesis checks passed.");
 Assert(VirtualEcuLab.Run("part","malformed-hex") is {Outcome:"invalid",Final:null,Events.Count:1},"Invalid offline hex classified without throwing");
 Assert(HypothesisWorkbench.EvaluateCase(dossierDemo).Dossier.EvidenceRevision==hypotheses.EvidenceRevision,"Hypothesis revision matches case revision");
+var csvMap=new CsvMapping("autodiag.csv-mapping.v1",";",",","Zeit","elapsed-seconds",new DateTimeOffset(2026,1,1,0,0,0,TimeSpan.Zero),[new("Temp F","coolant","°F"),new("V","voltage","mV")]);
+var external=ExternalMeasurements.Parse("Zeit;\"Temp F\";V\n0;68;12000\n1,5;86;\n",csvMap);
+Assert(external.Source==ExternalMeasurements.Source&&external.Frames[0].Values.Single(v=>v.Id=="coolant").Value==20,"External source and Fahrenheit conversion");
+Assert(external.Frames[1].CapturedAt-external.Frames[0].CapturedAt==TimeSpan.FromSeconds(1.5),"Explicit relative time and decimal comma");
+Assert(external.Frames[1].Values.Single(v=>v.Id=="voltage") is {Value:null,Quality:"external-missing"},"Missing external cell remains unknown");
+Assert(external.Frames[0].Values.Single(v=>v.Id=="voltage").Value==12,"Millivolt conversion");
+Reject(()=>ExternalMeasurements.Parse("Zeit;Temp F;V\n2;68;12000\n1;68;12000",csvMap),"Reject backward time");
+Reject(()=>ExternalMeasurements.Parse("Zeit;Temp F;V\n0;bad;12000",csvMap),"Reject malformed numeric data");
+Reject(()=>ExternalMeasurements.Parse("Zeit;Temp F;V\n0;68;12000",csvMap with{Columns=[new("Temp F","map","bar")]}),"Reject ambiguous pressure reference");
+Reject(()=>Telemetry.Validate(external with{Source="obd-mode01-experimental"}),"External values cannot be trivially relabelled as OBD");
+var savedWorkspace=new SavedMeasurementWorkspace("autodiag.measurement-workspace.v1",external,["coolant","voltage"],1,0,0,100,90,[new(1,"Test")]);
+var workspaceReview=MeasurementWorkspaces.Review(savedWorkspace);
+Assert(workspaceReview.Source==ExternalMeasurements.Source&&workspaceReview.Tracks[0].Delta==10&&workspaceReview.Tracks[1].Delta is null,"Workspace exact cursor values and missing delta");
+var workspacePath=Path.Combine(Path.GetTempPath(),Guid.NewGuid()+".json");
+try{MeasurementWorkspaces.SaveNew(savedWorkspace,workspacePath);Assert(MeasurementWorkspaces.Review(MeasurementWorkspaces.Load(workspacePath)).Markers.Single().Label=="Test","Workspace round trip");}finally{File.Delete(workspacePath);}
+Assert(HypothesisWorkbench.Review(dossierDemo).Hypotheses.Single(h=>h.Id=="fault-topic-P0571").Evidence.Any(e=>e.Relation=="supports"),"DTC supports separate investigation");
+Assert(HypothesisWorkbench.Review(dossierDemo with{Faults=null}).Hypotheses.All(h=>!h.Id.StartsWith("fault-topic-")),"No DTC inference without related snapshot");
+Console.WriteLine("External CSV, workspace and fault topic checks passed.");
+var isoMap=csvMap with{TimeFormat="iso-offset",Start=null};
+Assert(ExternalMeasurements.Parse("Zeit;Temp F;V\n2026-01-01T10:00:00+01:00;68;12000",isoMap).Frames[0].CapturedAt.ToUniversalTime().Hour==9,"Explicit timestamp offset retained");
+Reject(()=>ExternalMeasurements.Parse("Zeit;Temp F;V\n2026-01-01T10:00:00;68;12000",isoMap),"Timestamp without offset rejected");
+Reject(()=>MeasurementWorkspaces.Review(savedWorkspace with{CursorA=101}),"Invalid workspace cursor rejected");
+Assert(AdaptiveDiagnosis.TelemetryReview("coolant",external).Source==ExternalMeasurements.Source,"Adaptive review retains external provenance");
+var absentRelated=FaultCases.Demo() with{Current=FaultCases.Demo().Current with{Outcome="unavailable",Raw=null}};
+Assert(HypothesisWorkbench.Review(dossierDemo with{Faults=absentRelated}).Hypotheses.Single(h=>h.Id=="fault-topic-P0571").Status=="open","Unavailable fault response cannot support or refute hypothesis");

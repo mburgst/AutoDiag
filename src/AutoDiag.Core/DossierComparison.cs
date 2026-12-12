@@ -12,7 +12,7 @@ public static class DossierComparison
     public static DossierDiff Compare(DossierInput before,DossierInput after)
     {
         var a=DiagnosticDossier.Review(before);var b=DiagnosticDossier.Review(after);
-        if(a.Source!=b.Source||a.Topic!=b.Topic)throw new InvalidDataException("Vergleich nur bei gleicher Quelle und gleichem Thema.");
+        if(a.Source!=b.Source||a.Topic!=b.Topic||a.Primary.Source!=b.Primary.Source)throw new InvalidDataException("Vergleich nur bei gleicher Quelle und gleichem Thema.");
         var ae=a.Primary.Evidence.ToDictionary(e=>e.Id,StringComparer.Ordinal);var be=b.Primary.Evidence.ToDictionary(e=>e.Id,StringComparer.Ordinal);
         var evidence=new List<DossierEvidenceChange>();
         foreach(var id in ae.Keys.Union(be.Keys,StringComparer.Ordinal).Order(StringComparer.Ordinal))

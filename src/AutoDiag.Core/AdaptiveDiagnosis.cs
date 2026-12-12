@@ -111,11 +111,11 @@ public static class AdaptiveDiagnosis
         }
         else
         {
-            if(context=="unknown")Add(advice,"voltage-context",AdviceKind.Clarify,40,"Spannung stammt vom Motorsteuergerät, nicht zwingend von Batterieklemmen","Zündung, Motorlauf, Ruhezeit, Verbraucher und Temperatur dokumentieren.","context","voltage","rpm");
+            if(context=="unknown")Add(advice,"voltage-context",AdviceKind.Clarify,40,recording.Source==ExternalMeasurements.Source?"Herkunft der zugeordneten Spannungsmessung nicht bestätigt":"Spannung stammt vom Motorsteuergerät, nicht zwingend von Batterieklemmen","Zündung, Motorlauf, Ruhezeit, Verbraucher und Temperatur dokumentieren.","context","voltage","rpm");
             else Add(advice,"voltage-crosscheck",AdviceKind.Verify,40,"Betriebskontext manuell angegeben","Steuergerätespannung bei diesem Betriebszustand mit fachgerecht gemessener Klemmenspannung vergleichen.","context","voltage","rpm");
             Add(advice,"battery-test",AdviceKind.Workshop,60,"Batteriezustand und Ladeleistung aus diesen Daten nicht nachweisbar","Bei Startproblemen fachgerechten Batterie- und Ladesystemtest durchführen lassen.","voltage");
         }
-        var source=recording.Source=="simulation"?"simulation":"unverified-obd-mode01";
+        var source=recording.Source=="simulation"?"simulation":recording.Source==ExternalMeasurements.Source?ExternalMeasurements.Source:"unverified-obd-mode01";
         return Finish(topic,source,facts,advice,"Keine herstellerbezogenen Grenzwerte ohne Motor-/ECU-Identifikation. Messrahmen können sequenzielle Abfragen enthalten.",source=="simulation"?"Nur synthetische Daten; keine Aussage über das Fahrzeug.":"Importierte Quelle nicht unabhängig verifiziert; keine aktuelle Live-Messung.");
     }
     public static AgentReport Faults(ObdFaultReport report)

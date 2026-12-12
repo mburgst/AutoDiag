@@ -1,9 +1,9 @@
 namespace AutoDiag.Core;
 
 public sealed record HypothesisEvidence(string Id,string State,string Detail,string Relation);
-public sealed record DiagnosticHypothesis(string Id,string Title,string Status,IReadOnlyList<HypothesisEvidence> Evidence,string DistinguishingTest);
+public sealed record EvidenceHypothesis(string Id,string Title,string Status,IReadOnlyList<HypothesisEvidence> Evidence,string DistinguishingTest);
 public sealed record HypothesisReview(string Schema,string Source,string EvidenceRevision,string Topic,
-    IReadOnlyList<DiagnosticHypothesis> Hypotheses,DossierStep? NextUndocumented,IReadOnlyList<string> Limits);
+    IReadOnlyList<EvidenceHypothesis> Hypotheses,DossierStep? NextUndocumented,IReadOnlyList<string> Limits);
 
 // Explicit qualitative evidence relations; no numerical probability or component replacement decision.
 public static class HypothesisWorkbench
@@ -20,7 +20,7 @@ public static class HypothesisWorkbench
     private static HypothesisReview FromValidated(DossierReview dossier,string context)
     {
         var facts=dossier.Primary.Evidence.ToDictionary(x=>x.Id,StringComparer.Ordinal);
-        var output=new List<DiagnosticHypothesis>();
+        var output=new List<EvidenceHypothesis>();
         AgentEvidence Fact(string id)=>facts.TryGetValue(id,out var f)?f:new(id,EvidenceState.Missing,"Keine Beobachtung vorhanden.");
         HypothesisEvidence Link(string id,string relation){var f=Fact(id);return new(id,f.State.ToString(),f.Detail,relation);}
         void Add(string id,string title,IReadOnlyList<HypothesisEvidence> links,string test)
@@ -62,9 +62,25 @@ public static class HypothesisWorkbench
             Add("battery","Batteriezustand",[Link("voltage","context"),Link("rpm","context")],"Fachgerechter Batterie- und Startsystemtest; Steuergerätespannung ist keine Klemmenspannung.");
             Add("charging","Ladesystem / Spannungsversorgung",[Link("voltage","context"),Link("context","context")],"Betriebszustand und unabhängige Spannungsmessung prüfen lassen.");
         }
+        // A DTC supports investigating a topic, not a component diagnosis or a same-time signal claim.
+        if(dossier.RelatedFaults is {} related)
+        {
+            var relevant=dossier.Topic switch {"cruise"=>new[]{"P0571","P0562"},"coolant"=>new[]{"P0125","P2181"},_=>new[]{"P0562"}};
+            foreach(var code in relevant)
+            {
+                bool reported=related.Codes?.Contains(code)==true;
+                string state=related.Codes is null?"unavailable":reported?"reported":"not-reported";
+                var detail=$"Nomineller Antwortgeber {related.Responder}, {related.CapturedAt:O}. "+(reported?"Code in zugeordneter aktueller Mode-03-Antwort gemeldet.":"Kein positiver Hinweis aus dieser Antwort; kein Ausschluss.");
+                var links=new List<HypothesisEvidence>{new("fault/"+code,state,detail,reported?"supports":"unknown")};
+                foreach(var group in related.FreezeFrames.Where(g=>g.TriggerCode==code))
+                    links.Add(new($"freeze/{group.Frame:X2}/{code}",group.Status,"Manuell zugeordneter gespeicherter Frame; Zeit und Ursache nicht verifiziert.","context"));
+                var hint=related.Hints.FirstOrDefault(h=>h.Code==code);
+                Add("fault-topic-"+code,"Zusätzlicher Prüfhinweis: "+code,links,hint?.Check??"Dokumentierte ECU- und Fehlerbedingungen prüfen; keine Bauteildiagnose.");
+            }
+        }
         return new("autodiag.hypotheses.v1",dossier.Source,dossier.EvidenceRevision,dossier.Topic,
             output.OrderBy(h=>h.Status switch{"mixed"=>0,"supported-for-review"=>1,"open"=>2,_=>3}).ThenBy(h=>h.Id,StringComparer.Ordinal).ToArray(),
-            dossier.NextUnreviewed,["Qualitative Prüfhinweise, keine Wahrscheinlichkeiten oder Ausschlussdiagnosen.","Gegenbefund betrifft nur beobachtete Bedienhandlung; intermittierende Fehler bleiben möglich.","Herkunft nicht unabhängig bestätigt. Keine Live-Abfrage oder automatische Reparaturempfehlung."]);
+            dossier.NextUnreviewed,["Qualitative Prüfhinweise, keine Wahrscheinlichkeiten oder Ausschlussdiagnosen.","Gegenbefund betrifft nur beobachtete Bedienhandlung; intermittierende Fehler bleiben möglich.","Herkunft nicht unabhängig bestätigt. Keine Live-Abfrage oder automatische Reparaturempfehlung.","Fehlercode-Bezug ist ein separater Prüfhinweis. Keine bestätigte zeitliche oder ursächliche Verbindung mit Signalen."]);
     }
     public static string Summary(HypothesisReview report,bool includeOpen=true)
     {

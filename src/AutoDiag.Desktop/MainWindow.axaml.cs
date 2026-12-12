@@ -88,6 +88,41 @@ public partial class MainWindow:Window
             vm.ImportMeasurement(Telemetry.Load(path));
         }catch(Exception ex){vm.MeasurementFileStatus("Import fehlgeschlagen: "+ex.Message);}
     }
+    private async void OpenExternalCsv_Click(object? sender, RoutedEventArgs e)
+    {
+        if(DataContext is not MainViewModel vm)return;
+        try{
+            var files=await StorageProvider.OpenFilePickerAsync(new(){Title="Externe CSV-Aufzeichnung wählen",AllowMultiple=false,FileTypeFilter=[new FilePickerFileType("CSV / TSV"){Patterns=["*.csv","*.tsv"]}]});
+            if(files.Count==0)return;
+            var mapping=await StorageProvider.OpenFilePickerAsync(new(){Title="JSON-Spaltenzuordnung wählen (Beispiel unter examples)",AllowMultiple=false,FileTypeFilter=[InventoryJson]});
+            if(mapping.Count==0)return;
+            var csvPath=files[0].TryGetLocalPath()??throw new InvalidOperationException("Lokale CSV-Datei erforderlich.");
+            var mappingPath=mapping[0].TryGetLocalPath()??throw new InvalidOperationException("Lokale Zuordnungsdatei erforderlich.");
+            var rec=await Task.Run(()=>ExternalMeasurements.Load(csvPath,ExternalMeasurements.LoadMapping(mappingPath)));
+            vm.ImportMeasurement(rec);
+        }catch(Exception ex){vm.MeasurementFileStatus("CSV-Import fehlgeschlagen: "+ex.Message);}
+    }
+    private async void OpenWorkspace_Click(object? sender, RoutedEventArgs e)
+    {
+        if(DataContext is not MainViewModel vm)return;
+        try{
+            var files=await StorageProvider.OpenFilePickerAsync(new(){Title="Privaten Messwert-Workspace öffnen",AllowMultiple=false,FileTypeFilter=[InventoryJson]});
+            if(files.Count==0)return;
+            var path=files[0].TryGetLocalPath()??throw new InvalidOperationException("Lokale Datei erforderlich.");
+            var workspace=await Task.Run(()=>MeasurementWorkspaces.Load(path));vm.ImportWorkspace(workspace);
+        }catch(Exception ex){vm.MeasurementFileStatus("Workspace-Import fehlgeschlagen: "+ex.Message);}
+    }
+    private async void SaveWorkspace_Click(object? sender, RoutedEventArgs e)
+    {
+        if(DataContext is not MainViewModel vm)return;
+        try{
+            var workspace=vm.ExportWorkspace();
+            var file=await StorageProvider.SaveFilePickerAsync(new(){Title="Neuen privaten Workspace speichern (kein Überschreiben)",SuggestedFileName="AutoDiag-workspace.json",DefaultExtension="json",FileTypeChoices=[InventoryJson],ShowOverwritePrompt=true});
+            if(file is null)return;
+            var path=file.TryGetLocalPath()??throw new InvalidOperationException("Lokale Datei erforderlich.");
+            await Task.Run(()=>MeasurementWorkspaces.SaveNew(workspace,path));vm.MeasurementFileStatus("Workspace gespeichert; private Messwerte und Notizen vor Weitergabe prüfen.");
+        }catch(Exception ex){vm.MeasurementFileStatus("Workspace-Export fehlgeschlagen: "+ex.Message);}
+    }
     private async void SaveMeasurement_Click(object? sender, RoutedEventArgs e)
     {
         if(DataContext is not MainViewModel vm)return;

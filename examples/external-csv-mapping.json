@@ -1,0 +1,14 @@
+{
+  "schema": "autodiag.csv-mapping.v1",
+  "separator": ";",
+  "decimalSeparator": ",",
+  "timeHeader": "Zeit",
+  "timeFormat": "elapsed-seconds",
+  "start": "2026-01-01T12:00:00+00:00",
+  "columns": [
+    {"header":"Temperatur F","metric":"coolant","unit":"°F"},
+    {"header":"Drehzahl","metric":"rpm","unit":"rpm"},
+    {"header":"Spannung mV","metric":"voltage","unit":"mV"},
+    {"header":"Luft kg/h","metric":"maf","unit":"kg/h"}
+  ]
+}
