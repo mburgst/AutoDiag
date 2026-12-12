@@ -1,0 +1,28 @@
+param([ValidateSet('x86','x64','arm64')][string]$Architecture='x86')
+$ErrorActionPreference = 'Stop'
+Set-Location $PSScriptRoot
+if ($env:OS -ne 'Windows_NT') { throw 'Windows is required for the GD101 worker.' }
+if (-not (Get-Command dotnet -ErrorAction SilentlyContinue)) { throw 'Install the .NET 10 SDK before proceeding.' }
+$logRoot = Join-Path $env:LOCALAPPDATA 'AutoDiag\preflight'
+$logDir = Join-Path $logRoot ([DateTime]::UtcNow.ToString('yyyyMMddTHHmmssfffZ') + '-' + [Guid]::NewGuid().ToString('N').Substring(0,8))
+New-Item -ItemType Directory -Path $logDir | Out-Null
+function Invoke-Logged([string]$Name,[string]$Executable,[string[]]$Arguments) {
+    $stdout = Join-Path $logDir "$Name.stdout.txt"
+    $stderr = Join-Path $logDir "$Name.stderr.txt"
+    & $Executable @Arguments > $stdout 2> $stderr
+    $code = $LASTEXITCODE
+    if ($code -ne 0) { throw "$Name failed (exit $code). See $logDir. No vehicle requests were issued." }
+    Write-Host "$Name OK"
+}
+Invoke-Logged 'sdk' 'dotnet' @('--info')
+Invoke-Logged 'restore' 'dotnet' @('restore','AutoDiag.slnx')
+Invoke-Logged 'build' 'dotnet' @('build','AutoDiag.slnx','-c','Release','--no-restore')
+Invoke-Logged 'checks' 'dotnet' @('run','--project','tests/AutoDiag.Checks','-c','Release','--no-build')
+Invoke-Logged 'publish' 'dotnet' @('publish','src/AutoDiag.Cli','-c','Release','-r',"win-$Architecture",'--self-contained','true','-o',"artifacts/probe-$Architecture")
+$worker = Join-Path $PSScriptRoot "artifacts/probe-$Architecture/AutoDiag.Cli.exe"
+Invoke-Logged 'worker-status' $worker @('status')
+$status = Get-Content (Join-Path $logDir 'worker-status.stdout.txt') -Raw | ConvertFrom-Json
+if ($status.version -ne '0.8.0' -or $status.nativeMessageSize -ne 4152 -or $status.architecture -ne $Architecture) { throw 'Worker version, architecture or message size mismatch.' }
+Invoke-Logged 'drivers' $worker @('drivers')
+Write-Host "Preflight completed; private logs: $logDir"
+Write-Host 'No adapter was opened and no vehicle request was issued. Review logs before sharing.'

@@ -9,6 +9,11 @@ public sealed partial class MainViewModel
     private DateTimeOffset _lastFaultCaptured;
     private string? _probedDriverId;
     private string? _snapshotDriverId;
+    private string? _routeDriverId;
+    public ICommand RouteCommand{get;private set;}=null!;
+    public ICommand DriverCheckCommand{get;private set;}=null!;
+    private string _preflightText="Noch keine statische Treiberprüfung.";
+    public string PreflightText{get=>_preflightText;private set{_preflightText=value;Notify();}}
     private bool _confirmStationary;
     public bool ConfirmStationary{get=>_confirmStationary;set{_confirmStationary=value;Notify();}}
     private string _ecuStatus="Keine reale ECU-Abfrage durchgeführt.";
@@ -17,15 +22,48 @@ public sealed partial class MainViewModel
     public string RealFaultText{get=>_realFaultText;private set{_realFaultText=value;Notify();}}
     public ICommand SnapshotCommand{get;private set;}=null!;
     public ICommand ReadDtcCommand{get;private set;}=null!;
-    private void InitializeHardwareDiagnostics(){SnapshotCommand=new ActionCommand(async _=>await QueryEcu(false));ReadDtcCommand=new ActionCommand(async _=>await QueryEcu(true));}
-    private void InvalidateHardware(){_lastFaultReport=null;_probedDriverId=null;_snapshotDriverId=null;ConfirmStationary=false;}
+    private void InitializeHardwareDiagnostics(){RouteCommand=new ActionCommand(async _=>await QueryRoute());DriverCheckCommand=new ActionCommand(async _=>await CheckDriver());SnapshotCommand=new ActionCommand(async _=>await QueryEcu(false));ReadDtcCommand=new ActionCommand(async _=>await QueryEcu(true));}
+    private void InvalidateHardware(){_lastFaultReport=null;RealFaultText="Kein aktueller gültiger Mode-03-Befund.";_probedDriverId=null;_snapshotDriverId=null;_routeDriverId=null;ConfirmStationary=false;}
+    private async Task CheckDriver()
+    {
+        if(HardwareBusy)return;
+        var driver=SelectedDriver;var path=WorkerPath;
+        if(driver is null||!OperatingSystem.IsWindows()||!File.Exists(path)){PreflightText="Treiber wählen und passenden Windows-Worker veröffentlichen.";return;}
+        HardwareBusy=true;
+        try{
+            var r=await ProbeWorker.RunAsync(path,["driver-check",driver.Id],TimeSpan.FromSeconds(10));
+            if(r.ExitCode!=0)throw new IOException(r.Error);
+            if(SelectedDriver?.Id!=driver.Id||WorkerPath!=path)throw new InvalidOperationException("Treiber oder Worker geändert.");
+            var info=JsonSerializer.Deserialize<DriverInspectionResult>(r.Output,ReportJson.Options)??throw new InvalidDataException("Leere Antwort.");
+            if(info.DriverId!=driver.Id||info.Source!="offline-driver-inspection")throw new InvalidDataException("Falscher Prüftyp.");
+            if(!info.Candidate)InvalidateHardware();
+            PreflightText=info.Detail+"\nPE: "+info.PeArchitecture+" · API: "+info.Api+"\nSHA256: "+(info.Sha256??"nicht verfügbar");
+        }catch(Exception ex){InvalidateHardware();PreflightText="Treiberprüfung fehlgeschlagen: "+ex.Message;}finally{HardwareBusy=false;}
+    }
+    private async Task QueryRoute()
+    {
+        if(HardwareBusy)return;
+        var driver=SelectedDriver;var path=WorkerPath;
+        if(!ConfirmStationary){EcuStatus="Fahrzeug steht, Motor aus, Zündung an; einzelne PID-00-Abfrage bestätigen.";return;}
+        ConfirmStationary=false;_routeDriverId=null;_snapshotDriverId=null;_lastFaultReport=null;RealFaultText="Kein aktueller gültiger Mode-03-Befund.";
+        if(driver is null||_probedDriverId!=driver.Id||!File.Exists(path)||!OperatingSystem.IsWindows()){EcuStatus="Zuerst erfolgreichen Adaptertest durchführen.";return;}
+        HardwareBusy=true;EcuStatus="Einzelne PID-00-Abfrage läuft …";
+        try{
+            var r=await ProbeWorker.RunAsync(path,["obd-route",driver.Id,"--confirm-stationary"],TimeSpan.FromSeconds(35));
+            if(r.ExitCode!=0)throw new IOException(r.Error);
+            if(SelectedDriver?.Id!=driver.Id||WorkerPath!=path)throw new InvalidOperationException("Treiber oder Worker geändert.");
+            var evidence=JsonSerializer.Deserialize<RouteEvidence>(r.Output,ReportJson.Options)??throw new InvalidDataException("Leere Antwort.");
+            EcuStatus=evidence.Detail+"\nStatus: "+evidence.Outcome+" · Rohdaten: "+(evidence.ResponseHex??"keine");
+            if(RouteCheck.IsPositive(evidence))_routeDriverId=driver.Id;else InvalidateHardware();
+        }catch(Exception ex){EcuStatus="Verbindungstest fehlgeschlagen: "+ex.Message;InvalidateHardware();}finally{HardwareBusy=false;}
+    }
     private async Task QueryEcu(bool faults)
     {
         if(HardwareBusy)return;
         var driver=SelectedDriver;var path=WorkerPath;
         if(!ConfirmStationary){EcuStatus="Fahrzeug steht, Motor aus, Zündung an; jede experimentelle Abfrage ausdrücklich bestätigen.";return;}
         ConfirmStationary=false;
-        if(driver is null||_probedDriverId!=driver.Id||(faults&&_snapshotDriverId!=driver.Id)){EcuStatus="Zuerst erfolgreichen Adaptertest, danach erfolgreichen Standard-OBD-Snapshot für denselben Treiber durchführen.";return;}
+        if(driver is null||_probedDriverId!=driver.Id||_routeDriverId!=driver.Id||(faults&&_snapshotDriverId!=driver.Id)){EcuStatus="Zuerst erfolgreichen Adaptertest und PID-00-Verbindungstest durchführen; für DTCs zusätzlich einen erfolgreichen Snapshot.";return;}
         if(!OperatingSystem.IsWindows()||!File.Exists(path)){EcuStatus="Passender Windows-Worker fehlt.";InvalidateHardware();return;}
         HardwareBusy=true;EcuStatus=faults?"Experimentelle Mode-03-Abfrage läuft …":"Experimentelle Mode-01-Abfrage läuft …";
         if(faults){_lastFaultReport=null;RealFaultText="Abfrage läuft; vorheriges Ergebnis nicht mehr aktuell.";}

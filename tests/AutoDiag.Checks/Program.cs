@@ -179,4 +179,18 @@ try{
     Assert(historical.Historical&&historical.EntryId==entry.Id&&historical.Report.Source=="simulation","Historical agent preserves capture context and source");
     Reject(()=>HistoryAdvice.Review(store,entry.Id,"cruise"),"Historical topic mismatch rejected");
 }finally{if(Directory.Exists(agentDir))Directory.Delete(agentDir,true);}
-Console.WriteLine("All v0.7 checks passed.");
+var routeDemo=RouteCheck.Interpret(Convert.FromHexString("410008000001"),"offline-unverified");
+Assert(routeDemo.Outcome=="positive"&&routeDemo.SupportedPids.SequenceEqual(new[]{"05","20"})&&!RouteCheck.IsPositive(routeDemo),"Offline PID bitmap never unlocks live GUI");
+Assert(RouteCheck.IsPositive(routeDemo with{Source="obd-route-experimental"}),"Positive candidate route validated");
+Assert(!RouteCheck.IsPositive(routeDemo with{Source="obd-route-experimental",ResponseHex="4100FFFF"}),"Truncated candidate cannot unlock");
+Assert(RouteCheck.Interpret(null,"offline-unverified").Outcome=="no-final-response","No reply not a negative result");
+Assert(RouteCheck.Interpret(Convert.FromHexString("7F0131"),"offline-unverified").Outcome=="negative","Negative reply separated");
+Assert(RouteCheck.Interpret(Convert.FromHexString("7F0178"),"offline-unverified").Outcome=="pending","Pending separated");
+Assert(RouteCheck.Interpret(Convert.FromHexString("4100FF"),"offline-unverified").Outcome=="invalid","Invalid bitmap separated");
+var invalidDriverFile=Path.GetTempFileName();try{
+    File.WriteAllBytes(invalidDriverFile,[0x4D,0x5A]);
+    var badDriver=new Driver("fixture","fixture","fixture","Registry32","04.04",invalidDriverFile,true,"x86");
+    Assert(!DriverInspection.Inspect(badDriver).Candidate,"Malformed DLL cannot pass static inspection");
+    Assert(!DriverInspection.Inspect(badDriver with{LibraryPath="relative.dll"}).Candidate,"Relative DLL path rejected");
+}finally{File.Delete(invalidDriverFile);}
+Console.WriteLine("All v0.8 checks passed.");

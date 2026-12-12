@@ -39,3 +39,9 @@
 - Typed evidence, explicit source, ordered suggestions and stable next-step IDs. Manual GRA signal comparison prioritizes pedal and paired-channel discrepancies; transmission applicability, missing data and latched transitions handled.
 - Separate demo and imported telemetry review; coolant/battery operating context, coverage and descriptive endpoint changes. No OEM thresholds. Historical review reads one session, preserves capture timestamp and source, never merges sessions.
 - Avalonia adaptive diagnosis tab, JSON CLI and synthetic fixture, regression scenarios and CI entry. Existing native transport unchanged. No new package dependencies.
+
+## 0.8.0
+- Offline driver PE inspection and file hash; single standard PID-00 route evidence.
+- GUI staged probe/route/snapshot/DTC flow; stricter native read count and status handling.
+- Windows offline preparation script and first hardware test instructions.
+- No new proprietary protocol requests. Build and GD101 verification pending.

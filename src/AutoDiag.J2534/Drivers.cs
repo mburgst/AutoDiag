@@ -58,6 +58,7 @@ public static class Drivers
         try {
             try {held=mutex.WaitOne(0);} catch(AbandonedMutexException) {held=true;throw new InvalidOperationException("Vorheriger Worker abgebrochen. Adapter manuell prüfen und neu verbinden.");}
             if(!held) throw new InvalidOperationException("Eine andere AutoDiag-Probe läuft bereits.");
+            if(!DriverInspection.Inspect(driver).Candidate)throw new InvalidOperationException("Statische DLL-Prüfung nicht bestanden.");
             var lib=NativeLibrary.Load(driver.LibraryPath);
             try {
                 T Export<T>(string name) where T:Delegate => Marshal.GetDelegateForFunctionPointer<T>(NativeLibrary.GetExport(lib,name));

@@ -27,8 +27,8 @@ public sealed partial class MainViewModel
     private string _telemetryPath=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments),"AutoDiag-telemetry.json");public string TelemetryPath{get=>_telemetryPath;set{_telemetryPath=value;Notify();}}
     public ICommand LiveStartCommand{get;private set;}=null!;public ICommand LiveStopCommand{get;private set;}=null!;public ICommand LiveSaveCommand{get;private set;}=null!;public ICommand LiveLoadCommand{get;private set;}=null!;public ICommand LiveReplayCommand{get;private set;}=null!;public ICommand LiveCsvCommand{get;private set;}=null!;
     public string AssessmentText=>string.Join("\n\n",CruiseAnalysis.Evaluate(_session.Report()).Hypotheses.Select(x=>$"{x.Category}\nBeobachtung: {x.Evidence}\nNächster Schritt: {x.NextCheck}"));
-    private Driver? _selectedDriver;public Driver? SelectedDriver{get=>_selectedDriver;set{if(_selectedDriver==value)return;_selectedDriver=value;ConfirmHardware=false;InvalidateHardware();Notify();Notify(nameof(WorkerPath));}}
-    private string _workerRoot=FindWorkerRoot();public string WorkerRoot{get=>_workerRoot;set{if(_workerRoot==value)return;_workerRoot=value;ConfirmHardware=false;InvalidateHardware();Notify();Notify(nameof(WorkerPath));}}
+    private Driver? _selectedDriver;public Driver? SelectedDriver{get=>_selectedDriver;set{if(_selectedDriver==value)return;_selectedDriver=value;ConfirmHardware=false;InvalidateHardware();PreflightText="Treiber oder Worker geändert; erneut prüfen.";ProbeStatus="Keine aktuelle Hardwareprobe.";EcuStatus="Keine aktuelle ECU-Abfrage.";Notify();Notify(nameof(WorkerPath));}}
+    private string _workerRoot=FindWorkerRoot();public string WorkerRoot{get=>_workerRoot;set{if(_workerRoot==value)return;_workerRoot=value;ConfirmHardware=false;InvalidateHardware();PreflightText="Treiber oder Worker geändert; erneut prüfen.";ProbeStatus="Keine aktuelle Hardwareprobe.";EcuStatus="Keine aktuelle ECU-Abfrage.";Notify();Notify(nameof(WorkerPath));}}
     public string WorkerPath=>Path.Combine(WorkerRoot,"probe-"+(SelectedDriver?.Architecture??"x86"),"AutoDiag.Cli.exe");
     private static string FindWorkerRoot(){DirectoryInfo? d=new DirectoryInfo(AppContext.BaseDirectory);while(d is not null){if(File.Exists(Path.Combine(d.FullName,"AutoDiag.slnx")))return Path.Combine(d.FullName,"artifacts");d=d.Parent;}return Path.Combine(AppContext.BaseDirectory,"artifacts");}
     private bool _confirmHardware;public bool ConfirmHardware{get=>_confirmHardware;set{_confirmHardware=value;Notify();}}
@@ -60,11 +60,16 @@ public sealed partial class MainViewModel
         var driver=SelectedDriver;var path=WorkerPath;ConfirmHardware=false;
         if(!OperatingSystem.IsWindows()||!File.Exists(path)){ProbeStatus="Windows-Worker fehlt. publish-probe.ps1 für die passende Architektur ausführen.";return;}
         InvalidateHardware();HardwareBusy=true;ProbeStatus="Hardwareprobe läuft …";
-        try{var result=await ProbeWorker.RunAsync(path,["probe",driver.Id,"--confirm"],TimeSpan.FromSeconds(35));
+        try{
+            var inspection=await ProbeWorker.RunAsync(path,["driver-check",driver.Id],TimeSpan.FromSeconds(10));
+            if(inspection.ExitCode!=0)throw new IOException(inspection.Error);
+            var candidate=JsonSerializer.Deserialize<DriverInspectionResult>(inspection.Output,ReportJson.Options)??throw new InvalidDataException("Leere Treiberprüfung.");
+            if(!candidate.Candidate||candidate.DriverId!=driver.Id||candidate.Source!="offline-driver-inspection"||SelectedDriver?.Id!=driver.Id||WorkerPath!=path)throw new InvalidOperationException("Statische Treiberprüfung nicht bestanden; keine native Probe.");
+            var result=await ProbeWorker.RunAsync(path,["probe",driver.Id,"--confirm"],TimeSpan.FromSeconds(35));
             if(result.ExitCode!=0)throw new InvalidOperationException(result.Error);
             var p=JsonSerializer.Deserialize<ProbeResult>(result.Output,ReportJson.Options)??throw new InvalidDataException("Leere Probe-Antwort.");
             if(p.Source!="hardware-probe"||p.DriverId!=driver.Id||SelectedDriver?.Id!=driver.Id||WorkerPath!=path)throw new InvalidDataException("Falsche oder veraltete Worker-Antwort.");
-            if(p.VoltageStatus=="ok"&&p.SupplyVoltage is double supply&&supply>=11.8&&supply<=15.5)_probedDriverId=driver.Id;
+            if(p.ApiVersion.Trim()=="04.04"&&p.VoltageStatus=="ok"&&p.SupplyVoltage is double supply&&supply>=11.8&&supply<=15.5)_probedDriverId=driver.Id;
             ProbeStatus=$"Adapterantwort · keine ECU-Diagnose\nFirmware: {p.Firmware}\nDLL: {p.DllVersion} · API: {p.ApiVersion}\nOBD-Versorgung: {(p.SupplyVoltage is double v?v.ToString("F2",CultureInfo.CurrentCulture)+" V": "nicht verfügbar")} ({p.VoltageStatus})";
         }catch(Exception ex){ProbeStatus="Hardwareprobe fehlgeschlagen: "+ex.Message;}finally{HardwareBusy=false;}
     }

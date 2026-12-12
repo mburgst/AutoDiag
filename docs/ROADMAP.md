@@ -39,3 +39,8 @@
 - Delivered: offline typed evidence/next-step engine, GRA signal-origin/transfer/pedal checks and gearbox applicability, separate GRA demo, coolant and battery coverage/context, historical single-entry review (including positive standard DTC), Avalonia tab and JSON CLI. Rules prioritize evidence gathering and verification, not probabilities or replacement instructions. No autonomous vehicle queries, no cross-session merge. Tests added, not run without SDK.
 - Next 0.8: prioritize a real local build, regression suite and UI smoke tests; GD101 driver/ABI and bench validation, then documented ECU route/identity and exact GRA definitions. No speculative gateway requests, KWP/TP2 still open. Improve reproducible hardware handoff and explicit capture gates.
 - 0.9: reliability, installer, license/SBOM/provenance and privacy review, backup/restore. 1.0: owner-approved publication after verified hardware scope. Keep MIT and upstream permanently free.
+
+## 0.8.0 checkpoint (source only)
+- Delivered: offline PE inspection and SHA-256, single standard PID-00 route test with explicit outcome, GUI prerequisite gate, stricter native read handling and Windows build/worker preflight script. No new OEM service or route. Offline decoder and tests added.
+- Still pending: .NET compilation and all C# tests, UI smoke test, vendor ABI validation and real GD101 evidence. Do not treat 0.8 as completed hardware validation. No real GRA signals, VAG gateway, KWP2000 or TP2.0.
+- Next: use FIRST-HARDWARE-TEST.md locally, resolve build issues first. Review each observed response before extending. In parallel, quality work (backups, release packaging, privacy, dependency/license/SBOM) may proceed without hardware. Public release only after verified scope and owner approval.

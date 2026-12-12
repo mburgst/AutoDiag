@@ -1,6 +1,14 @@
-# AutoDiag 0.7.0 — lokale Fahrzeugdiagnose-Workbench
+# AutoDiag 0.8.0 — lokale Fahrzeugdiagnose-Workbench
 
 **Entwicklungsprototyp, Quellcode. Kein verifizierter Build, kein Hardwaretest.** Vorgesehen für Audi Q5 8R (2010), 2.0 TDI, GODIAG GD101, .NET 10 und Avalonia. Kein Cloud-Dienst und kein Abo erforderlich. Die OEM-Tempomatdiagnose bleibt Simulation bzw. manuelle Auswertung. Die Steuergeräteliste enthält unbestätigte Kandidaten, keinen Scan. Standard-OBD-Momentaufnahme, Mode-03-DTC-Abfrage, Adapterprobe und der begrenzte CLI-UDS-Read sind experimentell und am GD101 nicht getestet.
+
+## Neu in 0.8: Vorbereitung des ersten Hardwaretests
+
+- Statische DLL-Prüfung inklusive Architektur und SHA-256 (kein Laden des Treibers).
+- Einzelner standardisierter PID-00-Verbindungstest vor der Momentaufnahme in der GUI.
+- Windows-Preflight `./prepare-hardware.ps1 -Architecture x86`: Build, Checks, Worker und private Logs; keine Hardwarezugriffe.
+- `driver-check`, `obd-route`, `route-decode` als zusätzliche CLI-Befehle.
+- [Erster Hardwaretest](docs/FIRST-HARDWARE-TEST.md) — noch keine verifizierte Fahrzeugkommunikation oder echte GRA-Abfrage.
 
 ## Neu in 0.7: adaptiver Diagnoseassistent
 

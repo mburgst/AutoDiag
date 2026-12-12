@@ -26,7 +26,8 @@ public static class StandardObd
     public static TelemetryRecording ReadSnapshot(string driverId)=> (TelemetryRecording)Read(driverId,false);
     public static ObdFaultReport ReadFaults(string driverId)=> (ObdFaultReport)Read(driverId,true);
     public static UdsReadResult ReadEngineUds(string driverId,UdsReadOperation operation)=> (UdsReadResult)Read(driverId,false,operation);
-    private static object Read(string driverId,bool faultsOnly,UdsReadOperation? uds=null)
+    public static RouteEvidence ReadRoute(string driverId)=> (RouteEvidence)Read(driverId,false,routeOnly:true);
+    private static object Read(string driverId,bool faultsOnly,UdsReadOperation? uds=null,bool routeOnly=false)
     {
         if(!OperatingSystem.IsWindows())throw new PlatformNotSupportedException("Windows erforderlich.");
         var d=Drivers.Discover().SingleOrDefault(x=>x.Id==driverId)??throw new ArgumentException("Treiber nicht gefunden.");
@@ -36,6 +37,7 @@ public static class StandardObd
         try{
             try{held=mutex.WaitOne(0);}catch(AbandonedMutexException){held=true;throw new InvalidOperationException("Vorheriger Worker abgebrochen. Adapter manuell prüfen und neu verbinden.");}
             if(!held)throw new InvalidOperationException("Anderer AutoDiag-Hardwarezugriff läuft.");
+            if(!DriverInspection.Inspect(d).Candidate)throw new InvalidOperationException("Statische DLL-Prüfung nicht bestanden.");
             var lib=NativeLibrary.Load(d.LibraryPath);
             try{
                 T Export<T>(string n)where T:Delegate=>Marshal.GetDelegateForFunctionPointer<T>(NativeLibrary.GetExport(lib,n));
@@ -55,8 +57,8 @@ public static class StandardObd
                             var timer=Stopwatch.StartNew();int pending=0;while(timer.ElapsedMilliseconds<budgetMs){
                                 var response=Msg.Create();n=1;int rc=read(channel,ref response,ref n,100);
                                 if(rc!=0&&rc!=0x09&&rc!=0x10)Check(rc,"ReadMsgs");
-                                if(rc!=0||n==0)continue;
-                                if(n!=1)continue;
+                                if(n==0){if(rc==0||rc==0x10)Thread.Sleep(5);continue;}
+                                if(n!=1||rc==0x10)throw new IOException("Inkonsistente ReadMsgs-Anzahl oder Status.");
                                 var bytes=EngineEnvelope.Extract(response.ProtocolId,response.RxStatus,response.DataSize,response.ExtraDataIndex,response.Data);
                                 if(bytes is null)continue;
                                 var kind=classify(bytes);
@@ -76,6 +78,14 @@ public static class StandardObd
                             },800);
                             if(bytes is {Length:3}&&bytes[0]==0x7F)throw new IOException($"ECU lehnt Mode {service:X2} ab (NRC 0x{bytes[2]:X2}).");
                             return bytes;
+                        }
+                        if(routeOnly){
+                            var bytes=Exchange([1,0],b=>{
+                                if(b.Length==3&&b[0]==0x7F&&b[1]==1)return b[2]==0x78?UdsReplyKind.Pending:UdsReplyKind.Negative;
+                                if(b.Length>=1&&b[0]==0x41&&(b.Length==1||b[1]==0))return UdsReplyKind.Positive;
+                                return UdsReplyKind.Unrelated;
+                            },800);
+                            return RouteCheck.Interpret(bytes,"obd-route-experimental");
                         }
                         if(uds is UdsReadOperation operation){
                             var bitmap=Query(0)??throw new TimeoutException("Motorroute nicht bestätigt (PID 00). Keine UDS-Anfrage gesendet.");
