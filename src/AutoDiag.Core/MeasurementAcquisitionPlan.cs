@@ -50,7 +50,12 @@ public static class MeasurementAcquisitionPlan
                 rows.Add(new(fact.Id,parts[1],parts[0],"aktiv/inaktiv","oem-signal",state,known,3,null,
                     capture?.Source??input.Source,reason,next,unsupported,capture?.PhaseSamples.LastOrDefault()?.EnteredAt));
             }
-            rows.Add(new("gra-inhibit","01","GRA-Freigabe / Sperrgrund","Status","oem-signal","definition-required",0,null,null,input.Source,"Hebelsignale belegen keine Freigabe.","ECU-Identität und dokumentierte Freigabeparameter ermitteln; keine Aktivierung erzwingen."));
+            var motorReference=report.ReferenceEvidence?.Plan.Items.Single(x=>x.Address=="01");
+            var inhibitReason="Hebelsignale belegen keine Freigabe.";
+            if(motorReference is not null)
+                inhibitReason+=$" Historische Referenz STG 01: {motorReference.State}. {motorReference.NextCheck}";
+            rows.Add(new("gra-inhibit","01","GRA-Freigabe / Sperrgrund","Status","oem-signal","definition-required",0,null,null,input.Source,
+                inhibitReason,"ECU-Identität und dokumentierte Freigabeparameter ermitteln; keine Aktivierung erzwingen."));
         }
         else
         {

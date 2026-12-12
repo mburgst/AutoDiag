@@ -1166,3 +1166,65 @@ try
 }
 finally { referencesDir.Delete(true); }
 Console.WriteLine("Archived reference scan checks passed.");
+
+// Test-only manually transcribed input shape with invented module identifiers and no live evidence.
+var dossierReferenceDir=Directory.CreateTempSubdirectory("autodiag-dossier-reference-");
+try
+{
+    var referencePath=Path.Combine(dossierReferenceDir.FullName,"history.db");
+    var store=new HistoryStore(referencePath);
+    var left=store.AddVehicle("Q5","Audi Q5 8R","unknown",2010,"manual");
+    var right=store.AddVehicle("Q5","Audi Q5 8R","unknown",2010,"manual");
+    var caseInput=store.BindDossierVehicle(DiagnosticDossier.NewCruise(SignalMatrix.Template,"manual"),left.Id);
+    var before=DiagnosticDossier.Review(caseInput);
+    var notedCase=DiagnosticDossier.Annotate(caseInput,before.EvidenceRevision,before.NextUnreviewed!.Id,"blocked","Synthetic journal input");
+    var fixtureTime=new DateTimeOffset(2026,1,1,13,13,0,TimeSpan.FromHours(2));
+    var fixtureCapture=new ReferenceScanCapture("autodiag.reference-scan.v1","manual-unverified","other","<test>","test-only-alias",fixtureTime,
+        [new("19","responded","unknown"),new("01","responded","reported-present","TEST-ENGINE","0001","uds"),
+         new("16","responded","reported-absent","TEST-COLUMN",null,"unknown"),new("03","no-response","unknown")]);
+    var selected=store.ArchiveReference(left.Id,fixtureCapture,"Stationary test data","Manual input fixture");
+    var foreign=store.ArchiveReference(right.Id,fixtureCapture,"Stationary test data","Other vehicle fixture");
+    var simulation=store.ArchiveReference(left.Id,ReferenceScans.Demo(false),"Test only","Simulation");
+    var note=store.Maintenance(left.Id,"Artificial note","Non-reference",null);
+
+    Assert(store.DossierReferenceEntries(left.Id).Select(x=>x.Id).SequenceEqual(new[]{selected.Id}),"Dossier reference selector is limited to manual captures of the bound profile");
+    Reject(()=>store.AttachDossierReference(notedCase,foreign.Id),"Identical profile labels cannot cause a cross-vehicle case association");
+    Reject(()=>store.AttachDossierReference(notedCase,simulation.Id),"Simulation stays outside the manual dossier reference");
+    Reject(()=>store.AttachDossierReference(notedCase,note.Id),"A maintenance entry cannot act as a module reference");
+    Reject(()=>store.AttachDossierReference(notedCase with{VehicleProfileId=null},selected.Id),"Manual dossier needs an explicit profile before attaching a scan");
+
+    var associated=store.AttachDossierReference(notedCase,selected.Id);
+    var associatedReview=DiagnosticDossier.Review(associated);
+    Assert(associatedReview.ReferenceEvidence?.Snapshot.EntryId==selected.Id&&associatedReview.ReferenceEvidence.Plan.ReferenceTime.EqualsExact(fixtureTime)&&
+        associatedReview.ReferenceEvidence.Snapshot.Capture.CaptureContext=="Stationary test data","Dossier pins archive ID, original offset and context");
+    Assert(associatedReview.StaleNotes==1&&before.EvidenceRevision!=associatedReview.EvidenceRevision&&before.Primary.Evidence.SequenceEqual(associatedReview.Primary.Evidence),"Reference changes evidence revision but preserves primary signals and earlier notes");
+    Assert(associatedReview.ReferenceEvidence!.Plan.Items.Single(x=>x.Address=="01").Identity is {State:"reported-complete"}&&
+        associatedReview.ReferenceEvidence.Plan.Items.Single(x=>x.Address=="19").Identity is {State:"reported-incomplete"}&&
+        associatedReview.ReferenceEvidence.Plan.Items.Single(x=>x.Address=="03").Identity is null,"Complete identity fields, partial response and no response stay distinct");
+    Assert(associatedReview.ReferenceEvidence.Next?.Address=="16"&&associatedReview.Steps.Single(s=>s.Id=="reference/16").Group=="module-reference"&&
+        !associatedReview.ReferenceEvidence.Plan.Items.Single(x=>x.Address=="02").InFocus,"Contradiction suggests a journal investigation and the manual gearbox excludes 02 from focus");
+    var planWithReference=MeasurementAcquisitionPlan.Review(associated);
+    Assert(planWithReference.Items.Single(x=>x.Id=="gra-inhibit") is {State:"definition-required",LastKnownAt:null} inhibit&&
+        inhibit.Reason.Contains("reference-response"),"Archived engine response qualifies the plan without supplying a measurement or definition");
+    Assert(DiagnosticSession.Review(associated).Phases.Single(x=>x.Id=="reference-context").State=="historical-unverified", "Cockpit identifies the reference as historical evidence");
+    var reportWithReference=MeasurementAcquisitionPlan.CaseHtml(associated);
+    Assert(reportWithReference.Contains("&lt;test&gt;")&&!reportWithReference.Contains("<test>")&&reportWithReference.Contains("TEST-ENGINE"),"HTML escapes imported text and shows reported ECU fields");
+
+    var caseJson=ReportJson.Serialize(associated);
+    Reject(()=>DiagnosticDossier.Parse(caseJson.Replace("2026-01-01T13:13:00+02:00","2026-01-01T13:13:00")),"Nested reference import requires a recorded time offset");
+    Reject(()=>DiagnosticDossier.Review(associated with{ReferenceSnapshot=associated.ReferenceSnapshot! with{VehicleProfileId=right.Id}}),"A dossier file cannot include a mismatched reference profile");
+    Reject(()=>DiagnosticDossier.Review(associated with{ReferenceSnapshot=associated.ReferenceSnapshot! with{EntryId="invalid"}}),"Embedded reference requires a stable archive ID");
+    Assert(DiagnosticDossier.Review(store.AttachDossierReference(associated,selected.Id)).EvidenceRevision==associatedReview.EvidenceRevision,"Reattaching the same stored evidence is revision-stable");
+    Assert(DiagnosticDossier.Review(associated with{ReferenceSnapshot=null}).EvidenceRevision==before.EvidenceRevision,"Removing the reference restores the original evidence revision");
+    var newEntry=store.ArchiveReference(left.Id,fixtureCapture with{CapturedAt=fixtureTime.AddMinutes(2)},"Stationary test data","Later fixture");
+    var switched=store.AttachDossierReference(associated,newEntry.Id);
+    var caseDiff=DossierComparison.Compare(associated,switched);
+    Assert(caseDiff.EvidenceChanges.Count==0&&caseDiff.ReferenceChange is {Kind:"replaced"} change&&
+        change.BeforeEntryId==selected.Id&&change.AfterEntryId==newEntry.Id,"Dossier comparison exposes a replaced reference even if signals and next check match");
+    File.Move(referencePath,Path.Combine(dossierReferenceDir.FullName,"isolated.db"));
+    var offline=DiagnosticDossier.Parse(caseJson);
+    Assert(DiagnosticDossier.Review(offline).ReferenceEvidence!.Plan.ReferenceTime.EqualsExact(fixtureTime)&&!File.Exists(referencePath),"Embedded reference remains reviewable with no SQLite archive available");
+    Assert(DossierComparison.Compare(associated,offline).ReferenceChange is null,"Round tripped reference is not reported as changed");
+}
+finally { dossierReferenceDir.Delete(true); }
+Console.WriteLine("Dossier reference checks passed.");

@@ -17,6 +17,18 @@ For a manual dossier, open **Lokales Fahrzeugprofil** in Diagnoseakte, load prof
 
 `history bind-dossier VEHICLE_ID CASE NEW_FILE [--db PATH]` checks that the profile exists in the selected database and saves a new private dossier. A bound file can be read on another computer as a declared association. Optional `vehicleProfileId` fields are omitted for older unbound dossiers and archives, preserving their revision. A pre-association reader will reject files containing the new field. If one file is bound, the other needs the same ID for `dossier diff`, `repeat-signals` and `dossier archive-signals`. Existing unbound files can still be compared under the previous source and topic checks. Simulation remains separate.
 
+### Historical module reference
+
+In **Historische Modulreferenz**, load archived references for the bound profile, choose a manual capture and associate it with the case. The list shows up to 200 eligible captures. The archive ID, original time with offset, provenance, reported identity fields and acquisition context are copied into the private case. The case can be reopened and reviewed offline without the SQLite database. Removing the association changes only the case. A new selection replaces the single case reference and recomputes the evidence revision. Earlier journal entries remain available in the prior revision. Files without a reference retain their existing representation. Older AutoDiag builds cannot open a case containing the new field.
+
+The cockpit labels the reference as historical. The symptom-based plan distinguishes contradictions, silence, denials, partial reported identity and a full reported set of identity fields. A contradiction in a focus module is considered first for the reference investigation. The normalized primary signals stay intact, and the existing definition requirement for cruise-control inhibition remains open. Use the reference to plan an independent identity check. The module address, part number, version and protocol are documented observations without a confirmed hardware route. The before/after case review reports the archived association and its timestamp when added, removed or replaced. To compare actual module observations across captures, use the existing module history with its source and context checks.
+
+```powershell
+dotnet run --project src/AutoDiag.Cli -- history list-dossier-references VEHICLE_ID --db PATH
+dotnet run --project src/AutoDiag.Cli -- history attach-reference CASE ENTRY_ID NEW_FILE --db PATH
+dotnet run --project src/AutoDiag.Cli -- dossier remove-reference CASE NEW_FILE
+```
+
 ## CLI examples (PowerShell, from repository root)
 
 ```powershell

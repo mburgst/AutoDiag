@@ -8,6 +8,7 @@
 - Manuelle Akten lassen sich über die stabile SQLite-Profil-ID einem lokalen Fahrzeugprofil zuordnen. Wiederholungsvergleich und Signalarchiv prüfen dieselbe ID in beiden Akten. [Diagnoseakte](DIAGNOSTIC-DOSSIER.md)
 - Die Fahrzeughistorie archiviert unabhängige Referenzbeobachtungen mit Originalzeit, Quelle und dokumentiertem Kontext. Der Dokumentationsplan und der profilgebundene Steuergerätevergleich stehen in Desktop und CLI bereit. SQLite v1 und v2 lassen sich sichern und wiederherstellen. [Referenzaufnahmen](REFERENCE-SCANS.md)
 - Die Desktop-Vorgaben für Direkt-Exporte und Sicherungen liegen im lokalen Anwendungsordner. Der Desktop bevorzugt die Worker des eigenen portablen Pakets, auch beim Start innerhalb des Projektverzeichnisses. [Lokales Windows-Paket](LOCAL-PACKAGE.md)
+- Die Diagnoseakte kann einen historischen Referenzstand desselben Profils mitsamt Originalzeit und berichteten ECU-Identitäten speichern. Widersprüche ergeben einen Journalhinweis, und der Revisionsvergleich zeigt die geänderte Referenzzuordnung. [Diagnoseakte](DIAGNOSTIC-DOSSIER.md)
 
 ## 0.2.0
 

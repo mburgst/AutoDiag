@@ -14,7 +14,8 @@ public sealed record DossierInput(
     [property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] OfflineDiagnosticPackage? EventPackage = null,
     [property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] WorkflowPackage? Workflow = null,
     [property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] IReadOnlyList<ArchivedSignalMatrix>? SignalArchive = null,
-    [property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] string? VehicleProfileId = null);
+    [property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] string? VehicleProfileId = null,
+    [property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] DossierReferenceSnapshot? ReferenceSnapshot = null);
 public sealed record DossierNote([property:JsonRequired] string EvidenceRevision, [property:JsonRequired] string StepId,
     [property:JsonRequired] string Disposition, [property:JsonRequired] string Text);
 public sealed record DossierStep(string Id, string Group, int Priority, string Reason, string Action,
@@ -24,7 +25,8 @@ public sealed record DossierReview(string Schema, string Source, string Topic, s
     DossierStep? Recommended, DossierStep? NextUnreviewed, int StaleNotes, IReadOnlyList<DossierNote> OlderNotes,
     IReadOnlyList<DigitalReview> DigitalEvidence, IReadOnlyList<string> Limits, OfflineEventReview? EventEvidence = null,
     WorkflowReview? Workflow = null, SignalArchiveReview? SignalArchive = null,
-    [property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] string? VehicleProfileId = null);
+    [property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] string? VehicleProfileId = null,
+    [property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] DossierReferenceReview? ReferenceEvidence = null);
 
 public static class DiagnosticDossier
 {
@@ -44,6 +46,8 @@ public static class DiagnosticDossier
         if (input.Workflow is not null) _ = DeclarativeWorkflow.Parse(doc.RootElement.GetProperty("workflow").GetRawText());
         if (input.EventPackage is not null) _ = OfflineDiagnosticPackages.Parse(doc.RootElement.GetProperty("eventPackage").GetRawText());
         if (input.Faults is not null) _ = FaultCases.Parse(doc.RootElement.GetProperty("faults").GetRawText());
+        if (input.ReferenceSnapshot is not null)
+            _ = ReferenceScans.Parse(doc.RootElement.GetProperty("referenceSnapshot").GetProperty("capture").GetRawText());
         // A missing value property is not an explicit null, also for nested recordings.
         if (input.Telemetry is not null) Telemetry.ValidateJsonShape(doc.RootElement.GetProperty("telemetry"));
         _ = Review(input); return input;
@@ -120,6 +124,7 @@ public static class DiagnosticDossier
             primary = AdaptiveDiagnosis.TelemetryReview(input.Topic, input.Telemetry, input.Context);
         }
         var archive=SignalObservationArchive.FromCase(input,primary);
+        var reference=DossierReferences.Review(input);
         var captures=input.DigitalCaptures??[];
         Require(captures.Count<=10 && captures.All(c=>c is not null),"Ungültige digitale Evidenz.");
         Require(captures.Select(c=>c.Step).Distinct(StringComparer.Ordinal).Count()==captures.Count,"Doppelte digitale Evidenz.");
@@ -172,6 +177,9 @@ public static class DiagnosticDossier
             Add("faults/collect","related-faults",55,"Kein gültiger zugeordneter Standard-Fehlerbefund","Vorhandenen Fehlerspeicherbefund ergänzen, Herkunft und Zeitpunkt prüfen; kein vollständiger OEM-Scan vorausgesetzt.",[]);
         else foreach(var h in faults.Hints)
             Add("faults/"+h.Code,"related-faults",65,"Zugeordneter Standard-DTC "+h.Code+" · "+h.Area,h.Check,["faults/"+h.Code]);
+        if(reference?.Next is {} module)
+            Add("reference/"+module.Address,"module-reference",58,
+                $"Historische Modulreferenz · {module.Address} {module.Module} · {module.Reason}",module.NextCheck,["reference/"+module.Address]);
         if(eventEvidence is not null)
             foreach(var r in eventEvidence.Rules.Where(r=>r.EventCount>0))
                 Add("event/"+r.RuleId,"measurement-events",70,$"{r.EventCount} heuristische Ereignisse: {r.Title}",r.NextCheck,["event/"+r.RuleId]);
@@ -191,7 +199,7 @@ public static class DiagnosticDossier
         return new("autodiag.dossier-review.v1",input.Source,input.Topic,input.Symptom,revision,primary,faults,ordered,
             ordered.FirstOrDefault(),ordered.FirstOrDefault(x=>x.ReviewState=="unreviewed"),notes.Count-currentNotes.Count,notes.Where(n=>n.EvidenceRevision!=revision).ToArray(),digital,
             ["Befunde sind manuell derselben Akte zugeordnet; Fahrzeugidentität und Gleichzeitigkeit nicht bestätigt.","Priorität ist Prüfreihenfolge, keine Wahrscheinlichkeit. Notizen ändern weder Befund noch Empfehlung. 'Geprüft' bedeutet nur dokumentiert, nicht bestanden oder repariert.","Änderungen an Evidenz setzen die Prüffortschrittszuordnung zurück. Historische Notizen bleiben erhalten.","Keine automatische Fahrzeugabfrage, kein Teiletausch aus dieser Akte. Private Daten vor Weitergabe prüfen.","Digitale Phasenübernahme normalisiert nur drei markierte Stichproben; die zuletzt übernommene Aufzeichnung pro Prüfschritt bleibt in der Akte erhalten."],
-            eventEvidence,workflow,archive,input.VehicleProfileId);
+            eventEvidence,workflow,archive,input.VehicleProfileId,reference);
     }
     private static IReadOnlyList<SignalEvidence> CaptureRows(DigitalCapture capture)
     {
@@ -244,6 +252,7 @@ public static class DiagnosticDossier
         b.AppendLine("Nächster nicht dokumentierter Schritt: "+(review.NextUnreviewed?.Action??"keiner – keine Reparaturbestätigung"));
         foreach(var e in review.Primary.Evidence)b.AppendLine($"[{e.State}] {e.Id}: {e.Detail}");
         if(review.RelatedFaults is {} f)b.AppendLine(FaultCases.Summary(f));
+        if(review.ReferenceEvidence is {} reference)b.AppendLine(DossierReferences.Summary(reference));
         foreach(var s in review.Steps){b.AppendLine($"[{s.ReviewState}] {s.Id}: {s.Reason}\n  {s.Action}");if(s.Note is {} n)b.AppendLine("  Notiz: "+n.Text);}
         if(review.EventEvidence is {} events)
         {

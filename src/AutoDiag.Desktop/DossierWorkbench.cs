@@ -66,6 +66,25 @@ public sealed partial class MainViewModel
     public bool DossierCanBindVehicle=>DossierVehicleAssociationOpen&&DossierVehicleSelection is not null;
     public ICommand DossierLoadVehicleProfilesCommand{get;private set;}=null!;
     public ICommand DossierBindVehicleCommand{get;private set;}=null!;
+    public bool DossierReferenceAvailable=>_dossier is {Source:"manual-unverified",VehicleProfileId:not null};
+    public bool DossierHasReference=>_dossierReview?.ReferenceEvidence is not null;
+    public string DossierReferenceCaption=>_dossierReview?.ReferenceEvidence is {} review
+        ? $"Zugeordnet · {review.Snapshot.Capture.Tool} {review.Snapshot.Capture.ToolVersion} · {review.Plan.ReferenceTime:yyyy-MM-dd HH:mm zzz}"
+        : "Keine Modulreferenz zugeordnet.";
+    public string DossierReferenceText=>_dossierReview?.ReferenceEvidence is {} reference
+        ? DossierReferences.Summary(reference):"Keine historische Modulreferenz zugeordnet.";
+    public IReadOnlyList<HistoryItem> DossierReferenceChoices{get;private set;}=[];
+    private HistoryItem? _dossierReferenceSelection;
+    public HistoryItem? DossierReferenceSelection
+    {
+        get=>_dossierReferenceSelection;
+        set{if(_dossierReferenceSelection==value)return;_dossierReferenceSelection=value;Notify();Notify(nameof(DossierCanAttachReference));}
+    }
+    public bool DossierCanAttachReference=>DossierReferenceAvailable&&DossierReferenceSelection is not null;
+    public string DossierReferenceStatus{get;private set;}="";
+    public ICommand DossierLoadReferencesCommand{get;private set;}=null!;
+    public ICommand DossierAttachReferenceCommand{get;private set;}=null!;
+    public ICommand DossierRemoveReferenceCommand{get;private set;}=null!;
     public IReadOnlyList<DossierStep> DossierSteps=>_dossierReview?.Steps??[];
     private DossierStep? _dossierSelected;
     public DossierStep? DossierSelected{get=>_dossierSelected;set{_dossierSelected=value;DossierNoteText=value?.Note?.Text??"";DossierDisposition=value?.Note?.Disposition??"reviewed";Notify();Notify(nameof(DossierSelectedAction));}}
@@ -101,6 +120,29 @@ public sealed partial class MainViewModel
             if(!DossierCanBindVehicle)return;
             Try(()=>_history.BindDossierVehicle(ExportDossier(),DossierVehicleSelection!.Id));
         });
+        DossierLoadReferencesCommand=new ActionCommand(_=>
+        {
+            if(!DossierReferenceAvailable)return;
+            DossierReferenceChoices=[];
+            DossierReferenceSelection=null;
+            try
+            {
+                DossierReferenceChoices=_history.DossierReferenceEntries(ExportDossier().VehicleProfileId!);
+                DossierReferenceStatus=DossierReferenceChoices.Count==0?"Keine manuelle Referenz für dieses Profil archiviert."
+                    :$"{DossierReferenceChoices.Count} manuelle Referenzaufnahmen zur Auswahl.";
+            }
+            catch(Exception ex){DossierReferenceStatus="Referenzen konnten nicht geladen werden: "+ex.Message;}
+            Notify(nameof(DossierReferenceChoices));Notify(nameof(DossierReferenceStatus));
+        });
+        DossierAttachReferenceCommand=new ActionCommand(_=>
+        {
+            if(!DossierCanAttachReference)return;
+            Try(()=>_history.AttachDossierReference(ExportDossier(),DossierReferenceSelection!.Id));
+        });
+        DossierRemoveReferenceCommand=new ActionCommand(_=>
+        {
+            if(DossierHasReference)Try(()=>ExportDossier() with{ReferenceSnapshot=null});
+        });
         ArchiveCurrentCommand=new ActionCommand(_=>{try{ArchiveSignals(ExportDossier());}catch(Exception ex){DossierStatus="Archiv nicht geändert: "+ex.Message;}});
         InvestigationSelectCommand=new ActionCommand(_=>{if(_investigation?.Next is {} item)DossierSelected=item.Step;});
         DossierWorkspaceCommand=new ActionCommand(_=>Try(()=>DiagnosticDossier.NewTelemetry(AgentTopic,_measurementSnapshot??throw new InvalidOperationException("Keine Messwert-Workbench geladen."),AgentContext)));
@@ -124,6 +166,10 @@ public sealed partial class MainViewModel
         _workflowReview=review.Workflow;_sessionReview=session;
         _acquisition=acquisition;_dossier=input;_dossierReview=review;_hypotheses=hypotheses;_investigation=investigation;DossierDiff="Akte geändert oder neu geöffnet; Vergleich erneut auswählen.";
         DossierVehicleSelection=null;
+        DossierReferenceSelection=null;
+        DossierReferenceChoices=[];
+        DossierReferenceStatus="";
+        foreach(var name in new[]{nameof(DossierReferenceAvailable),nameof(DossierHasReference),nameof(DossierReferenceCaption),nameof(DossierReferenceText),nameof(DossierReferenceChoices),nameof(DossierCanAttachReference),nameof(DossierReferenceStatus)})Notify(name);
         Notify(nameof(DossierVehicleAssociationOpen));Notify(nameof(DossierVehicleProfileText));Notify(nameof(DossierCanBindVehicle));
         foreach(var name in new[]{nameof(SessionSummary),nameof(ElectricalSummary),nameof(AcquisitionSummary),nameof(DossierSummary),nameof(DossierNext),nameof(DossierProgress),nameof(DossierReady),nameof(DossierSteps),nameof(DossierHypotheses),nameof(InvestigationPending),nameof(InvestigationSummary),nameof(WorkflowSummary),nameof(SignalArchiveSummary),nameof(CanArchiveSignals)})Notify(name);
         DossierSelected=review.NextUnreviewed??review.Recommended;

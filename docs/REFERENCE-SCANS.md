@@ -42,3 +42,5 @@ dotnet run --project src/AutoDiag.Cli -- history reference-plan ENTRY cruise --d
 Use `-` in the import command when the context is unknown and the file does not specify it. The CLI comparison accepts two to 32 captures in the order provided, oldest first. Comparisons consider the selected captures. Include intervening captures if gaps in module evidence matter. The original file-only comparison remains available.
 
 The first successful archive import upgrades the local SQLite structure from v1 to v2 in the same transaction as the insert. Existing vehicle IDs, entries and payloads are copied as stored. Backup verification and restore accept both versions. Older builds can open v1 backups but cannot open an upgraded v2 database. [Backup behavior](BACKUP-AND-PRIVACY.md)
+
+For a manual dossier bound to the same local profile, **Historische Modulreferenz** can pin one archived manual capture in the case file. The cockpit and report display it as historical evidence and the case review highlights any change of the association. [Dossier workflow](DIAGNOSTIC-DOSSIER.md)

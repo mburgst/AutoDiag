@@ -10,7 +10,7 @@ internal static class DossierCommands
             DiagnosticDossier.SaveNew(path,input);
             return new {source=input.Source,path,privacy="private-review-before-sharing"};
         }
-        if(args.Length<2||args[1]=="help")return new {commands=new[]{"demo","review FILE","diff BEFORE AFTER","cruise CSV GEARBOX NEW_FILE","telemetry TOPIC FILE CONTEXT NEW_FILE","attach-faults CASE FAULTS NEW_FILE","attach-events CASE PACKAGE NEW_FILE","attach-workflow CASE PACKAGE NEW_FILE","remove-workflow CASE NEW_FILE","archive-signals CASE EARLIER LABEL NEW_FILE","signal-archive CASE","merge-digital CASE DIGITAL NEW_FILE","note CASE REVISION STEP_ID DISPOSITION TEXT NEW_FILE","html CASE NEW_HTML"},mode="offline-only"};
+        if(args.Length<2||args[1]=="help")return new {commands=new[]{"demo","review FILE","diff BEFORE AFTER","cruise CSV GEARBOX NEW_FILE","telemetry TOPIC FILE CONTEXT NEW_FILE","attach-faults CASE FAULTS NEW_FILE","attach-events CASE PACKAGE NEW_FILE","attach-workflow CASE PACKAGE NEW_FILE","remove-workflow CASE NEW_FILE","remove-reference CASE NEW_FILE","archive-signals CASE EARLIER LABEL NEW_FILE","signal-archive CASE","merge-digital CASE DIGITAL NEW_FILE","note CASE REVISION STEP_ID DISPOSITION TEXT NEW_FILE","html CASE NEW_HTML"},mode="offline-only"};
         switch(args[1])
         {
             case "demo" when args.Length==2:return DiagnosticDossier.Demo();
@@ -23,6 +23,7 @@ internal static class DossierCommands
             case "attach-events" when args.Length==5:return Save(args[4],DiagnosticDossier.Load(args[2]) with{EventPackage=OfflineDiagnosticPackages.Load(args[3])});
             case "attach-workflow" when args.Length==5:return Save(args[4],DiagnosticDossier.Load(args[2]) with{Workflow=DeclarativeWorkflow.Load(args[3])});
             case "remove-workflow" when args.Length==4:return Save(args[3],DiagnosticDossier.Load(args[2]) with{Workflow=null});
+            case "remove-reference" when args.Length==4:return Save(args[3],DiagnosticDossier.Load(args[2]) with{ReferenceSnapshot=null});
             case "archive-signals" when args.Length==6:return Save(args[5],SignalObservationArchive.Attach(DiagnosticDossier.Load(args[2]),DiagnosticDossier.Load(args[3]),args[4]));
             case "signal-archive" when args.Length==3:return DiagnosticDossier.Review(DiagnosticDossier.Load(args[2])).SignalArchive??throw new InvalidDataException("Kein Signalarchiv vorhanden.");
             case "merge-digital" when args.Length==5:return Save(args[4],DiagnosticDossier.MergeDigital(DiagnosticDossier.Load(args[2]),DigitalSignals.Load(args[3])));
@@ -31,7 +32,7 @@ internal static class DossierCommands
                 var caseForHtml=DiagnosticDossier.Load(args[2]);
                 DiagnosticDossier.SaveNewText(args[3],MeasurementAcquisitionPlan.CaseHtml(caseForHtml));
                 return new {source=caseForHtml.Source,path=args[3],privacy="private-review-before-sharing"};
-            default:throw new ArgumentException("dossier help | demo | review FILE | diff BEFORE AFTER | cruise CSV GEARBOX NEW_FILE | telemetry TOPIC FILE CONTEXT NEW_FILE | attach-faults CASE FAULTS NEW_FILE | attach-events CASE PACKAGE NEW_FILE | attach-workflow CASE PACKAGE NEW_FILE | remove-workflow CASE NEW_FILE | archive-signals CASE EARLIER LABEL NEW_FILE | signal-archive CASE | merge-digital CASE DIGITAL NEW_FILE | note CASE REVISION STEP_ID reviewed|blocked|deferred TEXT NEW_FILE | html CASE NEW_HTML");
+            default:throw new ArgumentException("dossier help | demo | review FILE | diff BEFORE AFTER | cruise CSV GEARBOX NEW_FILE | telemetry TOPIC FILE CONTEXT NEW_FILE | attach-faults CASE FAULTS NEW_FILE | attach-events CASE PACKAGE NEW_FILE | attach-workflow CASE PACKAGE NEW_FILE | remove-workflow CASE NEW_FILE | remove-reference CASE NEW_FILE | archive-signals CASE EARLIER LABEL NEW_FILE | signal-archive CASE | merge-digital CASE DIGITAL NEW_FILE | note CASE REVISION STEP_ID reviewed|blocked|deferred TEXT NEW_FILE | html CASE NEW_HTML");
         }
     }
 }

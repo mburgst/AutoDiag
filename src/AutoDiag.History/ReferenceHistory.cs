@@ -15,7 +15,7 @@ public sealed partial class HistoryStore
     public HistoryItem ArchiveReference(string vehicleId,ReferenceScanCapture capture,string? context,string title,int? mileage=null)
     {
         ReferenceScans.Validate(capture);
-        if(!capture.Modules.Any(m=>m.Reachability!="not-tested"||m.Installation!="unknown"))
+        if(!ReferenceScans.HasObservations(capture))
             throw new InvalidDataException("Mindestens eine dokumentierte Modulbeobachtung erforderlich.");
         if(mileage<0)throw new InvalidDataException("Kilometerstand negativ.");
         context=ReferenceScans.NormalizeContext(context);
@@ -72,6 +72,36 @@ public sealed partial class HistoryStore
         var capture=ReferenceScans.Parse(entry.Payload);
         return new(entry.Item.Id,entry.Item.VehicleId,capture.Tool,capture.ToolVersion,capture.VehicleAlias,capture.CaptureContext,
             ReferenceScanPlan.Build(capture,topic));
+    }
+
+    public IReadOnlyList<HistoryItem> DossierReferenceEntries(string vehicleId)
+    {
+        string id=Key(vehicleId);
+        if(!File.Exists(DatabasePath))return [];
+        using var connection=Open(create:false);
+        using var command=Command(connection,"""
+            SELECT id,vehicle_id,kind,source,captured_utc,added_utc,mileage_km,title FROM entries
+            WHERE vehicle_id=$vehicle AND kind='reference-scan' AND source='manual-unverified'
+            ORDER BY captured_utc DESC,id LIMIT 200
+            """,("$vehicle",id));
+        using var reader=command.ExecuteReader();
+        var result=new List<HistoryItem>();
+        while(reader.Read())result.Add(Item(reader));
+        return result.AsReadOnly();
+    }
+
+    public DossierInput AttachDossierReference(DossierInput input,string entryId)
+    {
+        if(input.Source!="manual-unverified"||input.VehicleProfileId is not {} id)
+            throw new InvalidDataException("Zuerst eine manuelle Akte einem lokalen Fahrzeugprofil zuordnen.");
+        if(!File.Exists(DatabasePath))throw new InvalidDataException("Keine lokale Fahrzeughistorie vorhanden.");
+        using var connection=Open(create:false);
+        var entry=Get(connection,entryId);
+        if(entry.Item.Kind!=ReferenceKind||entry.Item.VehicleId!=id||entry.Item.Source!="manual-unverified")
+            throw new InvalidDataException("Eine manuelle Referenzaufnahme desselben lokalen Profils auswählen.");
+        var result=input with{ReferenceSnapshot=new(entry.Item.Id,id,ReferenceScans.Parse(entry.Payload))};
+        _=DiagnosticDossier.Review(result);
+        return result;
     }
 
     private static object ReferenceSummary(ReferenceScanCapture capture)=>new

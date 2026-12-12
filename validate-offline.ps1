@@ -53,5 +53,38 @@ $plan = Get-Content -Raw -LiteralPath (Join-Path $logDir 'history-reference-plan
 if ($plan.vehicleProfileId -ne $profile.id -or $plan.plan.source -ne 'simulation' -or $plan.plan.items[0].address -ne '19') {
     throw "Stored reference plan differs from the synthetic fixture. Private logs: $logDir"
 }
+# Test-only data in the manual input format. The identifiers and observations are invented.
+$manualFixture = Join-Path $logDir 'manual-reference-test-fixture.json'
+$manualPayload = @{
+    schema='autodiag.reference-scan.v1'; source='manual-unverified'; tool='other'; toolVersion='TEST-ONLY'
+    vehicleAlias='test-fixture'; capturedAt='2026-01-01T10:00:00+01:00'; captureContext='Synthetic stationary test input'
+    modules=@(
+        @{address='01'; reachability='responded'; installation='reported-present'; partNumber='TEST-ENGINE'; softwareVersion='0001'; protocol='uds'},
+        @{address='16'; reachability='responded'; installation='reported-absent'}
+    )
+}
+ConvertTo-Json $manualPayload -Depth 6 | Set-Content -LiteralPath $manualFixture -Encoding utf8
+$emptyMatrix = Join-Path $logDir 'empty-signal-test.csv'
+Set-Content -LiteralPath $emptyMatrix -Value 'step;channel;before;during;after' -Encoding utf8
+$unboundCase = Join-Path $logDir 'unbound-test-dossier.json'
+$boundCase = Join-Path $logDir 'bound-test-dossier.json'
+$refCase = Join-Path $logDir 'test-dossier-with-reference.json'
+Invoke-OfflineCheck 'history-import-manual-reference-fixture' ($referenceCli + @('import-reference',$profile.id,$manualFixture,'-','Manual input test fixture'))
+$manualReference = Get-Content -Raw -LiteralPath (Join-Path $logDir 'history-import-manual-reference-fixture.stdout.txt') | ConvertFrom-Json
+Invoke-OfflineCheck 'dossier-reference-fixture-case' ($cli + @('dossier','cruise',$emptyMatrix,'manual',$unboundCase))
+Invoke-OfflineCheck 'history-bind-reference-fixture-case' ($referenceCli + @('bind-dossier',$profile.id,$unboundCase,$boundCase))
+Invoke-OfflineCheck 'history-attach-reference-fixture' ($referenceCli + @('attach-reference',$boundCase,$manualReference.id,$refCase))
+Invoke-OfflineCheck 'dossier-embedded-reference-review' ($cli + @('dossier','review',$refCase))
+$dossierReview = Get-Content -Raw -LiteralPath (Join-Path $logDir 'dossier-embedded-reference-review.stdout.txt') | ConvertFrom-Json
+if ($dossierReview.referenceEvidence.snapshot.entryId -ne $manualReference.id -or
+    $dossierReview.referenceEvidence.snapshot.capture.toolVersion -ne 'TEST-ONLY' -or
+    $dossierReview.referenceEvidence.next.address -ne '16' -or $dossierReview.referenceEvidence.next.state -ne 'contradiction') {
+    throw "Dossier reference differs from the manual-format test fixture. Private logs: $logDir"
+}
+Invoke-OfflineCheck 'dossier-reference-diff' ($cli + @('dossier','diff',$boundCase,$refCase))
+$refDiff = Get-Content -Raw -LiteralPath (Join-Path $logDir 'dossier-reference-diff.stdout.txt') | ConvertFrom-Json
+if ($refDiff.referenceChange.kind -ne 'added' -or $refDiff.referenceChange.afterEntryId -ne $manualReference.id) {
+    throw "Dossier diff missed the new archival association. Private logs: $logDir"
+}
 Write-Host "Offline checks completed. Private logs: $logDir"
 Write-Host 'No adapter was opened. GUI smoke test and GD101 validation still required. Review logs before sharing.'

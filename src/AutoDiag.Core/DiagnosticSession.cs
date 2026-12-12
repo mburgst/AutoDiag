@@ -27,10 +27,14 @@ public static class DiagnosticSession
         var quality=new SessionEvidenceQuality(Count("observed"),Count("verify-observation"),Count("missing")+Count("partial"),Count("reported-unsupported"),Count("definition-required"),Count("context-required"),Count("not-applicable"),start,end,fault,relation);
         int open=StepCount("unreviewed"),reviewed=StepCount("reviewed"),blocked=StepCount("blocked"),deferred=StepCount("deferred");
         string work=open>0?"open":blocked+deferred>0?"blocked-or-deferred":"documented-only";
+        SessionPhase[] referencePhases=dossier.ReferenceEvidence is {} reference
+            ? [new("reference-context","historical-unverified",$"{reference.Snapshot.Capture.Tool} · {reference.Plan.ReferenceTime:O} · manuelle Zuordnung")]
+            : [];
         return new("autodiag.session-review.v1",dossier.Source,dossier.Topic,dossier.Symptom,dossier.EvidenceRevision,
             [new("symptom","recorded",dossier.Symptom),
              new("acquisition",acquisition.Next is null?"no-open-measurement-selected":"needs-evidence",acquisition.Next?.NextCheck??"Keine offene Messwerterfassung ausgewählt."),
              new("fault-context",dossier.RelatedFaults?.Codes is null?"missing-or-invalid":"recorded",dossier.RelatedFaults?.Codes is null?"Kein gültiger zugeordneter Standard-Fehlerbefund.":"Standard-Fehlerbefund vorhanden; kein vollständiger OEM-Scan."),
+             ..referencePhases,
              new("investigation",work,$"{open} offen · {reviewed} dokumentiert · {blocked} blockiert · {deferred} zurückgestellt"),
              new("repair-verification","not-established","Unabhängige Vorher-/Nachher-Prüfung erforderlich; keine automatische Reparaturbestätigung.")],quality,open,reviewed,blocked,deferred,dossier.StaleNotes,dossier.NextUnreviewed,acquisition.Next,
             ["Die beiden Vorschläge (Journal und Messwertplan) haben unterschiedliche Zwecke; die bestehende Prüfpriorität bleibt erhalten.","Zeitliche Überlappung bestätigt weder dasselbe Fahrzeug noch dieselbe Fehlerursache. Eingabezeiten manueller Signalphasen dienen der Dokumentation und fließen nicht in den Messrahmen-Zeitvergleich ein.","Dokumentierte, blockierte oder zurückgestellte Prüfungen sind keine bestandenen Prüfungen. Keine Hardwarefreigabe, keine automatischen Abfragen."],dossier.VehicleProfileId);

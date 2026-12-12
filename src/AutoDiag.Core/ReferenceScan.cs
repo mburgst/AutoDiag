@@ -77,6 +77,7 @@ public static class ReferenceScans
         catch(DecoderFallbackException ex){throw new InvalidDataException("Ungültiges UTF-8.",ex);}
     }
     public static ReferenceScanCapture Template(string tool)=>new("autodiag.reference-scan.v1","manual-unverified",tool,"unbekannt","lokaler-q5",default,[]);
+    public static bool HasObservations(ReferenceScanCapture capture)=>capture.Modules.Any(m=>m.Reachability!="not-tested"||m.Installation!="unknown");
     public static ReferenceScanCapture Demo(bool candidate)=>new("autodiag.reference-scan.v1","simulation",candidate?"autodiag":"carport","DEMO","synthetischer-q5",
         new DateTimeOffset(2026,1,1,12,candidate?5:0,0,TimeSpan.Zero),candidate?
         [new("01","responded","unknown","DEMO-A","0001","uds"),new("16","no-response","unknown"),new("03","negative","unknown")]:
