@@ -58,6 +58,8 @@ jobs:
       - run: dotnet run --project src/AutoDiag.Cli --configuration Release --no-build -- dossier diff examples/dossier-demo.json dossier-ci.json
       - run: dotnet run --project src/AutoDiag.Cli --configuration Release --no-build -- lab suite
       - run: dotnet run --project src/AutoDiag.Cli --configuration Release --no-build -- hypotheses examples/dossier-demo.json
+      - run: dotnet run --project src/AutoDiag.Cli --configuration Release --no-build -- investigation examples/dossier-demo.json
+      - run: dotnet run --project src/AutoDiag.Cli --configuration Release --no-build -- csv-preview examples/external-csv-demo.csv semicolon
       - run: dotnet run --project src/AutoDiag.Cli --configuration Release --no-build -- csv-import examples/external-csv-demo.csv examples/external-csv-mapping.json external-ci.json
       - run: dotnet run --project src/AutoDiag.Cli --configuration Release --no-build -- telemetry-review external-ci.json
       - run: dotnet run --project src/AutoDiag.Cli --configuration Release --no-build -- package-review examples/q5-offline-package.json

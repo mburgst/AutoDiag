@@ -103,3 +103,8 @@ AutoDiag is a local .NET 10 / C# / Avalonia diagnostic workbench for Audi Q5 8R 
 
 ## 0.9.11 checkpoint (source only)
 Delivered: declarative MIT-labelled offline JSON packages, bounded multi-condition measurement events with explicit provenance and gap handling, GUI import/review/marker/export, CLI and synthetic fixtures. No scripts, executable rules, ECU addresses, native commands or hardware permissions. Package and recording hashes are normalized serialization fingerprints, not authenticity proofs. P0 remains actual .NET build, regression checks, GUI smoke test and GD101 bench / verified Audi route and GRA measurements. Next offline: guided CSV mapping UI, configurable dashboard and multi-module scenario simulator; avoid further release claims until verified.
+
+## v0.9.12 additions
+- CSV wizard reads a bounded local text snapshot, explicit mapping, full validation before commit; preview alone never grants acceptance. Saved mapping is private and can contain the old relative-time origin: update it for each new recording. No new native requests. Imported data stays external-unverified.
+- Dossier from measurement workbench uses the complete snapshot, not merely visible frames. Existing dossier replacement is explicit and unsaved content should be saved first. Topic/context selected in Adaptive Diagnosis. Investigation cross-links use shared evidence IDs only, preserve existing priorities and distinguish blocked/deferred/reviewed from pending. Never imply causality, probability, or repair. No automatic hardware permission.
+- Actual .NET build, Checks, UI smoke test, GD101 bench and verified GRA definitions remain P0. Keep upstream MIT/free, independently implemented; no publication until authorized.

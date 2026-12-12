@@ -5,6 +5,7 @@ using System.Text.Json.Serialization;
 
 namespace AutoDiag.Core;
 
+public sealed record CsvPreview(IReadOnlyList<string> Headers,IReadOnlyList<string[]> Rows);
 public sealed record CsvColumn([property:JsonRequired] string Header,[property:JsonRequired] string Metric,[property:JsonRequired] string Unit);
 public sealed record CsvMapping([property:JsonRequired] string Schema,[property:JsonRequired] string Separator,
     [property:JsonRequired] string DecimalSeparator,[property:JsonRequired] string TimeHeader,
@@ -15,7 +16,7 @@ public sealed record CsvMapping([property:JsonRequired] string Schema,[property:
 public static class ExternalMeasurements
 {
     public const string Source="external-csv-unverified";
-    private const int MaxBytes=4*1024*1024;
+    public const int MaxBytes=4*1024*1024;
     private static readonly JsonSerializerOptions Strict=new(ReportJson.Options){UnmappedMemberHandling=JsonUnmappedMemberHandling.Disallow,PropertyNameCaseInsensitive=false};
     public static CsvMapping LoadMapping(string path)
     {
@@ -33,7 +34,7 @@ public static class ExternalMeasurements
     private static bool HasOffset(string t)=>t.EndsWith('Z')||t.Length>=6&&(t[^6]=='+'||t[^6]=='-')&&t[^3]==':';
     public static void Validate(CsvMapping m)
     {
-        if(m.Schema!="autodiag.csv-mapping.v1"||m.Separator is not (";" or "," or "\t")||m.DecimalSeparator is not ("." or ",")||m.TimeFormat is not ("iso-offset" or "elapsed-seconds")||string.IsNullOrWhiteSpace(m.TimeHeader)||m.TimeHeader.Length>200||m.Columns is null||m.Columns.Count is <1 or >8||m.TimeFormat=="elapsed-seconds"&&(m.Start is null||m.Start==default(DateTimeOffset)))throw new InvalidDataException("Ungültige CSV-Zuordnung.");
+        if(m is null||m.Schema!="autodiag.csv-mapping.v1"||m.Separator is not (";" or "," or "\t")||m.DecimalSeparator is not ("." or ",")||m.TimeFormat is not ("iso-offset" or "elapsed-seconds")||string.IsNullOrWhiteSpace(m.TimeHeader)||m.TimeHeader.Length>200||m.Columns is null||m.Columns.Count is <1 or >8||m.TimeFormat=="elapsed-seconds"&&(m.Start is null||m.Start==default(DateTimeOffset)))throw new InvalidDataException("Ungültige CSV-Zuordnung.");
         var headers=new HashSet<string>(StringComparer.Ordinal){m.TimeHeader};var keys=new HashSet<string>(StringComparer.Ordinal);
         foreach(var c in m.Columns)
         {
@@ -43,16 +44,56 @@ public static class ExternalMeasurements
     }
     public static TelemetryRecording Load(string path,CsvMapping mapping)
     {
-        using var s=File.OpenRead(path);if(s.Length>MaxBytes)throw new InvalidDataException("CSV-Datei zu groß (4 MiB).");
-        using var r=new StreamReader(s,new UTF8Encoding(false,true),detectEncodingFromByteOrderMarks:true);return Parse(r.ReadToEnd(),mapping);
+        return Parse(ReadSnapshot(path),mapping);
+    }
+    public static string ReadSnapshot(string path)
+    {
+        using var s=File.OpenRead(path);long length=s.Length;if(length>MaxBytes)throw new InvalidDataException("CSV-Datei zu groß (4 MiB).");
+        var bytes=new byte[checked((int)length)+1];int count=s.ReadAtLeast(bytes,bytes.Length,throwOnEndOfStream:false);
+        if(count>=bytes.Length||count>MaxBytes)throw new InvalidDataException("CSV-Datei zu groß oder während des Lesens gewachsen.");
+        using var memory=new MemoryStream(bytes,0,count,false);
+        using var r=new StreamReader(memory,new UTF8Encoding(false,true),detectEncodingFromByteOrderMarks:true);
+        var text=r.ReadToEnd();CheckSize(text);return text;
+    }
+    private static void CheckSize(string csv)
+    {
+        if(csv is null||Encoding.UTF8.GetByteCount(csv)>MaxBytes)throw new InvalidDataException("CSV-Datei zu groß oder fehlt.");
+    }
+    private static string[] Header(StringReader r,char separator)
+    {
+        var header=Row((r.ReadLine()??throw new InvalidDataException("CSV leer.")).TrimStart('\uFEFF'),separator);
+        if(header.Length<2||header.Length!=header.Distinct(StringComparer.Ordinal).Count()||header.Any(h=>string.IsNullOrWhiteSpace(h)||h.Length>200||h.Any(char.IsControl)))throw new InvalidDataException("Leere, doppelte oder ungültige Spaltenüberschrift.");
+        return header;
+    }
+    public static CsvPreview Preview(string csv,string separator,int maximumRows=5)
+    {
+        CheckSize(csv);if(separator is not (";" or "," or "\t")||maximumRows is <1 or >10)throw new InvalidDataException("Ungültige Vorschauparameter.");
+        using var r=new StringReader(csv);var header=Header(r,separator[0]);var rows=new List<string[]>();string? line;
+        while(rows.Count<maximumRows&&(line=r.ReadLine()) is not null)
+        {
+            if(string.IsNullOrWhiteSpace(line))continue;
+            var cells=Row(line,separator[0]);if(cells.Length!=header.Length)throw new InvalidDataException("Spaltenzahl in Vorschau weicht ab.");rows.Add(cells);
+        }
+        return new(header,rows);
+    }
+    public static IReadOnlyList<string> Units(string metric)
+    {
+        var p=ObdMode01.Pids.SingleOrDefault(x=>x.Key==metric)??throw new InvalidDataException("Unbekannte Messgröße.");
+        return metric switch {"coolant" or "iat"=>[p.Unit,"°F"],"rpm"=>[p.Unit,"rpm"],"speed"=>[p.Unit,"mph"],"map"=>[p.Unit,"bar-absolute","mbar-absolute"],"voltage"=>[p.Unit,"mV"],"maf"=>[p.Unit,"kg/h"],_=>[p.Unit]};
+    }
+    public static DateTimeOffset ExplicitStart(string text)
+    {
+        if(!HasOffset(text)||!DateTimeOffset.TryParseExact(text,["yyyy-MM-dd'T'HH:mm:ssK","yyyy-MM-dd'T'HH:mm:ss.FFFFFFFK"],CultureInfo.InvariantCulture,DateTimeStyles.None,out var start))throw new InvalidDataException("Startzeit im ISO-Format mit Offset angeben, z. B. 2026-01-01T10:00:00+01:00.");
+        return start;
     }
     public static TelemetryRecording Parse(string csv,CsvMapping m)
     {
-        Validate(m);if(Encoding.UTF8.GetByteCount(csv)>MaxBytes)throw new InvalidDataException("CSV-Datei zu groß.");
-        using var r=new StringReader(csv);var header=Row((r.ReadLine()??throw new InvalidDataException("CSV leer.")).TrimStart('\uFEFF'),m.Separator[0]);
-        if(header.Length!=header.Distinct(StringComparer.Ordinal).Count()||header.Any(string.IsNullOrWhiteSpace))throw new InvalidDataException("Leere oder doppelte Spaltenüberschrift.");
+        Validate(m);CheckSize(csv);
+        using var r=new StringReader(csv);var header=Header(r,m.Separator[0]);
         int Find(string name){int i=Array.IndexOf(header,name);return i>=0?i:throw new InvalidDataException("Zugeordnete Spalte fehlt: "+name);}
         var time=Find(m.TimeHeader);var columns=m.Columns.ToDictionary(c=>c.Metric,c=>(Column:c,Index:Find(c.Header)),StringComparer.Ordinal);
+        var pids=ObdMode01.Pids;
+        var mapped=pids.Select(p=>columns.TryGetValue(p.Key,out var c)?(Index:c.Index,Unit:c.Column.Unit):(Index:-1,Unit:p.Unit)).ToArray();
         var culture=(NumberFormatInfo)CultureInfo.InvariantCulture.NumberFormat.Clone();culture.NumberDecimalSeparator=m.DecimalSeparator;
         double Number(string s){if(!double.TryParse(s,NumberStyles.Float,culture,out var n)||!double.IsFinite(n))throw new InvalidDataException("Ungültige Zahl.");return n;}
         var frames=new List<TelemetryFrame>();string? line;int row=1;
@@ -65,14 +106,18 @@ public static class ExternalMeasurements
                 var cells=Row(line,m.Separator[0]);if(cells.Length!=header.Length)throw new InvalidDataException("Spaltenzahl weicht ab.");
                 DateTimeOffset stamp;
                 if(m.TimeFormat=="elapsed-seconds") {double seconds=Number(cells[time]);if(seconds<0||seconds>604800)throw new InvalidDataException("Relative Zeit außerhalb 0–604800 Sekunden.");stamp=m.Start!.Value.AddSeconds(seconds);}
-                else {var t=cells[time];if(!HasOffset(t)||!DateTimeOffset.TryParseExact(t,["yyyy-MM-dd'T'HH:mm:ssK","yyyy-MM-dd'T'HH:mm:ss.FFFFFFFK"],CultureInfo.InvariantCulture,DateTimeStyles.None,out stamp))throw new InvalidDataException("ISO-Zeitstempel mit explizitem Offset erwartet.");}
+                else stamp=ExplicitStart(cells[time]);
                 if(frames.Count>0&&stamp<frames[^1].CapturedAt)throw new InvalidDataException("Zeitstempel nicht chronologisch.");
-                var values=ObdMode01.Pids.Select(p=>{
-                    if(!columns.TryGetValue(p.Key,out var c)||string.IsNullOrWhiteSpace(cells[c.Index]))return ObdMode01.Missing(p,"external-missing");
-                    var n=ConvertUnit(p.Key,c.Column.Unit,Number(cells[c.Index]));
+                var values=new Measurement[pids.Count];
+                for(int i=0;i<values.Length;i++)
+                {
+                    var p=pids[i];var c=mapped[i];
+                    if(c.Index<0||string.IsNullOrWhiteSpace(cells[c.Index])){values[i]=ObdMode01.Missing(p,"external-missing");continue;}
+                    var n=ConvertUnit(p,c.Unit,Number(cells[c.Index]));
                     if(!double.IsFinite(n)||Math.Abs(n)>MeasurementWorkbench.MaxMagnitude)throw new InvalidDataException("Messwert außerhalb des Darstellungsbereichs.");
-                    return new Measurement(p.Key,p.Label,p.Unit,n,"external-unverified");
-                }).ToArray();frames.Add(new(stamp,values));
+                    values[i]=new(p.Key,p.Label,p.Unit,n,"external-unverified");
+                }
+                frames.Add(new(stamp,values));
             }
             catch(Exception e) when(e is InvalidDataException or ArgumentOutOfRangeException){throw new InvalidDataException($"CSV-Zeile {row}: {e.Message}",e);}
         }
@@ -81,7 +126,12 @@ public static class ExternalMeasurements
     private static double ConvertUnit(string key,string unit,double n)
     {
         var p=ObdMode01.Pids.SingleOrDefault(x=>x.Key==key)??throw new InvalidDataException("Unbekannte Messgröße.");
+        return ConvertUnit(p,unit,n);
+    }
+    private static double ConvertUnit(ObdMode01.Pid p,string unit,double n)
+    {
         if(unit==p.Unit)return n;
+        var key=p.Key;
         return (key,unit) switch {("coolant" or "iat","°F")=>(n-32)*5/9,("rpm","rpm")=>n,("speed","mph")=>n*1.609344,("map","bar-absolute")=>n*100,("map","mbar-absolute")=>n/10,("voltage","mV")=>n/1000,("maf","kg/h")=>n/3.6,_=>throw new InvalidDataException("Nicht unterstützte Einheit; keine automatische Umdeutung: "+key+" / "+unit)};
     }
     // Single-line CSV records, doubled quotes; reject multiline fields and malformed quotes.
@@ -93,7 +143,7 @@ public static class ExternalMeasurements
         {
             char c=line[i];
             if(quoted){if(c=='"'){if(i+1<line.Length&&line[i+1]=='"'){b.Append('"');i++;}else{quoted=false;closed=true;}}else b.Append(c);continue;}
-            if(c==separator){cells.Add(b.ToString());b.Clear();closed=false;if(cells.Count>128)throw new InvalidDataException("Zu viele CSV-Spalten.");continue;}
+            if(c==separator){cells.Add(b.ToString());b.Clear();closed=false;if(cells.Count>=128)throw new InvalidDataException("Zu viele CSV-Spalten.");continue;}
             if(closed)throw new InvalidDataException("Zeichen nach geschlossenem CSV-Feld.");
             if(c=='"'){if(b.Length!=0)throw new InvalidDataException("Ungültige CSV-Anführungszeichen.");quoted=true;}else b.Append(c);
         }

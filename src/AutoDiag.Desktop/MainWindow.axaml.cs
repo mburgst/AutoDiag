@@ -88,6 +88,20 @@ public partial class MainWindow:Window
             vm.ImportMeasurement(Telemetry.Load(path));
         }catch(Exception ex){vm.MeasurementFileStatus("Import fehlgeschlagen: "+ex.Message);}
     }
+    private async void OpenCsvWizard_Click(object? sender, RoutedEventArgs e)
+    {
+        if(DataContext is not MainViewModel vm)return;
+        if(sender is Button button)button.IsEnabled=false;
+        try{
+            var files=await StorageProvider.OpenFilePickerAsync(new(){Title="Externe CSV-Aufzeichnung wählen",AllowMultiple=false,FileTypeFilter=[new FilePickerFileType("CSV / TSV"){Patterns=["*.csv","*.tsv"]}]});
+            if(files.Count==0)return;
+            var path=files[0].TryGetLocalPath()??throw new InvalidOperationException("Lokale CSV-Datei erforderlich.");
+            var csv=await Task.Run(()=>ExternalMeasurements.ReadSnapshot(path));
+            var recording=await new CsvImportDialog(csv).ShowDialog<TelemetryRecording?>(this);
+            if(recording is not null)vm.ImportMeasurement(recording);
+        }catch(Exception ex){vm.MeasurementFileStatus("CSV-Import fehlgeschlagen: "+ex.Message);}
+        finally{if(sender is Button b)b.IsEnabled=true;}
+    }
     private async void OpenExternalCsv_Click(object? sender, RoutedEventArgs e)
     {
         if(DataContext is not MainViewModel vm)return;

@@ -1,4 +1,4 @@
-# AutoDiag 0.9.11 — lokale Fahrzeugdiagnose-Workbench
+# AutoDiag 0.9.12 — lokale Fahrzeugdiagnose-Workbench
 
 **Entwicklungsprototyp, Quellcode. Kein verifizierter Build, kein Hardwaretest.** Vorgesehen für Audi Q5 8R (2010), 2.0 TDI, GODIAG GD101, .NET 10 und Avalonia. Kein Cloud-Dienst und kein Abo erforderlich. Die OEM-Tempomatdiagnose bleibt Simulation bzw. manuelle Auswertung. Die Steuergeräteliste enthält unbestätigte Kandidaten, keinen Scan. Standard-OBD-Momentaufnahme, Mode-03-DTC-Abfrage, Adapterprobe und der begrenzte CLI-UDS-Read sind experimentell und am GD101 nicht getestet.
 
@@ -191,3 +191,10 @@ Added the Protokolle view, KWP2000 local/identity response decoder, limited dire
 ## Neu in 0.9.11: offene Diagnosepakete und Ereignisse
 
 Reine JSON-Pakete mit MIT-Lizenzangabe, Herkunft, versionierten Offline-Regeln und normierten Messgrößen. Ereignisdetektor mit UND-Bedingungen, Mindestanzahl von Stichproben, beobachteter Zeitspanne und maximalem Abstand. Die Messwert-Workbench kann Ergebnisse als Markierungen übernehmen oder privat exportieren. Keine OEM-Sollwerte und kein Hardwarezugriff. [Dokumentation](docs/OFFLINE-PACKAGES.md).
+
+## Neu in 0.9.12: CSV-Importassistent und Prüfpfad
+- In der Messwert-Workbench CSV-Importassistent öffnen, Trennzeichen auswählen, Spalten anzeigen, Zeitformat / Dezimalzeichen / Messgrößen / Einheiten zuordnen. Erst nach vollständiger Prüfung übernehmen. Vorhandene JSON-Zuordnungen bleiben nutzbar; bei relativen Zeitwerten die Startzeit für jede neue Aufnahme aktualisieren.
+- In der Diagnoseakte kann die komplette Workbench-Aufnahme als neue Messwertakte übernommen werden (Thema coolant oder battery und passender Kontext unter Adaptive Diagnose). Die aktuelle Akte vorher speichern.
+- Prüfpfad verbindet offene Prüfschritte, Hypothesen und fehlende Messwerte über gemeinsame Evidenz-IDs. Keine Änderung der fachlichen Prioritäten, kein berechneter Informationsgewinn, keine Kausalitätsbehauptung.
+- CLI: `csv-preview CSV semicolon|comma|tab`, `investigation FILE`. Beide offline; siehe docs/IMPORT-AND-INVESTIGATION.md.
+- Build, GUI und Fahrzeugkommunikation weiter unvalidiert; siehe docs/VALIDATION-v0.9.12.md.

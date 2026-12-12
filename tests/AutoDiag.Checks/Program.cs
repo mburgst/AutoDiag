@@ -523,3 +523,31 @@ var singleEventRule=eventRule with{MinimumFrames=1,MinimumSpanSeconds=0};
 var limitedEvents=OfflineDiagnosticPackages.Review(eventPackage with{Rules=[singleEventRule]},manyEventInput);
 Assert(limitedEvents.Events.Count==256&&limitedEvents.Rules[0].EventCount==300&&limitedEvents.Rules[0].OmittedEvents==44,"Bounded event list with complete aggregate count");
 Console.WriteLine("Offline diagnostic package checks added.");
+
+// CSV wizard: same parser for preview and import; preview is intentionally not full validation.
+var wizardText="Zeit;\"Temp F\";V\n0;68;12000\n1,5;86;\n";
+var wizardPreview=ExternalMeasurements.Preview(wizardText,";",1);
+Assert(wizardPreview.Headers.SequenceEqual(new[]{"Zeit","Temp F","V"})&&wizardPreview.Rows.Count==1&&wizardPreview.Rows[0][1]=="68","Wizard preview shares CSV quote handling and row limit");
+Assert(ExternalMeasurements.Preview("\"A;B\";\"C\"\n\"one\"\"two\";3",";").Rows[0][0]=="one\"two","Quoted delimiters and escaped quote preview");
+Reject(()=>ExternalMeasurements.Preview("Zeit;Zeit\n0;1",";"),"Duplicate header rejected in wizard");
+Reject(()=>ExternalMeasurements.Preview("Zeit;V\n0",";"),"Unequal preview columns rejected");
+Reject(()=>ExternalMeasurements.Preview("Zeit;V\n0;1",";",11),"Preview row limit");
+Reject(()=>ExternalMeasurements.Preview(string.Join(';',Enumerable.Range(0,129).Select(i=>"C"+i)),";"),"129 columns rejected");
+Assert(ExternalMeasurements.Preview(string.Join(';',Enumerable.Range(0,128).Select(i=>"C"+i)),";").Headers.Count==128,"128 columns accepted");
+Assert(ExternalMeasurements.Preview("Zeit;Temp F;V\n0;68;12000\n1;bad;12000",";",1).Rows.Count==1,"Preview does not claim whole-file validation");
+Reject(()=>ExternalMeasurements.Parse("Zeit;Temp F;V\n0;68;12000\n1;bad;12000",csvMap),"Invalid row after preview rejected");
+Assert(ExternalMeasurements.ExplicitStart("2026-01-01T10:00:00+01:00").UtcDateTime.Hour==9,"Explicit wizard start offset");
+Reject(()=>ExternalMeasurements.ExplicitStart("2026-01-01T10:00:00"),"Wizard start without offset rejected");
+Assert(ExternalMeasurements.Units("map").Contains("bar-absolute")&&!ExternalMeasurements.Units("map").Contains("bar"),"Pressure units explicitly absolute");
+var wizardTemp=Path.Combine(Path.GetTempPath(),Guid.NewGuid()+".csv");
+try{File.WriteAllText(wizardTemp,wizardText);var snapshot=ExternalMeasurements.ReadSnapshot(wizardTemp);File.WriteAllText(wizardTemp,"invalid");Assert(ExternalMeasurements.Parse(snapshot,csvMap).Frames.Count==2,"Preview snapshot independent of later file edit");}finally{File.Delete(wizardTemp);}
+var investigation=InvestigationPlan.Review(dossierDemo);
+Assert(investigation.Source=="simulation"&&investigation.EvidenceRevision==dossierReview.EvidenceRevision,"Investigation source and revision preserved");
+Assert(investigation.Next?.Step.Id==dossierReview.NextUnreviewed?.Id,"Existing priority retained");
+Assert(investigation.Pending.Single(i=>i.Step.Id=="primary/transfer-resume").Links.Any(l=>l.HypothesisId=="transfer-resume"&&l.SharedEvidenceIds.Contains("primary/resume.01")),"Shared evidence connects RESUME test and hypothesis");
+Assert(investigation.Pending.Single(i=>i.Step.Id=="primary/collect-set").MissingEvidenceIds.Count==2,"Both missing SET observations visible");
+Assert(InvestigationPlan.Review(noted).Documented.Single(i=>i.Step.Id=="primary/transfer-resume").Step.ReviewState=="blocked","Blocked test stays documented not repaired");
+Assert(InvestigationPlan.Review(merged).Pending.All(i=>i.Step.Id!="primary/transfer-resume"),"New evidence removes obsolete recommendation");
+Assert(InvestigationPlan.Review(DiagnosticDossier.NewTelemetry("coolant",external,"unknown")).PrimarySource==ExternalMeasurements.Source,"Investigation retains external primary source");
+Reject(()=>InvestigationPlan.FromCase(dossierReview,HypothesisWorkbench.Review(merged)),"Cross-revision links rejected");
+Console.WriteLine("CSV wizard and investigation graph checks added.");

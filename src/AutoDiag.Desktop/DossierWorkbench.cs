@@ -8,6 +8,11 @@ public sealed partial class MainViewModel
     private DossierInput? _dossier;
     private DossierReview? _dossierReview;
     private HypothesisReview? _hypotheses;
+    private InvestigationReview? _investigation;
+    public IReadOnlyList<InvestigationItem> InvestigationPending=>_investigation?.Pending??[];
+    public string InvestigationSummary=>_investigation is {} plan?$"{plan.Pending.Count} offen · {plan.Documented.Count} dokumentiert / blockiert / zurückgestellt · Quelle: {plan.PrimarySource} · Revision {plan.EvidenceRevision[..12]}":"Keine Akte ausgewertet.";
+    public ICommand InvestigationSelectCommand{get;private set;}=null!;
+    public ICommand DossierWorkspaceCommand{get;private set;}=null!;
     private bool _showOpenHypotheses;
     public bool ShowOpenHypotheses{get=>_showOpenHypotheses;set{if(_showOpenHypotheses==value)return;_showOpenHypotheses=value;Notify();Notify(nameof(DossierHypotheses));}}
     public string DossierHypotheses=>_hypotheses is {} h?HypothesisWorkbench.Summary(h,ShowOpenHypotheses):"Keine Akte ausgewertet.";
@@ -38,6 +43,8 @@ public sealed partial class MainViewModel
     private void InitializeDossier()
     {
         void Try(Func<DossierInput> action){try{ImportDossier(action());}catch(Exception ex){DossierStatus="Keine Änderung an der Akte: "+ex.Message;}}
+        InvestigationSelectCommand=new ActionCommand(_=>{if(_investigation?.Next is {} item)DossierSelected=item.Step;});
+        DossierWorkspaceCommand=new ActionCommand(_=>Try(()=>DiagnosticDossier.NewTelemetry(AgentTopic,_measurementSnapshot??throw new InvalidOperationException("Keine Messwert-Workbench geladen."),AgentContext)));
         DossierDemoCommand=new ActionCommand(_=>Try(DiagnosticDossier.Demo));
         DossierCruiseCommand=new ActionCommand(_=>Try(()=>DiagnosticDossier.NewCruise(SignalText,AgentGearbox)));
         DossierTelemetryCommand=new ActionCommand(_=>Try(()=>DiagnosticDossier.NewTelemetry(AgentTopic,_recording??throw new InvalidOperationException("Keine Messwerte geladen."),AgentContext)));
@@ -53,8 +60,9 @@ public sealed partial class MainViewModel
     public void ImportDossier(DossierInput input)
     {
         var (review,hypotheses)=HypothesisWorkbench.EvaluateCase(input); // commit only after successful validation
-        _dossier=input;_dossierReview=review;_hypotheses=hypotheses;DossierDiff="Akte geändert oder neu geöffnet; Vergleich erneut auswählen.";
-        foreach(var name in new[]{nameof(DossierSummary),nameof(DossierNext),nameof(DossierProgress),nameof(DossierReady),nameof(DossierSteps),nameof(DossierHypotheses)})Notify(name);
+        var investigation=InvestigationPlan.FromCase(review,hypotheses);
+        _dossier=input;_dossierReview=review;_hypotheses=hypotheses;_investigation=investigation;DossierDiff="Akte geändert oder neu geöffnet; Vergleich erneut auswählen.";
+        foreach(var name in new[]{nameof(DossierSummary),nameof(DossierNext),nameof(DossierProgress),nameof(DossierReady),nameof(DossierSteps),nameof(DossierHypotheses),nameof(InvestigationPending),nameof(InvestigationSummary)})Notify(name);
         DossierSelected=review.NextUnreviewed??review.Recommended;
         DossierStatus="Private Offline-Akte · "+review.Source+" · nicht automatisch gespeichert.";
     }
