@@ -47,6 +47,7 @@ jobs:
       - run: dotnet run --project src/AutoDiag.Cli --configuration Release --no-build -- digital-demo
       - run: dotnet run --project src/AutoDiag.Cli --configuration Release --no-build -- telemetry --demo --seconds 601 --cold --out measurement-demo.json
       - run: dotnet run --project src/AutoDiag.Cli --configuration Release --no-build -- measurement-review measurement-demo.json examples/measurement-selection-demo.json
+      - run: dotnet run --project src/AutoDiag.Cli --configuration Release --no-build -- series-review measurement-demo.json 5 10 coolant rpm voltage
       - run: dotnet run --project src/AutoDiag.Cli --configuration Release --no-build -- fault-case-review examples/fault-case-demo.json
       - run: dotnet run --project src/AutoDiag.Cli --configuration Release --no-build -- fault-case-html examples/fault-case-demo.json fault-case-ci.html
       - run: python tools/verify_source.py

@@ -115,3 +115,7 @@ Delivered: declarative MIT-labelled offline JSON packages, bounded multi-conditi
 
 ## v0.9.14 additions
 - `repair-compare PACKAGE BEFORE AFTER` and `dossier attach-events CASE PACKAGE NEW_FILE` are offline only. Event comparison requires same nominal vehicle label/source and non-overlapping chronological recordings. Coverage is sample-based, not continuous exposure; event absence never proves repair. Actual conditions and vehicle identity not verified. Embedded package rules are re-evaluated, never trusted as imported findings. Attachment changes revision; null optional field omitted to preserve old case revision serialization. No hardware permissions or queries. MIT/free/independent implementation unchanged.
+
+## v0.9.15 additions
+- Instruments use cursor B, not live/latest data. Presets update measurement selections and clear manual references; workspace stores the selected metrics/cursors but not separate series parameters. No new native requests.
+- `series-review FILE GAP_S CONSTANT_S METRIC [METRIC ...]` is offline-only; max 8 metrics, bounded runs, exact equality only. Missing observations, equal timestamps and large gaps break continuity. A constant series can be normal or quantized; the largest adjacent change is descriptive, not a fault threshold. Never infer sensor failure or causality from it. Results invalidated on snapshot/metric/threshold changes. No OEM thresholds, no arbitrary native commands. MIT/free/independent implementation and all release gates remain binding.

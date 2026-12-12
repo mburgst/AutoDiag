@@ -102,3 +102,6 @@ Delivered: seven deterministic synthetic GRA scenarios, eleven individually coll
 
 ## 0.9.14 checkpoint (source only)
 Delivered: same-package before/after comparison with source, label, chronology and coverage gates; event packages embedded in numeric dossiers, recomputed from original frames, linked to hypotheses and checks; Avalonia and CLI integration. No new native requests. Next offline: keyboard/accessibility, configurable dashboard and parser/ingress hardening; P0 is still an actual build, C# checks, GD101 bench and verified GRA definitions. No release claim.
+
+## 0.9.15 checkpoint (source only)
+Delivered: four instrument profiles, configurable up-to-four cursor-B instrument tiles in existing workspace, descriptive time-series analysis of missing samples, time gaps, duplicate timestamps, exact constant runs and largest adjacent delta; GUI and JSON CLI. Native path unchanged. Next offline: bounded parser robustness, accessibility/keyboard audit, declarative diagnostic sequences and simulated coolant/battery cases. P0 remains actual .NET build and Checks, GUI smoke tests, GD101 bench and verified GRA definitions. No release claim.

@@ -56,7 +56,7 @@ public sealed partial class MainViewModel
         MeasurementWorkbench.ValidateRecording(recording);
         // Independent, stable snapshot of the currently exposed recording, not live replay updates.
         _measurementSnapshot=recording with{Frames=recording.Frames.ToArray()};
-        InvalidateEventReview();
+        InvalidateEventReview();InvalidateSeries();
         _measurementMarkers.Clear();_measurementZoom=0;_measurementPan=0;_measurementA=0;_measurementB=100;_measurementReference="";_measurementNote="";
         foreach(var n in new[]{nameof(MeasurementSource),nameof(MeasurementZoom),nameof(MeasurementPan),nameof(MeasurementA),nameof(MeasurementB),nameof(MeasurementReference),nameof(MeasurementNote)})Notify(n);
         RefreshMeasurement();
@@ -70,7 +70,7 @@ public sealed partial class MainViewModel
     {
         _=MeasurementWorkspaces.Review(w);
         _measurementSnapshot=w.Recording with{Frames=w.Recording.Frames.ToArray()};
-        InvalidateEventReview();
+        InvalidateEventReview();InvalidateSeries();
         _measurementMarkers.Clear();_measurementMarkers.AddRange(w.Markers??[]);
         Array.Clear(_measurementMetrics);
         for(int i=0;i<w.Metrics.Count;i++)_measurementMetrics[i]=Array.FindIndex(ObdMode01.Pids.ToArray(),p=>p.Key==w.Metrics[i])+1;
@@ -87,7 +87,7 @@ public sealed partial class MainViewModel
         int oldPrimary=_measurementMetrics.FirstOrDefault(i=>i>0);
         _measurementMetrics[slot]=value;
         if(oldPrimary!=_measurementMetrics.FirstOrDefault(i=>i>0)){_measurementReference="";Notify(nameof(MeasurementReference));}
-        Notify("MeasurementMetric"+(slot+1));RefreshMeasurement();
+        Notify("MeasurementMetric"+(slot+1));InvalidateSeries();RefreshMeasurement();
     }
     private void SetMeasurementPosition(ref double field,double value,string name){if(!double.IsFinite(value)||value<0||value>100||field==value)return;field=value;Notify(name);RefreshMeasurement();}
     private static string Number(double? value)=>value is double n?n.ToString("0.###",CultureInfo.CurrentCulture):"—";
@@ -113,6 +113,6 @@ public sealed partial class MainViewModel
             MeasurementFileStatus(review.Limitation);
         }
         catch(Exception ex){MeasurementFileStatus(ex.Message);}
-        foreach(var name in new[]{nameof(MeasurementRows),nameof(MeasurementWindowText),nameof(MeasurementMarkerRows)})Notify(name);
+        foreach(var name in new[]{nameof(MeasurementRows),nameof(InstrumentTiles),nameof(MeasurementWindowText),nameof(MeasurementMarkerRows)})Notify(name);
     }
 }

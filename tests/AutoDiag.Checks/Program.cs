@@ -603,3 +603,26 @@ Assert(HypothesisWorkbench.Review(eventDossierWithRules with{Telemetry=repairAft
 Reject(()=>DiagnosticDossier.Review(DiagnosticDossier.Demo() with{EventPackage=eventPackage}),"Package on cruise case rejected");
 Console.WriteLine("Repair comparison and event dossier checks added.");
 Assert(RepairComparison.Compare(eventPackage,repairBefore,EventRecording(EventFrame(10,85),EventFrame(11,85),EventFrame(12,85),EventFrame(30,85))).Rules.Single().Finding=="incomplete-data","Large gap remains explicit even after sufficient observed run");
+
+// Time series quality: no bridging missing, duplicate or far-apart observations.
+var seriesRecording=EventRecording(EventFrame(0,70),EventFrame(1,70),EventFrame(2,70),EventFrame(3,null),EventFrame(4,70),EventFrame(5,70),EventFrame(5,70),EventFrame(6,80),EventFrame(20,80),EventFrame(21,80),EventFrame(22,80));
+var seriesAnalysis=TimeSeriesDiagnostics.Review(seriesRecording,["coolant"],2,2);
+var seriesTrack=seriesAnalysis.Tracks.Single();
+Assert(seriesTrack.Available==10&&seriesTrack.Missing==1,"Series keeps missing values explicit");
+Assert(seriesTrack.DuplicateTimePairs==1&&seriesTrack.GapPairs==1,"Series identifies duplicate times and gaps");
+Assert(seriesTrack.ComparablePairs==6,"Series compares only adjacent valid distinct-time samples within gap");
+Assert(seriesTrack.ConstantRunCount==2&&seriesTrack.ConstantRuns.Select(x=>x.FirstFrame).SequenceEqual(new[]{0,8}),"Series plateau splits at duplicate, missing and gap");
+Assert(seriesTrack.LargestAbsoluteJump is {FromFrame:6,ToFrame:7,Delta:10,Seconds:1,RatePerSecond:10},"Series finds observed largest delta");
+Assert(seriesAnalysis.Source==ExternalMeasurements.Source,"Series preserves source");
+Assert(TimeSeriesDiagnostics.Review(EventRecording(EventFrame(0,null)),["coolant"]).Tracks.Single().LargestAbsoluteJump is null,"No delta from missing singleton");
+Assert(TimeSeriesDiagnostics.Review(EventRecording(EventFrame(0,70),EventFrame(30,90)),["coolant"],5,1).Tracks.Single().LargestAbsoluteJump is null,"No delta across time gap");
+Assert(TimeSeriesDiagnostics.Review(EventRecording(EventFrame(0,70),EventFrame(0,90)),["coolant"],5,1).Tracks.Single().LargestAbsoluteJump is null,"No rate from duplicate timestamp");
+Assert(TimeSeriesDiagnostics.Review(EventRecording(EventFrame(0,70),EventFrame(1,70)),["coolant"],1,1).Tracks.Single().ConstantRunCount==1,"Inclusive gap and duration boundaries");
+var seriesMany=EventRecording(Enumerable.Range(0,402).Select(i=>EventFrame(i,(i/2)%2==0?70:80)).ToArray());
+var seriesManyTrack=TimeSeriesDiagnostics.Review(seriesMany,["coolant"],1,1).Tracks.Single();
+Assert(seriesManyTrack.ConstantRunCount==201&&seriesManyTrack.ConstantRuns.Count==100,"Plateau output bounded, total retained");
+Reject(()=>TimeSeriesDiagnostics.Review(seriesRecording,["coolant","coolant"]),"Duplicate series metrics rejected");
+Reject(()=>TimeSeriesDiagnostics.Review(seriesRecording,["unregistered"]),"Unknown series metric rejected");
+Reject(()=>TimeSeriesDiagnostics.Review(seriesRecording,["coolant"],0,1),"Nonpositive gap rejected");
+Reject(()=>TimeSeriesDiagnostics.Review(seriesRecording,["coolant"],5,double.NaN),"Nonfinite span rejected");
+Assert(TimeSeriesDiagnostics.Profiles.All(p=>p.Metrics.Count<=4&&p.Metrics.Distinct().Count()==p.Metrics.Count&&p.Metrics.All(k=>ObdMode01.Pids.Any(x=>x.Key==k))),"Instrument profile keys valid and unique");
