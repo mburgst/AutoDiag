@@ -81,7 +81,7 @@ public sealed partial class MainViewModel
         if(previous==value)return;
         _preferences=value;_preferenceStatus="dirty";
         if(previous.Theme!=value.Theme)ApplyTheme();
-        if(previous.Language!=value.Language){foreach(var name in PreferenceBindings)Notify(name);return;}
+        if(previous.Language!=value.Language){foreach(var name in PreferenceBindings)Notify(name);Notify(nameof(NavigationHint));Notify(nameof(NavigationButton));Notify(nameof(NavigationGo));RefreshNavigation();return;}
         if(previous.Theme!=value.Theme)Notify(nameof(ThemeIndex));
         if(previous.ShowCruise!=value.ShowCruise)Notify(nameof(ShowCruiseCard));
         if(previous.ShowHardware!=value.ShowHardware)Notify(nameof(ShowHardwareCard));

@@ -33,6 +33,7 @@ public static class ObdMode01
 public static class Telemetry
 {
     public const int MaxFrames=3600;
+    private static readonly JsonSerializerOptions StrictRecordingOptions=new(ReportJson.Options){PropertyNameCaseInsensitive=false,UnmappedMemberHandling=System.Text.Json.Serialization.JsonUnmappedMemberHandling.Disallow};
     public static TelemetryFrame DemoFrame(int second, bool coldRunning=false)
     {
         double temp=20+70*(1-Math.Exp(-second/80.0));
@@ -48,9 +49,36 @@ public static class Telemetry
     }
     public static TelemetryRecording Load(string path)
     {
-        if(new FileInfo(path).Length>16*1024*1024)throw new InvalidDataException("Aufzeichnung zu groß.");
-        var r=JsonSerializer.Deserialize<TelemetryRecording>(File.ReadAllText(path),ReportJson.Options)??throw new InvalidDataException("Leere Aufzeichnung.");
-        Validate(r);return r;
+        const int maxBytes=16*1024*1024;
+        using var stream=File.OpenRead(path);
+        if(stream.Length>maxBytes)throw new InvalidDataException("Aufzeichnung zu groß.");
+        var bytes=new byte[checked((int)stream.Length)+1];
+        int count=stream.ReadAtLeast(bytes,bytes.Length,false);
+        if(count!=bytes.Length-1)throw new InvalidDataException("Aufzeichnung während des Lesens verändert.");
+        try{return Parse(new UTF8Encoding(false,true).GetString(bytes,0,count).TrimStart('\uFEFF'));}
+        catch(DecoderFallbackException ex){throw new InvalidDataException("Aufzeichnung ist kein gültiges UTF-8.",ex);}
+    }
+    public static TelemetryRecording Parse(string json)
+    {
+        if(json is null||Encoding.UTF8.GetByteCount(json)>16*1024*1024)throw new InvalidDataException("Aufzeichnung fehlt oder ist zu groß.");
+        try{
+            using var doc=JsonDocument.Parse(json,new JsonDocumentOptions{MaxDepth=20});
+            void Check(JsonElement e){
+                if(e.ValueKind==JsonValueKind.Object){var names=new HashSet<string>(StringComparer.OrdinalIgnoreCase);foreach(var p in e.EnumerateObject()){if(!names.Add(p.Name))throw new InvalidDataException("Doppeltes Aufzeichnungsfeld.");Check(p.Value);}}
+                else if(e.ValueKind==JsonValueKind.Array)foreach(var v in e.EnumerateArray())Check(v);
+            }
+            var root=doc.RootElement;Check(root);
+            if(root.ValueKind!=JsonValueKind.Object||!root.TryGetProperty("frames",out var frames)||frames.ValueKind!=JsonValueKind.Array)throw new InvalidDataException("Messrahmen fehlen.");
+            if(frames.GetArrayLength() is <1 or >MaxFrames)throw new InvalidDataException("Ungültige Anzahl Messrahmen.");
+            foreach(var frame in frames.EnumerateArray()){
+                if(frame.ValueKind!=JsonValueKind.Object||!frame.TryGetProperty("capturedAt",out var stamp)||stamp.ValueKind!=JsonValueKind.String)throw new InvalidDataException("Messzeit fehlt.");
+                var t=stamp.GetString();if(t is null||!(t.EndsWith('Z')||(t.Length>=6&&(t[^6] is '+' or '-')&&t[^3]==':')))throw new InvalidDataException("Messzeit mit expliziter Zeitzone erforderlich.");
+                if(!frame.TryGetProperty("values",out var values)||values.ValueKind!=JsonValueKind.Array)throw new InvalidDataException("Messwerte fehlen.");
+                if(values.GetArrayLength()!=ObdMode01.Pids.Count)throw new InvalidDataException("Ungültige Anzahl Messwerte.");
+                foreach(var value in values.EnumerateArray())if(value.ValueKind!=JsonValueKind.Object||!value.TryGetProperty("value",out _))throw new InvalidDataException("Messwertfeld fehlt; unbekannte Werte ausdrücklich als null angeben.");
+            }
+            var r=root.Deserialize<TelemetryRecording>(StrictRecordingOptions)??throw new InvalidDataException("Leere Aufzeichnung.");Validate(r);return r;
+        }catch(JsonException ex){throw new InvalidDataException("Ungültiges Aufzeichnungs-JSON.",ex);}
     }
     public static void Validate(TelemetryRecording r)
     {

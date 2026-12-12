@@ -658,3 +658,42 @@ Assert(RepeatEvidence.Review(flowRepeatBefore,DiagnosticDossier.NewCruise(Signal
 Reject(()=>RepeatEvidence.Review(flowRepeatBefore,flowRepeatAfter with{Context="unknown"}),"Repeat context mismatch rejected");
 Reject(()=>RepeatEvidence.Review(flowRepeatBefore,flowRepeatAfter with{Source="simulation"}),"Repeat source mismatch rejected");
 Assert(DossierComparison.Compare(flowRepeatBefore,flowRepeatAfter).RepeatSignals?.ChangedKnown==1,"Case diff includes normalized repeat review");
+
+// v0.9.17 correlation, deterministic telemetry lab and grouped navigation.
+var corrInput=EventRecording(Enumerable.Range(0,6).Select(i=>EventFrame(i,i*i,3*i*i+7)).ToArray());
+var corrReport=SignalCorrelation.Review(corrInput,["coolant","speed"],1);
+var corrPair=corrReport.Pairs.Single();
+Assert(corrReport.Source==ExternalMeasurements.Source&&corrPair.Levels.Pairs==6&&Math.Abs(corrPair.Levels.Pearson!.Value-1)<1e-12,"Positive level correlation with preserved source");
+Assert(corrPair.Rates.Pairs==5&&Math.Abs(corrPair.Rates.Pearson!.Value-1)<1e-12,"Positive rate correlation");
+var corrNeg=SignalCorrelation.Review(EventRecording(Enumerable.Range(0,6).Select(i=>EventFrame(i,i*i,100-3*i*i)).ToArray()),["coolant","speed"],1).Pairs.Single();
+Assert(Math.Abs(corrNeg.Levels.Pearson!.Value+1)<1e-12&&Math.Abs(corrNeg.Rates.Pearson!.Value+1)<1e-12,"Negative correlations");
+var corrConst=SignalCorrelation.Review(EventRecording(Enumerable.Range(0,6).Select(i=>EventFrame(i,i,20)).ToArray()),["coolant","speed"],1).Pairs.Single();
+Assert(corrConst.Levels.Pearson is null&&corrConst.Rates.Pearson is null,"Constant signal yields no coefficient");
+var corrGap=SignalCorrelation.Review(EventRecording(EventFrame(0,1),EventFrame(1,2),EventFrame(1,3),EventFrame(2,4),EventFrame(3,null),EventFrame(10,5),EventFrame(11,6)),["coolant","speed"],2).Pairs.Single();
+Assert(corrGap.Levels.Pairs==4&&corrGap.ExcludedLevelFrames==3&&corrGap.Rates.Pairs==1&&corrGap.SkippedRateIntervals==5,"No correlation bridge over duplicates, missing values or gaps");
+Assert(corrGap.Rates.Pearson is null&&corrGap.Rates.Status=="insufficient-pairs","Small rate sample not reported");
+Assert(SignalCorrelation.Review(corrInput,["coolant","speed","rpm"]).Pairs.Count==3,"All unordered metric pairs generated");
+Reject(()=>SignalCorrelation.Review(corrInput,["coolant","coolant"]),"Duplicate correlation metric rejected");
+Reject(()=>SignalCorrelation.Review(corrInput,["coolant","unregistered"]),"Unknown correlation metric rejected");
+Reject(()=>SignalCorrelation.Review(corrInput,["coolant"]),"Single correlation metric rejected");
+Reject(()=>SignalCorrelation.Review(corrInput,["coolant","speed"],double.NaN),"Nonfinite correlation gap rejected");
+foreach(var labCase in VirtualTelemetryLab.Scenarios){
+    var labRecording=VirtualTelemetryLab.Create(labCase.Id);Telemetry.Validate(labRecording);
+    Assert(labRecording.Source=="simulation"&&ReportJson.Serialize(labRecording)==ReportJson.Serialize(VirtualTelemetryLab.Create(labCase.Id)),"Deterministic lab recording: "+labCase.Id);
+    Assert(DiagnosticDossier.Review(VirtualTelemetryLab.Dossier(labCase.Id)).Source=="simulation","Lab dossier remains simulation: "+labCase.Id);
+}
+Assert(VirtualTelemetryLab.Create("voltage-gap").Frames.Count==140,"Synthetic gap leaves frames absent");
+Assert(TimeSeriesDiagnostics.Review(VirtualTelemetryLab.Create("voltage-gap"),["voltage"],5,10).Tracks.Single().GapPairs==1,"Lab gap detected by real analysis");
+Assert(TimeSeriesDiagnostics.Review(VirtualTelemetryLab.Create("coolant-flat"),["coolant"],5,10).Tracks.Single().ConstantRunCount==1,"Lab plateau detected by real analysis");
+Assert(VirtualTelemetryLab.Create("voltage-dips").Frames.SelectMany(f=>f.Values).Any(v=>v.Id=="voltage"&&v.Value<12),"Synthetic voltage dips present");
+Reject(()=>VirtualTelemetryLab.Create("unknown"),"Unknown lab scenario rejected");
+Assert(NavigationCatalog.Pages.Select(p=>p.Index).Order().SequenceEqual(Enumerable.Range(0,19)),"Navigation catalog covers every page exactly once");
+Assert(NavigationCatalog.Search("gd101").Single().Index==4&&NavigationCatalog.Search("CSV").Single().Index==15,"Navigation keyword search");
+Assert(NavigationCatalog.Search("diagnose workflow").Single().Index==17&&NavigationCatalog.Search("Control units").Single().Index==1,"Navigation multiword bilingual search");
+Assert(NavigationCatalog.Search("no-such-function").Count==0,"Navigation handles no matches");
+var strictTelemetry=ReportJson.Serialize(corrInput);
+Assert(Telemetry.Parse(strictTelemetry).Frames.Count==6,"Strict telemetry roundtrip");
+Reject(()=>Telemetry.Parse(strictTelemetry.Insert(strictTelemetry.IndexOf('{')+1,"\"source\":\"simulation\",")),"Duplicate telemetry property rejected");
+Reject(()=>Telemetry.Parse(strictTelemetry.Replace("+00:00","")),"Timezone-free telemetry timestamp rejected");
+Reject(()=>Telemetry.Parse(strictTelemetry.Insert(strictTelemetry.IndexOf('{')+1,"\"unknown\":true,")),"Unknown telemetry property rejected");
+Reject(()=>Telemetry.Parse("{}"),"Empty telemetry rejected");

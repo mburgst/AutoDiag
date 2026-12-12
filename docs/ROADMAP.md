@@ -108,3 +108,6 @@ Delivered: four instrument profiles, configurable up-to-four cursor-B instrument
 
 ## 0.9.16 checkpoint (source only)
 Delivered: bounded data-only workflow schema with known evidence keys, forward/self/cyclic reference rejection, explicit missing evidence, dependency gates, stable package fingerprint, Q5 RESUME example, Avalonia case panel and CLI; repeat-signal quality comparison for same source and gearbox context. Native path unchanged. Next: structured workflow packages for coolant/battery, virtual vehicle multi-topic scenarios, data provenance, keyboard/accessibility, local build and all checks. P0 remains actual .NET build, GUI smoke tests, GD101 bench and verified GRA definitions. No release claim.
+
+## 0.9.17 checkpoint (source only)
+Delivered: descriptive pairwise level/rate correlation, grouped bilingual function search, six deterministic numeric lab scenarios for coolant/battery, shared workbench/dossier, stricter standalone telemetry import, CI and reference tests. No additional native operations. Next: persist workflows in case files with validated revision semantics, support structured repeated observations, improve accessibility and keyboard navigation, add more targeted offline transport regression tests. P0 remains full .NET build and Checks, Avalonia smoke test, GD101 bench and verified GRA definitions. No release claim.

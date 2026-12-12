@@ -34,3 +34,6 @@ snapshot.json
 *.autodiag-case.json
 dossier-ci.json
 dossier-ci.html
+
+# Synthetic CI artifact, not an input fixture
+correlation-lab-ci.json

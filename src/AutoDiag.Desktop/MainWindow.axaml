@@ -8,14 +8,19 @@
   </Window.Styles>
   <Grid RowDefinitions="Auto,*,Auto">
     <Border Grid.Row="0" Background="#17283D" Padding="22,15">
-      <Grid ColumnDefinitions="*,Auto,Auto">
+      <Grid ColumnDefinitions="*,Auto,Auto,Auto">
         <StackPanel><TextBlock Text="AutoDiag" FontSize="25" FontWeight="Bold" Foreground="#F3F7FD"/><TextBlock Text="{Binding ShellSubtitle}" FontSize="11" Foreground="#A8BBD3"/></StackPanel>
         <Border Grid.Column="1" Background="#523C1C" Padding="12,7" CornerRadius="6" VerticalAlignment="Center" Margin="0,0,14,0"><TextBlock Text="{Binding ShellSafety}" Foreground="#FFD68B" FontWeight="SemiBold"/></Border>
-        <Button Grid.Column="2" Content="{Binding ShellTheme}" Command="{Binding ThemeCommand}" VerticalAlignment="Center"/>
+        <Button Grid.Column="2" Content="{Binding NavigationButton}" Command="{Binding ToggleLauncherCommand}" VerticalAlignment="Center" Margin="0,0,8,0"/><Button Grid.Column="3" Content="{Binding ShellTheme}" Command="{Binding ThemeCommand}" VerticalAlignment="Center"/>
       </Grid>
     </Border>
-    <Grid Grid.Row="1">
-      <TabControl TabStripPlacement="Left" SelectedIndex="{Binding Page, Mode=TwoWay}" Margin="18,8,18,14">
+    <Grid Grid.Row="1" RowDefinitions="Auto,*">
+      <Border IsVisible="{Binding LauncherOpen}" Classes="panel" Margin="18,8,18,0"><StackPanel Spacing="6">
+        <TextBox Text="{Binding NavigationQuery,Mode=TwoWay}" Watermark="{Binding NavigationHint}"/>
+        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8"><ComboBox ItemsSource="{Binding NavigationChoices}" SelectedItem="{Binding NavigationSelected,Mode=TwoWay}" HorizontalAlignment="Stretch"><ComboBox.ItemTemplate><DataTemplate><TextBlock Text="{Binding Label}"/></DataTemplate></ComboBox.ItemTemplate></ComboBox><Button Grid.Column="1" Content="{Binding NavigationGo}" Command="{Binding GoNavigationCommand}"/></Grid>
+        <TextBlock Classes="muted" Text="{Binding NavigationCount}"/>
+      </StackPanel></Border>
+      <TabControl Grid.Row="1" TabStripPlacement="Left" SelectedIndex="{Binding Page, Mode=TwoWay}" Margin="18,8,18,14">
         <TabItem Header="{Binding NavOverview}">
           <ScrollViewer><StackPanel Spacing="12" Margin="6,18,6,6">
             <Grid ColumnDefinitions="*,Auto"><StackPanel Spacing="3"><TextBlock Classes="h1" Text="{Binding ShellDashboard}"/><TextBlock Classes="muted" Text="{Binding ShellSubtitleDashboard}" TextWrapping="Wrap"/></StackPanel><Button Grid.Column="1" Content="{Binding NavSettings}" Command="{Binding NavigateCommand}" CommandParameter="14" VerticalAlignment="Top" Margin="8,0,0,0"/></Grid>
@@ -255,6 +260,13 @@
             <ItemsControl ItemsSource="{Binding SeriesRows}"><ItemsControl.ItemTemplate><DataTemplate><TextBlock Text="{Binding}" TextWrapping="Wrap" Margin="0,0,0,8"/></DataTemplate></ItemsControl.ItemTemplate></ItemsControl>
           </StackPanel></Border>
           <Border Classes="panel"><StackPanel Spacing="8">
+            <TextBlock Classes="h2" Text="Messwertkorrelation"/>
+            <TextBlock Text="Alle gewählten Messgrößen paarweise · gesamte Aufnahme · dieselbe Abtastlückengrenze wie oben. Keine Kausalität." TextWrapping="Wrap"/>
+            <Button Content="Korrelation berechnen" Command="{Binding AnalyzeCorrelationCommand}"/>
+            <TextBlock Text="{Binding CorrelationStatus}" TextWrapping="Wrap"/>
+            <ItemsControl ItemsSource="{Binding CorrelationRows}"><ItemsControl.ItemTemplate><DataTemplate><TextBlock Text="{Binding}" TextWrapping="Wrap" Margin="0,0,0,8"/></DataTemplate></ItemsControl.ItemTemplate></ItemsControl>
+          </StackPanel></Border>
+          <Border Classes="panel"><StackPanel Spacing="8">
             <TextBlock Classes="h2" Text="Automatische Ereigniserkennung"/>
             <TextBlock Text="Offline-Heuristiken · gesamte Aufnahme, unabhängig vom Zoom. Keine OEM-Sollwerte oder Hardwarefreigaben." TextWrapping="Wrap"/>
             <WrapPanel><Button Content="Diagnosepaket öffnen" Click="OpenEventPackage_Click" Margin="0,0,8,6"/><Button Content="Aufnahme untersuchen" Click="AnalyzeEvents_Click" Margin="0,0,8,6"/><Button Content="Ereignisstarts markieren" Click="MarkEvents_Click" Margin="0,0,8,6"/><Button Content="Analyse exportieren" Click="SaveEventReview_Click" Margin="0,0,8,6"/></WrapPanel>
@@ -338,6 +350,14 @@
             <TextBox Text="{Binding VehicleLabSummary,Mode=OneWay}" IsReadOnly="True" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="200" MaxHeight="500"/>
             <CheckBox IsChecked="{Binding VehicleLabReplaceConfirmed,Mode=TwoWay}" Content="Aktuelle Diagnoseakte durch Simulation ersetzen (vorher ggf. speichern)"/>
             <Button Content="Simulierte Akte übernehmen" Command="{Binding VehicleLabDossierCommand}" HorizontalAlignment="Left"/>
+          </StackPanel></Border>
+          <Border Classes="panel"><StackPanel Spacing="8">
+            <TextBlock Classes="h2" Text="Virtuelles Kühlsystem und Bordnetz"/>
+            <TextBlock Text="SIMULATION · reproduzierbare Zeitreihen; keine Fahrzeugmessung oder OEM-Grenzwerte." TextWrapping="Wrap"/>
+            <ComboBox ItemsSource="{Binding TelemetryLabScenarios}" SelectedItem="{Binding TelemetryLabSelected,Mode=TwoWay}" HorizontalAlignment="Stretch"><ComboBox.ItemTemplate><DataTemplate><TextBlock Text="{Binding Label}"/></DataTemplate></ComboBox.ItemTemplate></ComboBox>
+            <TextBlock Text="{Binding TelemetryLabStatus}" TextWrapping="Wrap"/>
+            <CheckBox IsChecked="{Binding TelemetryLabConfirmed,Mode=TwoWay}" Content="Zielansicht ersetzen (vorher ggf. speichern)"/>
+            <WrapPanel><Button Content="Messwert-Workbench öffnen" Command="{Binding TelemetryLabMeasurementCommand}" Margin="0,0,8,6"/><Button Content="Simulierte Diagnoseakte öffnen" Command="{Binding TelemetryLabDossierCommand}" Margin="0,0,8,6"/></WrapPanel>
           </StackPanel></Border>
         </StackPanel></ScrollViewer></TabItem>
       </TabControl>

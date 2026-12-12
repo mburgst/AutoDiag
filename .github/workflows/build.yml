@@ -20,10 +20,18 @@ jobs:
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: '10.0.x'
+      - run: python tools/check_correlation_reference.py
       - run: dotnet restore AutoDiag.slnx
       - run: dotnet build AutoDiag.slnx --configuration Release --no-restore
       - run: dotnet run --project tests/AutoDiag.Checks --configuration Release --no-build
       - run: dotnet run --project src/AutoDiag.Cli --configuration Release --no-build -- status
+      - name: Synthetic telemetry lab and correlation
+        shell: pwsh
+        run: |
+          dotnet run --project src/AutoDiag.Cli --configuration Release --no-build -- telemetry-lab recording voltage-dips | Set-Content correlation-lab-ci.json -Encoding utf8
+          if ($LASTEXITCODE -ne 0) { throw 'Virtual telemetry lab failed' }
+          dotnet run --project src/AutoDiag.Cli --configuration Release --no-build -- correlation-review correlation-lab-ci.json 5 rpm voltage load
+          if ($LASTEXITCODE -ne 0) { throw 'Correlation review failed' }
       - run: dotnet run --project src/AutoDiag.Cli --configuration Release --no-build -- plan cruise
       - run: dotnet run --project src/AutoDiag.Cli --configuration Release --no-build -- modules
       - run: dotnet run --project src/AutoDiag.Cli --configuration Release --no-build -- uds-demo part positive

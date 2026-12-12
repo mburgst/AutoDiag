@@ -1,6 +1,10 @@
-# AutoDiag 0.9.16 — lokale Fahrzeugdiagnose-Workbench
+# AutoDiag 0.9.17 — lokale Fahrzeugdiagnose-Workbench
 
 **Entwicklungsprototyp, Quellcode. Kein verifizierter Build, kein Hardwaretest.** Vorgesehen für Audi Q5 8R (2010), 2.0 TDI, GODIAG GD101, .NET 10 und Avalonia. Kein Cloud-Dienst und kein Abo erforderlich. Die OEM-Tempomatdiagnose bleibt Simulation bzw. manuelle Auswertung. Die Steuergeräteliste enthält unbestätigte Kandidaten, keinen Scan. Standard-OBD-Momentaufnahme, Mode-03-DTC-Abfrage, Adapterprobe und der begrenzte CLI-UDS-Read sind experimentell und am GD101 nicht getestet.
+
+## Neu in 0.9.17: Korrelation, Funktionssuche und virtuelles Messlabor
+
+Paarweise Pearson-Korrelation von Messwertniveaus und Änderungsraten mit expliziter Stichprobenqualität. Sechs reproduzierbare Kühlsystem-/Bordnetz-Szenarien in Workbench und Akte. Zweisprachige gruppierte Funktionssuche über alle 19 vorhandenen Ansichten. Strengere Validierung eigenständiger Telemetrie-Dateien. Keine neue Hardwareabfrage. [Dokumentation](docs/CORRELATION-AND-NAVIGATION.md).
 
 ## Neu in 0.9.16: Deklarative Diagnoseabläufe und Wiederholungsprüfung
 
