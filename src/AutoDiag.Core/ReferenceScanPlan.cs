@@ -39,4 +39,7 @@ public static class ReferenceScanPlan
         }
         return new("autodiag.reference-plan.v1",reference.Source=="simulation"?"simulation":"offline-unverified",topic,reference.CapturedAt,rows.AsReadOnly(),"Dokumentationsplan aus externen Angaben. Keine physischen Adressen, keine Live-Freigabe und kein AutoScan; nicht gemeldete Module sind nicht automatisch abwesend.");
     }
+
+    public static string Summary(ReferencePlanResult plan)=>$"{plan.Source} · {plan.ReferenceTime:O}\n{plan.Limitation}\n\n"+
+        string.Join("\n\n",plan.Items.Select(x=>$"{x.Address} · {x.Module}\n{x.State} — {x.Reason}\n{x.NextCheck}"));
 }

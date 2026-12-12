@@ -8,7 +8,8 @@ namespace AutoDiag.Core;
 public record ReferenceModule(string Address, string Reachability, string Installation,
     string? PartNumber = null, string? SoftwareVersion = null, string? Protocol = null);
 public record ReferenceScanCapture(string Schema, string Source, string Tool, string ToolVersion,
-    string VehicleAlias, DateTimeOffset CapturedAt, IReadOnlyList<ReferenceModule> Modules);
+    string VehicleAlias, DateTimeOffset CapturedAt, IReadOnlyList<ReferenceModule> Modules,
+    [property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] string? CaptureContext = null);
 public record ReferenceField(string Field, string? Reference, string? Candidate, string State);
 public record ReferenceComparisonRow(string Address, string Name, string ReachabilityState,
     IReadOnlyList<ReferenceField> Fields, string NextCheck);
@@ -25,12 +26,21 @@ public static class ReferenceScans
     };
     private static bool TextOk(string? value, int max) => !string.IsNullOrWhiteSpace(value) &&
         value.Length <= max && !value.Any(char.IsControl) && value == value.Trim();
+    public static string? NormalizeContext(string? value)
+    {
+        value=value?.Trim();
+        if(string.IsNullOrEmpty(value)||value=="-"||value.Equals("unbekannt",StringComparison.OrdinalIgnoreCase)||
+           value.Equals("unknown",StringComparison.OrdinalIgnoreCase))return null;
+        if(!TextOk(value,120))throw new InvalidDataException("Ungültiger Erfassungskontext.");
+        return value;
+    }
     public static void Validate(ReferenceScanCapture c)
     {
         if (c is null || c.Schema != "autodiag.reference-scan.v1" || c.Source is not ("simulation" or "manual-unverified") ||
             c.Tool is not ("carport" or "autodiag" or "other") || !TextOk(c.ToolVersion,64) || !TextOk(c.VehicleAlias,64) ||
             c.CapturedAt == default || c.CapturedAt > DateTimeOffset.UtcNow.AddMinutes(5) || c.Modules is null || c.Modules.Count > 10)
             throw new InvalidDataException("Ungültiger Referenzscan-Kopf.");
+        if(c.CaptureContext!=NormalizeContext(c.CaptureContext))throw new InvalidDataException("Erfassungskontext muss dokumentiert oder null sein.");
         var seen = new HashSet<string>(StringComparer.Ordinal);
         foreach (var m in c.Modules)
         {
@@ -66,7 +76,7 @@ public static class ReferenceScans
         try{return Parse(new UTF8Encoding(false,true).GetString(b,0,n).TrimStart('\uFEFF'));}
         catch(DecoderFallbackException ex){throw new InvalidDataException("Ungültiges UTF-8.",ex);}
     }
-    public static ReferenceScanCapture Template(string tool)=>new("autodiag.reference-scan.v1","manual-unverified",tool,"unbekannt","lokaler-q5",DateTimeOffset.UtcNow,[]);
+    public static ReferenceScanCapture Template(string tool)=>new("autodiag.reference-scan.v1","manual-unverified",tool,"unbekannt","lokaler-q5",default,[]);
     public static ReferenceScanCapture Demo(bool candidate)=>new("autodiag.reference-scan.v1","simulation",candidate?"autodiag":"carport","DEMO","synthetischer-q5",
         new DateTimeOffset(2026,1,1,12,candidate?5:0,0,TimeSpan.Zero),candidate?
         [new("01","responded","unknown","DEMO-A","0001","uds"),new("16","no-response","unknown"),new("03","negative","unknown")]:

@@ -12,7 +12,7 @@ CarPort documents GD101 as one of its tested J2534 adapters, with J2534 04.04 an
 
 ## Format
 
-`autodiag.reference-scan.v1` includes source (`manual-unverified` or `simulation`), tool (`carport`, `autodiag`, `other`), toolVersion, vehicleAlias, capturedAt (offset required) and a bounded list of modules. Per module: logical address; reachability (`responded`, `negative`, `no-response`, `not-tested`); independent installation observation (`reported-present`, `reported-absent`, `unknown`); optional observed part number, software version and protocol (`uds`, `kwp2000`, `unknown` or null). Identity fields are only accepted when a response was observed. Use null rather than a guessed identity. Keep a negative response distinct from silence. An omitted module counts as not tested. Input fields are textual and must be manually reviewed for private information before sharing. A template's generated timestamp and alias are placeholders; replace with actual capture time and chosen local alias.
+`autodiag.reference-scan.v1` includes source (`manual-unverified` or `simulation`), tool (`carport`, `autodiag`, `other`), toolVersion, vehicleAlias, capturedAt (offset required) and a bounded list of modules. Per module: logical address; reachability (`responded`, `negative`, `no-response`, `not-tested`); independent installation observation (`reported-present`, `reported-absent`, `unknown`); optional observed part number, software version and protocol (`uds`, `kwp2000`, `unknown` or null). Identity fields are only accepted when a response was observed. Use null rather than a guessed identity. Keep a negative response distinct from silence. An omitted module counts as not tested. Input fields are textual and must be manually reviewed for private information before sharing. The template requires the operator to enter the actual time with its offset before the document can be used. `captureContext` is optional (up to 120 characters). Omit it or use null when the context is unknown. A program predating this optional field rejects files that contain it.
 
 Two captures must have identical nominal vehicle alias and source class, different tool labels and distinct capture times. These fields do not independently authenticate the vehicle, tool, or acquisition. Compare operating conditions and scope manually. Exact textual equality is not verified identity. Different versions or formatting can account for disagreements. No route, hardware privilege, or confirmed fault can be derived from this data.
 
@@ -25,3 +25,20 @@ dotnet run --project src/AutoDiag.Cli -- reference-compare examples/reference-ba
 ```
 
 In the existing Steuergeräte page, expand `Unabhängiger Steuergerätevergleich (offline)`. Load two JSON files or paste normalized data, compare, and optionally save to a new private JSON file. The result is invalidated on input changes. The example is wholly synthetic. This version does not parse a vendor-specific scan export; no external proprietary report format was reverse engineered. There is no automatic conversion of standard OBD evidence into VAG module reachability.
+
+## Archive by local vehicle profile
+
+In **Fahrzeughistorie** select the exact profile using its displayed ID. In the import section choose `reference-scan`, enter the local JSON path and record the acquisition context if known. Confirm the original time and assignment before importing. A context already present in the file is retained. The displayed entry time is UTC while the private export retains the original offset, source, tool, version, alias and observations. A repeated import of the same prepared capture into the same profile returns the existing entry. A profile association is an operator statement. It establishes neither physical identity nor transport authorization.
+
+Select the archived entry and use **Dokumentationsplan aus Referenzscan** to prioritize the logical modules for the symptom. Two explicitly selected captures can be compared through **Sitzungen vergleichen**. Archive comparison requires the same stable profile ID, the same source, an identified same tool, identical recorded context and strictly increasing capture times. The source aliases may differ. `other` remains usable for a single-capture plan, since that label alone does not identify a tool across observations. An unknown context also permits a single-capture plan. Simulation stays marked as such and cannot be compared to manual observations. A time range or an omitted observation does not establish a change or an ECU replacement. The support summary exposes counts only.
+
+```powershell
+# Use a private database and the IDs shown by the relevant history commands.
+dotnet run --project src/AutoDiag.Cli -- history import-reference VEHICLE_ID FILE 'DOCUMENTED CONTEXT' 'Reference observation' --db PATH
+dotnet run --project src/AutoDiag.Cli -- history module-history EARLIER_ENTRY LATER_ENTRY --db PATH
+dotnet run --project src/AutoDiag.Cli -- history reference-plan ENTRY cruise --db PATH
+```
+
+Use `-` in the import command when the context is unknown and the file does not specify it. The CLI comparison accepts two to 32 captures in the order provided, oldest first. Comparisons consider the selected captures. Include intervening captures if gaps in module evidence matter. The original file-only comparison remains available.
+
+The first successful archive import upgrades the local SQLite structure from v1 to v2 in the same transaction as the insert. Existing vehicle IDs, entries and payloads are copied as stored. Backup verification and restore accept both versions. Older builds can open v1 backups but cannot open an upgraded v2 database. [Backup behavior](BACKUP-AND-PRIVACY.md)

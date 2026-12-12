@@ -1089,3 +1089,80 @@ try
 }
 finally { profilesDir.Delete(true); }
 Console.WriteLine("Local dossier vehicle binding checks passed.");
+
+// Archive independent module evidence in the existing vehicle history, including v1 databases.
+var referencesDir=Directory.CreateTempSubdirectory("autodiag-reference-history-");
+try
+{
+    string PathInArchiveTest(string file)=>Path.Combine(referencesDir.FullName,file);
+    var referenceStore=new HistoryStore(PathInArchiveTest("history.db"));
+    var archivedVehicle=referenceStore.AddVehicle("Q5","Audi Q5 8R","unknown",2010,"unknown");
+    var separateVehicle=referenceStore.AddVehicle("Q5","Audi Q5 8R","unknown",2010,"unknown");
+    var preexisting=referenceStore.Maintenance(archivedVehicle.Id,"Synthetic old row","Existing",null);
+    Assert(HistoryBackup.Copy(referenceStore.DatabasePath,PathInArchiveTest("v1-backup.db")).SchemaVersion==1,"Ordinary v1 history and backup work before any reference import");
+
+    const string context="Stationary fixture, ignition on";
+    var earlier=ReferenceScans.Demo(false);
+    var later=earlier with{VehicleAlias="different-synthetic-alias",ToolVersion="DEMO2",
+        CapturedAt=earlier.CapturedAt.AddMinutes(2).ToOffset(TimeSpan.FromHours(1)),
+        Modules=earlier.Modules.Select(m=>m.Address=="01"?m with{SoftwareVersion="0009"}:m).ToArray()};
+    var fixture=PathInArchiveTest("reference.json");
+    DiagnosticDossier.SaveNewText(fixture,ReportJson.Serialize(later));
+    Reject(()=>referenceStore.ArchiveReference(Guid.NewGuid().ToString("N"),earlier,context,"Missing profile"),"Unknown vehicle does not authorize or migrate the archive");
+    Reject(()=>referenceStore.ArchiveReference(archivedVehicle.Id,ReferenceScans.Template("carport"),context,"Unfilled template"),"Reference template cannot supply an invented capture time");
+    Reject(()=>referenceStore.ArchiveReference(archivedVehicle.Id,earlier with{Modules=[]},context,"Empty"),"Empty reference observation is not archived as a scan");
+    Reject(()=>referenceStore.ArchiveReference(archivedVehicle.Id,earlier with{CaptureContext=context},"different","Conflict"),"Import cannot overwrite a documented file context");
+    Assert(HistoryBackup.Verify(referenceStore.DatabasePath).SchemaVersion==1,"Rejected reference imports leave the v1 database unchanged");
+
+    var concurrent=Task.WhenAll(Enumerable.Range(0,4).Select(_=>Task.Run(()=>referenceStore.ArchiveReference(archivedVehicle.Id,earlier,context,"Earlier")))).GetAwaiter().GetResult();
+    var before=concurrent[0];
+    Assert(concurrent.All(item=>item.Id==before.Id)&&referenceStore.Entries(archivedVehicle.Id).Count==2,"Concurrent identical first import upgrades once and reuses the same row");
+    var after=referenceStore.ImportReference(archivedVehicle.Id,fixture,context,"Later");
+    Assert(referenceStore.Get(preexisting.Id).Item==preexisting,"Migration preserves existing history rows and profile IDs");
+    var loaded=ReferenceScans.Parse(referenceStore.Get(after.Id).Payload);
+    Assert(loaded.CapturedAt.EqualsExact(later.CapturedAt)&&after.CapturedAt.Offset==TimeSpan.Zero&&loaded.CaptureContext==context&&
+        loaded.VehicleAlias==later.VehicleAlias&&loaded.Source=="simulation","Archive retains original timestamp offset, context, alias and source");
+    var archivedModules=referenceStore.ReviewReferenceHistory([before.Id,after.Id]);
+    Assert(archivedModules.VehicleProfileId==archivedVehicle.Id&&archivedModules.CaptureContext==context&&archivedModules.Source=="simulation"&&
+        archivedModules.Modules.Single(m=>m.Address=="01").Changes.Single() is {OldValue:"0001",NewValue:"0009",ToolVersionChanged:true},"Module history uses stable profile ID while preserving tool version differences");
+    Assert(referenceStore.Compare(before.Id,after.Id).Result is ModuleHistoryResult {CaptureCount:2},"Generic vehicle history comparison routes references to module history");
+    var planFromArchive=referenceStore.ReviewReferencePlan(after.Id,"cruise");
+    Assert(planFromArchive.VehicleProfileId==archivedVehicle.Id&&planFromArchive.Plan.Items[0].Address=="19"&&planFromArchive.Plan.ReferenceTime.EqualsExact(later.CapturedAt),"Cruise plan uses a selected archived source and its original time");
+
+    var unknownContext=referenceStore.ArchiveReference(archivedVehicle.Id,later,context:null,"Unknown context");
+    Assert(referenceStore.ReviewReferencePlan(unknownContext.Id,"cruise").CaptureContext is null,"Unknown context stays null and supports single-capture planning");
+    Reject(()=>referenceStore.ReviewReferenceHistory([before.Id,unknownContext.Id]),"Known and unknown capture contexts cannot be compared");
+    var differentContext=referenceStore.ArchiveReference(archivedVehicle.Id,later,"different context","Different context");
+    Reject(()=>referenceStore.ReviewReferenceHistory([before.Id,differentContext.Id]),"Different known capture contexts cannot be compared");
+    var differentProfile=referenceStore.ArchiveReference(separateVehicle.Id,later,context,"Other profile");
+    Reject(()=>referenceStore.ReviewReferenceHistory([before.Id,differentProfile.Id]),"Reference comparison rejects different profile IDs even with identical labels");
+    var differentSource=referenceStore.ArchiveReference(archivedVehicle.Id,later with{Source="manual-unverified"},context,"Unverified input fixture");
+    Reject(()=>referenceStore.ReviewReferenceHistory([before.Id,differentSource.Id]),"Reference comparison rejects mixed source classes");
+    Reject(()=>referenceStore.ReviewReferenceHistory([after.Id,before.Id]),"Reference comparison requires strictly chronological selection");
+    Reject(()=>referenceStore.ReviewReferenceHistory([before.Id,before.Id]),"Reference comparison rejects duplicate capture time");
+    Reject(()=>referenceStore.ReviewReferenceHistory([before.Id,preexisting.Id]),"Reference history cannot absorb maintenance entries");
+
+    var share=ReportJson.Serialize(referenceStore.ShareSummary(after.Id));
+    Assert(share.Contains("documentedModules")&&!share.Contains(context)&&!share.Contains(later.VehicleAlias)&&!share.Contains(archivedVehicle.Id)&&
+        !share.Contains("capturedAt")&&!share.Contains("DEMO-A"),"Reference support summary excludes identities, context and capture time");
+    var backup=HistoryBackup.Copy(referenceStore.DatabasePath,PathInArchiveTest("v2-backup.db"));
+    var restored=HistoryBackup.Copy(backup.Path,PathInArchiveTest("restored.db"));
+    Assert(backup.SchemaVersion==2&&restored.SchemaVersion==2&&HistoryBackup.Verify(restored.Path).SchemaVersion==2&&
+        new HistoryStore(restored.Path).Get(after.Id).Payload==referenceStore.Get(after.Id).Payload,"v2 backup and new-file restore preserve references");
+    Assert(new HistoryStore(PathInArchiveTest("v1-backup.db")).Entries(archivedVehicle.Id).Single().Id==preexisting.Id,"Original v1 backup stays legible and independently restorable");
+
+    var modifiedDb=PathInArchiveTest("modified-v1.db");
+    HistoryBackup.Copy(PathInArchiveTest("v1-backup.db"),modifiedDb);
+    using(var connection=new Microsoft.Data.Sqlite.SqliteConnection($"Data Source={modifiedDb};Pooling=False"))
+    {
+        connection.Open();
+        using var command=connection.CreateCommand();
+        command.CommandText="CREATE TABLE unexpected_data(value TEXT); PRAGMA user_version=1;";
+        command.ExecuteNonQuery();
+    }
+    var modified=new HistoryStore(modifiedDb);
+    Reject(()=>modified.ArchiveReference(archivedVehicle.Id,earlier,context,"Do not migrate"),"Reference migration refuses an unexpected v1 schema");
+    Assert(modified.Entries(archivedVehicle.Id).Single().Id==preexisting.Id,"Rejected migration preserves original rows");
+}
+finally { referencesDir.Delete(true); }
+Console.WriteLine("Archived reference scan checks passed.");

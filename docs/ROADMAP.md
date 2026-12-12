@@ -3,7 +3,8 @@
 ## Nach v0.9.26 — aktive Prioritäten
 
 - Windows-Offline-Baseline ausgeführt. Release-Build der vollständigen Solution, C#-Suite, Offline-CLI und die zentralen Avalonia-Abläufe auf Mindestgröße wurden praktisch geprüft. Prüfumfang und offene UI-Szenarien stehen im [Entwicklungsstand](CODEX-STATUS.md).
-- Die geführte GRA-Erfassung unterstützt die gezielte Auswahl offener Schritte, UTC-Eingabezeiten und ausdrücklich gemeldete Nichtunterstützung. Standprüfungen bleiben an die ursprüngliche Aktenrevision gebunden. Diagnoseakten können ausdrücklich einer stabilen lokalen SQLite-Profil-ID zugeordnet werden. Die unabhängige Fahrzeugidentifikation und die Profilzuordnung von Referenzaufnahmen bleiben eigene Aufgaben.
+- Die geführte GRA-Erfassung unterstützt die gezielte Auswahl offener Schritte, UTC-Eingabezeiten und ausdrücklich gemeldete Nichtunterstützung. Standprüfungen bleiben an die ursprüngliche Aktenrevision gebunden. Diagnoseakten können ausdrücklich einer stabilen lokalen SQLite-Profil-ID zugeordnet werden. Die physische Fahrzeugidentität erfordert unabhängige Evidenz.
+- Unabhängige Referenzaufnahmen lassen sich ausdrücklich demselben lokalen Profil zuordnen. In der Fahrzeughistorie sind ein symptombezogener Plan aus einer Aufnahme und ein zeitlicher Vergleich bei gleichem Werkzeug, Kontext und gleicher Provenienz verfügbar. Der Ablauf verwendet die dokumentierte Originalzeit und bindet keine Live-Routen.
 - Reale GRA-Diagnose nach Freigabe und in einzelnen stationären Schritten vorbereiten. Adapterprobe, Standard-OBD und unabhängige ECU-Identifikation gehen verifizierten OEM-Routen und Messwertdefinitionen voraus. Hardware- und Veröffentlichungsgates bleiben offen.
 
 ## 0.1 — delivered as source, awaiting local build

@@ -30,7 +30,7 @@ public sealed partial class MainViewModel
     public ICommand ReferenceResetCommand {get;private set;}=null!;
     private void InitializeReferenceScans(){
         ReferencePlanCommand=new ActionCommand(_=>{
-            try{var plan=ReferenceScanPlan.Build(ReferenceScans.Parse(ReferenceScanInput),ReferencePlanTopic);ReferencePlanText=$"{plan.Source} · {plan.ReferenceTime:O}\n{plan.Limitation}\n\n"+string.Join("\n\n",plan.Items.Select(x=>$"{x.Address} · {x.Module}\n{x.State} — {x.Reason}\n{x.NextCheck}"));}
+            try{ReferencePlanText=ReferenceScanPlan.Summary(ReferenceScanPlan.Build(ReferenceScans.Parse(ReferenceScanInput),ReferencePlanTopic));}
             catch(Exception ex){ReferencePlanText="Kein gültiger Plan: "+ex.Message;}
         });
         ModuleHistoryCommand=new ActionCommand(_=>{

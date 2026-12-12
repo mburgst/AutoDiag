@@ -17,7 +17,7 @@ public record MaintenanceNote(string Text);
 public record HistoryComparison(string Kind,string Source,object Result,string Limitation);
 
 // Storage is independent of the adapter and does not issue diagnostic requests.
-public sealed class HistoryStore
+public sealed partial class HistoryStore
 {
     public const int MaxPayload=16*1024*1024;
     public static string DefaultPath => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"AutoDiag","history.db");
@@ -28,14 +28,33 @@ public sealed class HistoryStore
     private static string Text(string? s,int max){s=s?.Trim();if(string.IsNullOrWhiteSpace(s)||s.Length>max||s.Any(char.IsControl))throw new InvalidDataException("Ungültiger oder zu langer Text.");return s;}
     private static string Key(string s)=>Guid.TryParseExact(s,"N",out var id)?id.ToString("N"):throw new InvalidDataException("Ungültige ID.");
     private static string NewId()=>Guid.NewGuid().ToString("N");
-    private SqliteConnection Open(){
-        Directory.CreateDirectory(Path.GetDirectoryName(DatabasePath)!);
-        var c=new SqliteConnection(new SqliteConnectionStringBuilder{DataSource=DatabasePath,ForeignKeys=true,Pooling=false,DefaultTimeout=5}.ToString());
-        try{c.Open();using var tx=c.BeginTransaction();using var cmd=c.CreateCommand();cmd.Transaction=tx;cmd.CommandText="PRAGMA user_version";var v=Convert.ToInt32(cmd.ExecuteScalar(),CultureInfo.InvariantCulture);
-            if(v==0){using var stream=typeof(HistoryStore).Assembly.GetManifestResourceStream("AutoDiag.History.schema.sql")??throw new InvalidOperationException("Schema fehlt.");using var r=new StreamReader(stream);cmd.CommandText=r.ReadToEnd();cmd.ExecuteNonQuery();}
-            else if(v!=1)throw new NotSupportedException($"Datenbankschema {v} wird nicht unterstützt.");
-            tx.Commit();return c;
-        }catch{c.Dispose();throw;}
+    private SqliteConnection Open(bool create=true)
+    {
+        if(create)Directory.CreateDirectory(Path.GetDirectoryName(DatabasePath)!);
+        var c=new SqliteConnection(new SqliteConnectionStringBuilder
+        {
+            DataSource=DatabasePath,Mode=create?SqliteOpenMode.ReadWriteCreate:SqliteOpenMode.ReadWrite,
+            ForeignKeys=true,Pooling=false,DefaultTimeout=5
+        }.ToString());
+        try
+        {
+            c.Open();
+            int version=HistorySchema.Version(c);
+            if(version==0&&create)
+            {
+                using var transaction=c.BeginTransaction();
+                version=HistorySchema.Version(c,transaction);
+                if(version==0)
+                {
+                    HistorySchema.Initialize(c,transaction);
+                    version=HistorySchema.Original;
+                }
+                transaction.Commit();
+            }
+            if(!HistorySchema.IsSupported(version))throw new NotSupportedException($"Datenbankschema {version} wird nicht unterstützt.");
+            return c;
+        }
+        catch{c.Dispose();throw;}
     }
     private static SqliteCommand Command(SqliteConnection c,string sql,params (string Name,object? Value)[] parameters){var cmd=c.CreateCommand();cmd.CommandText=sql;foreach(var p in parameters)cmd.Parameters.AddWithValue(p.Name,p.Value??DBNull.Value);return cmd;}
     public VehicleProfile AddVehicle(string label,string model,string engine,int year,string transmission){
@@ -54,9 +73,7 @@ public sealed class HistoryStore
             throw new InvalidDataException("Die Akte ist bereits einem anderen Fahrzeugprofil zugeordnet.");
 
         if(!File.Exists(DatabasePath))throw new InvalidDataException("Keine lokale Fahrzeughistorie vorhanden.");
-        using(var c=Open())
-        using(var cmd=Command(c,"SELECT 1 FROM vehicles WHERE id=$id",("$id",id)))
-            if(cmd.ExecuteScalar() is null)throw new InvalidDataException("Fahrzeugprofil nicht in der lokalen Historie vorhanden.");
+        using(var c=Open(create:false))RequireVehicle(c,id);
 
         if(input.VehicleProfileId==id)return input;
         var bound=input with
@@ -70,11 +87,38 @@ public sealed class HistoryStore
 
     public IReadOnlyList<HistoryItem> Entries(string vehicle,int limit=500){if(limit is <1 or >5000)throw new ArgumentOutOfRangeException(nameof(limit));using var c=Open();using var cmd=Command(c,"SELECT id,vehicle_id,kind,source,captured_utc,added_utc,mileage_km,title FROM entries WHERE vehicle_id=$v ORDER BY captured_utc DESC,id LIMIT $n",("$v",Key(vehicle)),("$n",limit));using var r=cmd.ExecuteReader();var list=new List<HistoryItem>();while(r.Read())list.Add(Item(r));return list;}
     private static HistoryItem Item(SqliteDataReader r)=>new(r.GetString(0),r.GetString(1),r.GetString(2),r.GetString(3),Date(r.GetString(4)),Date(r.GetString(5)),r.IsDBNull(6)?null:r.GetInt32(6),r.GetString(7));
-    public StoredEntry Get(string id){using var c=Open();using var cmd=Command(c,"SELECT id,vehicle_id,kind,source,captured_utc,added_utc,mileage_km,title,payload FROM entries WHERE id=$id",("$id",Key(id)));using var r=cmd.ExecuteReader();if(!r.Read())throw new KeyNotFoundException("Sitzung nicht gefunden.");var item=Item(r);var payload=r.GetString(8);var validated=Validate(item.Kind,payload,item.CapturedAt);if(validated.Source!=item.Source||validated.Captured!=item.CapturedAt)throw new InvalidDataException("Inkonsistente gespeicherte Quelle oder Zeit.");return new(item,payload);}
-    public HistoryItem Import(string vehicle,string kind,string path,string title,int? mileage=null,DateTimeOffset? captured=null){if(new FileInfo(path).Length>MaxPayload)throw new InvalidDataException("Datei zu groß.");return Add(vehicle,kind,File.ReadAllText(path),title,mileage,captured);}
+    public StoredEntry Get(string id){using var c=Open();return Get(c,id);}
+    private static StoredEntry Get(SqliteConnection connection,string id,SqliteTransaction? transaction=null)
+    {
+        using var command=Command(connection,"SELECT id,vehicle_id,kind,source,captured_utc,added_utc,mileage_km,title,payload FROM entries WHERE id=$id",("$id",Key(id)));
+        command.Transaction=transaction;
+        using var reader=command.ExecuteReader();
+        if(!reader.Read())throw new KeyNotFoundException("Sitzung nicht gefunden.");
+        var item=Item(reader);
+        var payload=reader.GetString(8);
+        var validated=Validate(item.Kind,payload,item.CapturedAt);
+        if(validated.Source!=item.Source||validated.Captured!=item.CapturedAt)throw new InvalidDataException("Inkonsistente gespeicherte Quelle oder Zeit.");
+        return new(item,payload);
+    }
+    private static void RequireVehicle(SqliteConnection connection,string id,SqliteTransaction? transaction=null)
+    {
+        using var command=Command(connection,"SELECT 1 FROM vehicles WHERE id=$id",("$id",id));
+        command.Transaction=transaction;
+        if(command.ExecuteScalar() is null)throw new InvalidDataException("Fahrzeugprofil nicht in der lokalen Historie vorhanden.");
+    }
+    public HistoryItem Import(string vehicle,string kind,string path,string title,int? mileage=null,DateTimeOffset? captured=null){if(kind==ReferenceKind)throw new InvalidDataException("Referenzscan mit expliziter Profilzuordnung und Kontext importieren.");if(new FileInfo(path).Length>MaxPayload)throw new InvalidDataException("Datei zu groß.");return Add(vehicle,kind,File.ReadAllText(path),title,mileage,captured);}
     public HistoryItem Add(string vehicle,string kind,string payload,string title,int? mileage=null,DateTimeOffset? captured=null){
+        if(kind==ReferenceKind)throw new InvalidDataException("Referenzscan mit expliziter Profilzuordnung und Kontext archivieren.");
         if(mileage<0)throw new InvalidDataException("Kilometerstand negativ.");if(kind=="faults"&&captured is null)throw new InvalidDataException("Mode-03-Import erfordert explizite Erfassungszeit mit Zeitzone; nicht die Importzeit verwenden.");var now=DateTimeOffset.UtcNow;var v=Validate(kind,payload,captured??now);var item=new HistoryItem(NewId(),Key(vehicle),kind,v.Source,v.Captured.ToUniversalTime(),now,mileage,Text(title,160));
-        using var c=Open();using var cmd=Command(c,"INSERT INTO entries VALUES ($id,$v,$k,$s,$c,$a,$m,$t,$p)",("$id",item.Id),("$v",item.VehicleId),("$k",kind),("$s",item.Source),("$c",Utc(item.CapturedAt)),("$a",Utc(now)),("$m",mileage),("$t",item.Title),("$p",payload));cmd.ExecuteNonQuery();return item;
+        using var c=Open();Insert(c,item,payload);return item;
+    }
+    private static void Insert(SqliteConnection connection,HistoryItem item,string payload,SqliteTransaction? transaction=null)
+    {
+        using var command=Command(connection,"INSERT INTO entries VALUES ($id,$v,$k,$s,$c,$a,$m,$t,$p)",
+            ("$id",item.Id),("$v",item.VehicleId),("$k",item.Kind),("$s",item.Source),("$c",Utc(item.CapturedAt)),
+            ("$a",Utc(item.AddedAt)),("$m",item.MileageKm),("$t",item.Title),("$p",payload));
+        command.Transaction=transaction;
+        command.ExecuteNonQuery();
     }
     public HistoryItem Maintenance(string vehicle,string note,string title,int? mileage,DateTimeOffset? date=null)=>Add(vehicle,"maintenance",ReportJson.Serialize(new MaintenanceNote(Text(note,2000))),title,mileage,date);
     public bool DeleteEntry(string id){_=Key(id);if(File.Exists(DatabasePath))HistoryBackup.BeforeDeletion(DatabasePath);using var c=Open();using var cmd=Command(c,"DELETE FROM entries WHERE id=$id",("$id",Key(id)));return cmd.ExecuteNonQuery()==1;}
@@ -87,16 +131,20 @@ public sealed class HistoryStore
             case "cruise":var d=ReportJson.Parse(payload);return ("simulation",d.CreatedAt);
             case "faults":var f=Read<ObdFaultReport>(payload);if(f.Raw is null||f.Codes is null||f.Status!="positive-response"||f.Source!="obd-mode03-experimental"||f.Responder!="7E8"||!ObdFaults.ParseHex(f.Raw).Codes.SequenceEqual(f.Codes))throw new InvalidDataException("Nur positive, konsistente Standard-OBD Mode-03-Antworten von 7E8 zulässig.");return ("unverified-obd-mode03-7E8",fallback);
             case "maintenance":_=Text(Read<MaintenanceNote>(payload).Text,2000);return ("manual-note",fallback);
+            case ReferenceKind:var reference=ReferenceScans.Parse(payload);return (reference.Source,reference.CapturedAt);
             default:throw new InvalidDataException("Unbekannte Sitzungsart.");
         }
     }
     public HistoryComparison Compare(string beforeId,string afterId,string metric="coolant"){
-        var a=Get(beforeId);var b=Get(afterId);if(a.Item.Id==b.Item.Id||a.Item.VehicleId!=b.Item.VehicleId||a.Item.Kind!=b.Item.Kind||a.Item.Source!=b.Item.Source||a.Item.CapturedAt>=b.Item.CapturedAt)throw new InvalidDataException("Zwei chronologische, unterschiedliche Sitzungen desselben Profils, Typs und derselben Quelle auswählen.");
+        using var c=Open();using var transaction=c.BeginTransaction(deferred:true);
+        var a=Get(c,beforeId,transaction);var b=Get(c,afterId,transaction);if(a.Item.Id==b.Item.Id||a.Item.VehicleId!=b.Item.VehicleId||a.Item.Kind!=b.Item.Kind||a.Item.Source!=b.Item.Source||a.Item.CapturedAt>=b.Item.CapturedAt)throw new InvalidDataException("Zwei chronologische, unterschiedliche Sitzungen desselben Profils, Typs und derselben Quelle auswählen.");
+        transaction.Commit();
         const string caveat="Manuelle Fahrzeugzuordnung; keine bestätigte Identität. Unterschiedliche Betriebsbedingungen können Unterschiede erklären. Kein Reparaturnachweis.";
         switch(a.Item.Kind){
             case "telemetry":var x=TelemetryComparison.Describe(Read<TelemetryRecording>(a.Payload).Frames,metric);var y=TelemetryComparison.Describe(Read<TelemetryRecording>(b.Payload).Frames,metric);return new("telemetry",a.Item.Source,new{before=x,after=y,meanChange=x.Mean.HasValue&&y.Mean.HasValue?y.Mean-x.Mean:null},caveat);
             case "faults":var old=Read<ObdFaultReport>(a.Payload).Codes;var current=Read<ObdFaultReport>(b.Payload).Codes;return new("faults",a.Item.Source,new{newlyReported=current.Except(old).Order().ToArray(),notReportedInLaterResponse=old.Except(current).Order().ToArray(),reportedInBoth=old.Intersect(current).Order().ToArray()},caveat+" Nur positive Mode-03-Antworten desselben nominellen Antwortgebers. Nicht erneut gemeldet bedeutet nicht repariert. Zeit ist bei Import manuell angegeben, nicht unabhängig bestätigt.");
             case "cruise":var first=ReportJson.Parse(a.Payload);var second=ReportJson.Parse(b.Payload);return new("cruise","simulation",first.Results.Select(s=>new{step=s.Id,before=s.Observation,after=second.Results.Single(z=>z.Id==s.Id).Observation}).ToArray(),"Ausschließlich simulierte Prüfsignale.");
+            case ReferenceKind:var modules=CompareReferences([a,b]);return new(ReferenceKind,modules.Source,modules,modules.Limitation);
             default:throw new InvalidOperationException("Wartungsnotizen sind nicht vergleichbar.");
         }
     }
@@ -105,6 +153,7 @@ public sealed class HistoryStore
         "telemetry"=>TelemetrySummary(Read<TelemetryRecording>(e.Payload)),
         "cruise"=>new{steps=ReportJson.Parse(e.Payload).Results.GroupBy(r=>r.Observation).Select(g=>new{state=g.Key,count=g.Count()}).ToArray()},
         "faults"=>new{count=Read<ObdFaultReport>(e.Payload).Codes.Count},
+        ReferenceKind=>ReferenceSummary(ReferenceScans.Parse(e.Payload)),
         _=>throw new InvalidOperationException("Wartungsnotizen nicht für öffentliche Zusammenfassungen zugelassen.")};
         return new{schema="autodiag.support-summary.v1",kind=e.Item.Kind,source=e.Item.Source,summary,limitation="Nur technische Zählwerte; vor Veröffentlichung prüfen."};
     }

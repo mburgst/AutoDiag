@@ -3,21 +3,36 @@ namespace AutoDiag.Core;
 public sealed record ModuleHistoryObservation(DateTimeOffset CapturedAt,string ToolVersion,string Reachability,string Installation,string? PartNumber,string? SoftwareVersion,string? Protocol);
 public sealed record ModuleHistoryChange(DateTimeOffset Before,DateTimeOffset After,string Field,string OldValue,string NewValue,bool ToolVersionChanged);
 public sealed record ModuleHistoryRow(string Address,string Name,IReadOnlyList<ModuleHistoryObservation> Observations,IReadOnlyList<ModuleHistoryChange> Changes,int UntestedCaptures,int IdentityIncompleteCaptures,int ContradictoryCaptures);
-public sealed record ModuleHistoryResult(string Schema,string Source,string Tool,int CaptureCount,DateTimeOffset First,DateTimeOffset Last,IReadOnlyList<ModuleHistoryRow> Modules,string Limitation);
+public sealed record ModuleHistoryResult(string Schema,string Source,string Tool,int CaptureCount,DateTimeOffset First,DateTimeOffset Last,IReadOnlyList<ModuleHistoryRow> Modules,string Limitation,
+    [property:System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] string? VehicleProfileId=null,
+    [property:System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] string? CaptureContext=null);
 
 // Chronological review of manually associated scan files. No VIN, ECU addresses for transport, or live authorization.
 public static class ModuleHistory
 {
-    public static ModuleHistoryResult Review(IReadOnlyList<ReferenceScanCapture> captures)
+    public static ModuleHistoryResult Review(IReadOnlyList<ReferenceScanCapture> captures)=>ReviewCore(captures,null);
+
+    // The local history supplies an operator-assigned profile ID after checking every selected entry.
+    public static ModuleHistoryResult ReviewForLocalProfile(string vehicleProfileId,IReadOnlyList<ReferenceScanCapture> captures)
+    {
+        if(!Guid.TryParseExact(vehicleProfileId,"N",out var id)||id==Guid.Empty||id.ToString("N")!=vehicleProfileId)
+            throw new InvalidDataException("Ungültige lokale Fahrzeugprofil-ID.");
+        return ReviewCore(captures,vehicleProfileId);
+    }
+
+    private static ModuleHistoryResult ReviewCore(IReadOnlyList<ReferenceScanCapture> captures,string? profile)
     {
         if(captures is null||captures.Count is <2 or >32)throw new InvalidDataException("Zwei bis 32 Referenzaufnahmen erforderlich.");
         foreach(var c in captures)ReferenceScans.Validate(c);
         var first=captures[0];
+        if(profile is not null&&(first.CaptureContext is null||first.Tool=="other"))
+            throw new InvalidDataException("Archivvergleich benötigt einen dokumentierten Erfassungskontext und ein eindeutig bezeichnetes Werkzeug.");
         for(int i=1;i<captures.Count;i++)
         {
             var c=captures[i];
-            if(c.Source!=first.Source||c.VehicleAlias!=first.VehicleAlias||c.Tool!=first.Tool||c.CapturedAt<=captures[i-1].CapturedAt)
-                throw new InvalidDataException("Gleiche lokale Fahrzeugkennung, Quelle und Werkzeug sowie streng aufsteigende Erfassungszeiten erforderlich.");
+            if(c.Source!=first.Source||c.CaptureContext!=first.CaptureContext||c.Tool!=first.Tool||c.CapturedAt<=captures[i-1].CapturedAt||
+               (profile is null&&c.VehicleAlias!=first.VehicleAlias))
+                throw new InvalidDataException("Gleiche Fahrzeugzuordnung, Quelle, Werkzeug und Erfassungskontext sowie streng aufsteigende Zeiten erforderlich.");
         }
         var indexed=captures.Select(c=>c.Modules.ToDictionary(m=>m.Address,StringComparer.Ordinal)).ToArray();
         var rows=new List<ModuleHistoryRow>();
@@ -53,13 +68,15 @@ public static class ModuleHistory
                 observations.Count(o=>o.Reachability=="responded"&&o.Installation=="reported-absent")));
         }
         return new("autodiag.module-history.v1",first.Source=="simulation"?"simulation":"offline-unverified",first.Tool,captures.Count,first.CapturedAt,captures[^1].CapturedAt,rows.AsReadOnly(),
-            "Nur benachbarte bekannte Beobachtungen werden verglichen. Fehlende Angaben sind keine Änderung. Geänderte Werkzeugversionen, Bedingungen und Zuordnung prüfen; keine bestätigte Fahrzeugidentität, kein Nachweis eines ECU-Tauschs oder Defekts. Kein vollständiger DTC-Verlauf oder Hardwarezugriff.");
+            "Verglichen werden benachbarte bekannte Beobachtungen der ausgewählten Aufnahmen. Fehlende Angaben sind keine Änderung. Geänderte Werkzeugversionen und Bedingungen prüfen. Die manuelle Zuordnung bestätigt weder Fahrzeugidentität noch ECU-Tausch oder Defekt.",profile,first.CaptureContext);
     }
     public static string Summary(ModuleHistoryResult r)
     {
         var text=new System.Text.StringBuilder();
         text.AppendLine($"{r.Source} · {r.Tool} · {r.CaptureCount} Aufnahmen");
         text.AppendLine($"{r.First:O} bis {r.Last:O}");
+        if(r.VehicleProfileId is {} id)text.AppendLine($"Manuell zugeordnetes Profil {id}");
+        if(r.CaptureContext is {} captureContext)text.AppendLine($"Dokumentierter Kontext: {captureContext}");
         foreach(var m in r.Modules)
         {
             text.AppendLine();text.AppendLine($"{m.Address} · {m.Name}");

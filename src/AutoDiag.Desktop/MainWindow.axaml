@@ -163,7 +163,7 @@
           <TextBlock Text="{Binding HistoryDatabasePath}" Classes="muted" TextWrapping="Wrap"/>
           <Border Classes="panel"><StackPanel Spacing="8"><TextBlock Classes="h2" Text="Fahrzeugprofile"/>
             <Button Content="Profile / Historie laden" Command="{Binding HistoryRefreshCommand}"/>
-            <ComboBox ItemsSource="{Binding HistoryVehicles}" SelectedItem="{Binding HistoryVehicle,Mode=TwoWay}" HorizontalAlignment="Stretch"><ComboBox.ItemTemplate><DataTemplate><TextBlock Text="{Binding Display}"/></DataTemplate></ComboBox.ItemTemplate></ComboBox>
+            <ComboBox ItemsSource="{Binding HistoryVehicles}" SelectedItem="{Binding HistoryVehicle,Mode=TwoWay}" HorizontalAlignment="Stretch"><ComboBox.ItemTemplate><DataTemplate><StackPanel Spacing="2"><TextBlock Text="{Binding Display}"/><TextBlock Classes="muted" Text="{Binding Id}"/></StackPanel></DataTemplate></ComboBox.ItemTemplate></ComboBox>
             <TextBox Text="{Binding VehicleLabel,Mode=TwoWay}" Watermark="Profilname"/><TextBox Text="{Binding VehicleModel,Mode=TwoWay}" Watermark="Modell"/>
             <TextBox Text="{Binding VehicleEngine,Mode=TwoWay}" Watermark="Motor"/><TextBox Text="{Binding VehicleYear,Mode=TwoWay}" Watermark="Modelljahr"/><TextBox Text="{Binding VehicleTransmission,Mode=TwoWay}" Watermark="Getriebe"/>
             <Button Content="Neues Profil anlegen" Command="{Binding HistoryAddVehicleCommand}"/>
@@ -172,22 +172,35 @@
             <TextBox Text="{Binding HistoryTitle,Mode=TwoWay}" Watermark="Titel, z. B. vor Thermostatwechsel"/><TextBox Text="{Binding HistoryMileage,Mode=TwoWay}" Watermark="Kilometerstand (optional)"/>
             <WrapPanel><Button Margin="0,0,8,6" Content="Aktuelle Messwerte archivieren" Command="{Binding HistorySaveTelemetryCommand}"/><Button Margin="0,0,8,6" Content="Tempomat-Demo archivieren" Command="{Binding HistorySaveCruiseCommand}"/></WrapPanel>
             <Button Content="Letzte gültige Mode-03-Antwort archivieren" Command="{Binding HistorySaveFaultCommand}"/>
-            <TextBox Text="{Binding HistoryCaptured,Mode=TwoWay}" Watermark="Mode-03-Import: Erfassungszeit ISO mit Zeitzone"/>
-            <TextBox Text="{Binding HistoryInputPath,Mode=TwoWay}" Watermark="JSON-Datei (Telemetry, Cruise oder Mode 03)"/>
-            <ComboBox ItemsSource="{Binding HistoryKinds}" SelectedItem="{Binding HistoryKind,Mode=TwoWay}"/><Button Content="Datei importieren" Command="{Binding HistoryImportCommand}"/>
+            <ComboBox ItemsSource="{Binding HistoryKinds}" SelectedItem="{Binding HistoryKind,Mode=TwoWay}"/>
+            <TextBox Text="{Binding HistoryInputPath,Mode=TwoWay}" Watermark="Pfad zur lokalen JSON-Datei"/>
+            <TextBox Text="{Binding HistoryCaptured,Mode=TwoWay}" IsVisible="{Binding HistoryFaultImport}" Watermark="Mode-03-Import: Erfassungszeit ISO mit Zeitzone"/>
+            <StackPanel Spacing="6" IsVisible="{Binding HistoryReferenceImport}">
+              <TextBlock Text="{Binding HistoryReferenceTarget}" TextWrapping="Wrap"/>
+              <TextBlock Text="Ein Referenzscan behält seine Originalzeit. Ein dokumentierter Kontext erlaubt den späteren Vergleich." TextWrapping="Wrap"/>
+              <TextBox Text="{Binding HistoryReferenceContext,Mode=TwoWay}" MaxLength="120" Watermark="Erfassungskontext, falls bekannt"/>
+              <CheckBox IsChecked="{Binding ConfirmHistoryReference,Mode=TwoWay}"><TextBlock Text="Originalzeit und Fahrzeugzuordnung geprüft" TextWrapping="Wrap"/></CheckBox>
+            </StackPanel>
+            <Button Content="Datei importieren" Command="{Binding HistoryImportCommand}"/>
             <TextBox Text="{Binding MaintenanceText,Mode=TwoWay}" Watermark="Wartungsnotiz, z. B. Thermostat ersetzt"/><Button Content="Wartung notieren (heute)" Command="{Binding HistoryMaintenanceCommand}"/>
           </StackPanel></Border>
           <Border Classes="panel"><StackPanel Spacing="8"><TextBlock Classes="h2" Text="Chronologie / Vorher-Nachher"/>
             <TextBlock Text="Frühere oder einzelne Sitzung"/><ComboBox ItemsSource="{Binding HistoryEntries}" SelectedItem="{Binding HistoryEntry,Mode=TwoWay}" HorizontalAlignment="Stretch"><ComboBox.ItemTemplate><DataTemplate><TextBlock Text="{Binding Display}"/></DataTemplate></ComboBox.ItemTemplate></ComboBox>
-            <Button Content="Details anzeigen" Command="{Binding HistoryShowCommand}"/><TextBlock Text="Spätere Sitzung (gleicher Typ und Quelle)"/>
+            <Button Content="Details anzeigen" Command="{Binding HistoryShowCommand}"/>
+            <WrapPanel IsVisible="{Binding HistoryReferenceSelected}">
+              <ComboBox ItemsSource="{Binding HistoryReferenceTopics}" SelectedItem="{Binding HistoryReferenceTopic,Mode=TwoWay}" Margin="0,0,8,6"/>
+              <Button Content="Dokumentationsplan aus Referenzscan" Command="{Binding HistoryReferencePlanCommand}"/>
+            </WrapPanel>
+            <TextBlock Text="Spätere Sitzung (gleicher Typ und Quelle)"/>
             <ComboBox ItemsSource="{Binding HistoryEntries}" SelectedItem="{Binding HistoryAfter,Mode=TwoWay}" HorizontalAlignment="Stretch"><ComboBox.ItemTemplate><DataTemplate><TextBlock Text="{Binding Display}"/></DataTemplate></ComboBox.ItemTemplate></ComboBox>
-            <ComboBox ItemsSource="{Binding HistoryMetrics}" SelectedItem="{Binding HistoryMetric,Mode=TwoWay}"/><Button Content="Sitzungen vergleichen" Command="{Binding HistoryCompareCommand}"/>
+            <ComboBox ItemsSource="{Binding HistoryMetrics}" SelectedItem="{Binding HistoryMetric,Mode=TwoWay}" IsVisible="{Binding HistoryTelemetrySelected}"/>
+            <Button Content="Sitzungen vergleichen" Command="{Binding HistoryCompareCommand}"/>
             <TextBox Text="{Binding HistoryOutputPath,Mode=TwoWay}" Watermark="Neue Exportdatei"/>
             <WrapPanel><Button Margin="0,0,8,6" Content="Privater Rohdatenexport" Command="{Binding HistoryExportCommand}"/><Button Margin="0,0,8,6" Content="Datensparsame Support-Zusammenfassung" Command="{Binding HistoryShareCommand}"/></WrapPanel>
             <CheckBox Content="Sitzung löschen (private Sicherung bleibt erhalten)" IsChecked="{Binding ConfirmHistoryDelete,Mode=TwoWay}"/><Button Content="Sitzung löschen" Command="{Binding HistoryDeleteCommand}"/>
           </StackPanel></Border>
-          <StackPanel Spacing="8"><TextBlock Text="Private Datenbanksicherung" Classes="h2"/><TextBlock Text="Unverschlüsselt; nicht teilen. Vor Löschungen wird eine private Sicherung angelegt. Wiederherstellung ausschließlich in eine neue Datei, keine automatische Umschaltung." TextWrapping="Wrap"/><TextBox Text="{Binding BackupPath,Mode=TwoWay}" Watermark="Neue Backup-Datei / vorhandenes Backup prüfen"/><WrapPanel><Button Margin="0,0,8,6" Content="Backup erstellen" Command="{Binding HistoryBackupCommand}"/><Button Margin="0,0,8,6" Content="Backup prüfen" Command="{Binding HistoryVerifyBackupCommand}"/></WrapPanel><TextBox Text="{Binding RestorePath,Mode=TwoWay}" Watermark="Neue Datenbank für Wiederherstellung"/><Button Content="In neue Datei wiederherstellen" Command="{Binding HistoryRestoreCommand}"/></StackPanel>
           <TextBox Text="{Binding HistoryResult,Mode=OneWay}" IsReadOnly="True" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="180"/>
+          <StackPanel Spacing="8"><TextBlock Text="Private Datenbanksicherung" Classes="h2"/><TextBlock Text="Unverschlüsselt; nicht teilen. Vor Löschungen wird eine private Sicherung angelegt. Wiederherstellung ausschließlich in eine neue Datei, keine automatische Umschaltung." TextWrapping="Wrap"/><TextBox Text="{Binding BackupPath,Mode=TwoWay}" Watermark="Neue Backup-Datei / vorhandenes Backup prüfen"/><WrapPanel><Button Margin="0,0,8,6" Content="Backup erstellen" Command="{Binding HistoryBackupCommand}"/><Button Margin="0,0,8,6" Content="Backup prüfen" Command="{Binding HistoryVerifyBackupCommand}"/></WrapPanel><TextBox Text="{Binding RestorePath,Mode=TwoWay}" Watermark="Neue Datenbank für Wiederherstellung"/><Button Content="In neue Datei wiederherstellen" Command="{Binding HistoryRestoreCommand}"/></StackPanel>
         </StackPanel></ScrollViewer></TabItem>
         <TabItem Header="{Binding NavAdaptive}"><ScrollViewer><StackPanel Margin="6,18,6,6" Spacing="12">
           <TextBlock Classes="h1" Text="Adaptive Diagnose · lokal"/>
