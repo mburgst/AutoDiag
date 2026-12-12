@@ -1,0 +1,79 @@
+using System.Runtime.InteropServices;
+using System.Text;
+using Microsoft.Win32;
+namespace AutoDiag.J2534;
+public record Driver(string Id, string Name, string Vendor, string RegistryView, string Api, string LibraryPath, bool FileExists, string Architecture);
+public record ProbeResult(string Source, string DriverId, string Firmware, string DllVersion, string ApiVersion, string Status);
+public static class Drivers
+{
+    public static IReadOnlyList<Driver> Discover()
+    {
+        if(!OperatingSystem.IsWindows()) return [];
+        var result=new List<Driver>();
+        foreach(var view in Environment.Is64BitOperatingSystem ? new[]{RegistryView.Registry32,RegistryView.Registry64} : new[]{RegistryView.Registry32})
+        foreach(var api in new[]{"04.04","05.00"})
+        {
+            using var root=RegistryKey.OpenBaseKey(RegistryHive.LocalMachine,view);
+            using var key=root.OpenSubKey("SOFTWARE\\PassThruSupport."+api);
+            if(key is null) continue;
+            foreach(var name in key.GetSubKeyNames())
+            {
+                using var item=key.OpenSubKey(name);
+                if(item is null) continue;
+                string Get(string n)=>item.GetValue(n)?.ToString()??"";
+                var path=Environment.ExpandEnvironmentVariables(Get("FunctionLibrary")).Trim().Trim('"');
+                var exists=File.Exists(path);
+                result.Add(new($"{view}:{api}:{name}",Get("Name") is {Length:>0} label?label:name,Get("Vendor"),view.ToString(),api,path,exists,exists?PeArchitecture(path):"unbekannt"));
+            }
+        }
+        return result;
+    }
+    public static string PeArchitecture(string path)
+    {
+        try {
+            using var f=File.OpenRead(path); using var b=new BinaryReader(f);
+            if(b.ReadUInt16()!=0x5A4D) return "unbekannt";
+            f.Position=0x3c; var offset=b.ReadInt32();
+            if(offset<0 || offset>f.Length-6) return "unbekannt";
+            f.Position=offset; if(b.ReadUInt32()!=0x4550) return "unbekannt";
+            return b.ReadUInt16() switch {0x014c=>"x86",0x8664=>"x64",0xaa64=>"arm64",_=>"unbekannt"};
+        } catch(IOException) {return "unbekannt";} catch(UnauthorizedAccessException) {return "unbekannt";}
+    }
+    [UnmanagedFunctionPointer(CallingConvention.StdCall)] private delegate int Open(IntPtr name,out uint device);
+    [UnmanagedFunctionPointer(CallingConvention.StdCall)] private delegate int Close(uint device);
+    [UnmanagedFunctionPointer(CallingConvention.StdCall)] private delegate int ReadVersion(uint device,IntPtr firmware,IntPtr dll,IntPtr api);
+    // Deliberately no PassThruConnect, PassThruWriteMsgs, IOCTL, programming, or ECU access.
+    public static ProbeResult Probe(string id)
+    {
+        if(!OperatingSystem.IsWindows()) throw new PlatformNotSupportedException("J2534-Probe benötigt Windows.");
+        var driver=Discover().SingleOrDefault(x=>x.Id==id) ?? throw new ArgumentException("Treiber-ID nicht gefunden.");
+        if(driver.Api!="04.04") throw new NotSupportedException("Nur J2534 04.04 wird in dieser Version geöffnet.");
+        if(!driver.FileExists || !Path.IsPathFullyQualified(driver.LibraryPath)) throw new FileNotFoundException("Registrierte Treiber-DLL fehlt oder Pfad ist relativ.");
+        var arch=RuntimeInformation.ProcessArchitecture.ToString().ToLowerInvariant();
+        if(driver.Architecture!=arch) throw new InvalidOperationException($"DLL: {driver.Architecture}; Prozess: {arch}. CLI in passender Architektur veröffentlichen.");
+        // Serialize access even across separately started local processes.
+        using var mutex=new Mutex(false,"AutoDiag.J2534.Probe.v1");
+        bool held=false;
+        try {
+            try {held=mutex.WaitOne(0);} catch(AbandonedMutexException) {held=true;}
+            if(!held) throw new InvalidOperationException("Eine andere AutoDiag-Probe läuft bereits.");
+            var lib=NativeLibrary.Load(driver.LibraryPath);
+            try {
+                T Export<T>(string name) where T:Delegate => Marshal.GetDelegateForFunctionPointer<T>(NativeLibrary.GetExport(lib,name));
+                var open=Export<Open>("PassThruOpen");var close=Export<Close>("PassThruClose");var version=Export<ReadVersion>("PassThruReadVersion");
+                Check(open(IntPtr.Zero,out var device),"PassThruOpen");
+                try {
+                    var a=Marshal.AllocHGlobal(256);var b=IntPtr.Zero;var c=IntPtr.Zero;
+                    try {
+                        b=Marshal.AllocHGlobal(256);c=Marshal.AllocHGlobal(256);
+                        foreach(var p in new[]{a,b,c}) Marshal.Copy(new byte[256],0,p,256);
+                        Check(version(device,a,b,c),"PassThruReadVersion");
+                        return new("hardware-probe",id,Decode(a),Decode(b),Decode(c),"Adapterversion gelesen; keine ECU-Diagnose");
+                    } finally {Marshal.FreeHGlobal(a);if(b!=IntPtr.Zero) Marshal.FreeHGlobal(b);if(c!=IntPtr.Zero) Marshal.FreeHGlobal(c);}
+                } finally {Check(close(device),"PassThruClose");}
+            } finally {NativeLibrary.Free(lib);}
+        } finally {if(held) mutex.ReleaseMutex();}
+    }
+    private static void Check(int code,string call) {if(code!=0) throw new InvalidOperationException($"{call}: J2534-Status 0x{code:X8}");}
+    private static string Decode(IntPtr p) {var bytes=new byte[256];Marshal.Copy(p,bytes,0,bytes.Length);var n=Array.IndexOf(bytes,(byte)0);return Encoding.ASCII.GetString(bytes,0,n<0?bytes.Length:n);}
+}

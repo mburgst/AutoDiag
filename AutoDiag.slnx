@@ -1,0 +1,1 @@
+<Solution><Folder Name="/src/"><Project Path="src/AutoDiag.Core/AutoDiag.Core.csproj"/><Project Path="src/AutoDiag.J2534/AutoDiag.J2534.csproj"/><Project Path="src/AutoDiag.Cli/AutoDiag.Cli.csproj"/><Project Path="src/AutoDiag.Desktop/AutoDiag.Desktop.csproj"/></Folder><Folder Name="/tests/"><Project Path="tests/AutoDiag.Checks/AutoDiag.Checks.csproj"/></Folder></Solution>

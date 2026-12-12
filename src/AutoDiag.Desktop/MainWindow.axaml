@@ -1,0 +1,60 @@
+<Window xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" x:Class="AutoDiag.Desktop.MainWindow" x:CompileBindings="False" Title="AutoDiag · Fahrzeugdiagnose" Width="1180" Height="790" MinWidth="850" MinHeight="600">
+  <Window.Styles>
+    <Style Selector="TextBlock.h1"><Setter Property="FontSize" Value="26"/><Setter Property="FontWeight" Value="SemiBold"/></Style>
+    <Style Selector="TextBlock.h2"><Setter Property="FontSize" Value="18"/><Setter Property="FontWeight" Value="SemiBold"/></Style>
+    <Style Selector="TextBlock.muted"><Setter Property="Opacity" Value="0.73"/></Style>
+    <Style Selector="Border.panel"><Setter Property="Background" Value="{DynamicResource SystemControlBackgroundAltHighBrush}"/><Setter Property="BorderBrush" Value="{DynamicResource SystemControlForegroundBaseLowBrush}"/><Setter Property="BorderThickness" Value="1"/><Setter Property="CornerRadius" Value="10"/><Setter Property="Padding" Value="16"/></Style>
+    <Style Selector="Button.nav"><Setter Property="HorizontalAlignment" Value="Stretch"/><Setter Property="HorizontalContentAlignment" Value="Left"/><Setter Property="Padding" Value="12,10"/></Style>
+  </Window.Styles>
+  <Grid RowDefinitions="Auto,*,Auto">
+    <Border Grid.Row="0" Background="#17283D" Padding="22,15">
+      <Grid ColumnDefinitions="*,Auto,Auto">
+        <StackPanel><TextBlock Text="AutoDiag" FontSize="25" FontWeight="Bold" Foreground="#F3F7FD"/><TextBlock Text="FAHRZEUGDIAGNOSE / WORKBENCH" FontSize="11" Foreground="#A8BBD3"/></StackPanel>
+        <Border Grid.Column="1" Background="#523C1C" Padding="12,7" CornerRadius="6" VerticalAlignment="Center" Margin="0,0,14,0"><TextBlock Text="SIMULATION · keine ECU-Verbindung" Foreground="#FFD68B" FontWeight="SemiBold"/></Border>
+        <Button Grid.Column="2" Content="Hell / Dunkel" Command="{Binding ThemeCommand}" VerticalAlignment="Center"/>
+      </Grid>
+    </Border>
+    <Grid Grid.Row="1" ColumnDefinitions="205,*">
+      <Border Grid.Column="0" BorderBrush="{DynamicResource SystemControlForegroundBaseLowBrush}" BorderThickness="0,0,1,0" Padding="12,20">
+        <StackPanel Spacing="8">
+          <TextBlock Text="DIAGNOSE" Classes="muted" FontSize="11" Margin="10,0,0,8"/>
+          <Button Classes="nav" Content="01  Übersicht" Command="{Binding NavigateCommand}" CommandParameter="0"/>
+          <Button Classes="nav" Content="02  Steuergeräte" Command="{Binding NavigateCommand}" CommandParameter="1"/>
+          <Button Classes="nav" Content="03  Tempomat" Command="{Binding NavigateCommand}" CommandParameter="2"/>
+          <Button Classes="nav" Content="04  Fehlerspeicher" Command="{Binding NavigateCommand}" CommandParameter="3"/>
+          <Separator Margin="0,12"/>
+          <TextBlock Text="SYSTEM" Classes="muted" FontSize="11" Margin="10,0,0,8"/>
+          <Button Classes="nav" Content="05  J2534 / Hardware" Command="{Binding NavigateCommand}" CommandParameter="4"/>
+          <Button Classes="nav" Content="06  Bericht / Replay" Command="{Binding NavigateCommand}" CommandParameter="5"/>
+          <TextBlock Margin="10,24,0,0" Text="Audi Q5 8R" FontWeight="SemiBold"/><TextBlock Margin="10,0,0,0" Text="2.0 TDI · 2010" Classes="muted"/>
+        </StackPanel>
+      </Border>
+      <TabControl Grid.Column="1" SelectedIndex="{Binding Page, Mode=TwoWay}" Margin="18,8,18,14">
+        <TabItem Header="Übersicht">
+          <ScrollViewer><StackPanel Spacing="16" Margin="6,18,6,6">
+            <TextBlock Classes="h1" Text="Diagnoseübersicht"/><TextBlock Classes="muted" Text="Entwicklungsstand 0.1.0 · lokale Workbench"/>
+            <Grid ColumnDefinitions="*,*,*">
+              <Border Classes="panel" Margin="0,0,8,0"><StackPanel Spacing="8"><TextBlock Classes="muted" Text="Fahrzeugprofil"/><TextBlock Classes="h2" Text="Audi Q5 8R"/><TextBlock Text="2.0 TDI · 2010"/></StackPanel></Border>
+              <Border Grid.Column="1" Classes="panel" Margin="0,0,8,0"><StackPanel Spacing="8"><TextBlock Classes="muted" Text="Datenquelle"/><TextBlock Classes="h2" Text="Simulation"/><TextBlock Text="Keine echten Messwerte"/></StackPanel></Border>
+              <Border Grid.Column="2" Classes="panel"><StackPanel Spacing="8"><TextBlock Classes="muted" Text="Prüffortschritt"/><TextBlock Classes="h2" Text="{Binding ProgressText}"/><TextBlock Text="Tempomat-Prüfschritte"/></StackPanel></Border>
+            </Grid>
+            <Border Classes="panel"><StackPanel Spacing="12"><TextBlock Classes="h2" Text="Erster Anwendungsfall: Tempomat"/><TextBlock TextWrapping="Wrap" Text="Geführte Prüfung von Hebel und Bremssignal. Teste die Oberfläche mit verschiedenen synthetischen Fehlerszenarien; eine echte Fehlerursache wird nicht vorgetäuscht."/><Button Content="Tempomatdiagnose öffnen" Command="{Binding NavigateCommand}" CommandParameter="2" HorizontalAlignment="Left"/></StackPanel></Border>
+            <Border Classes="panel"><StackPanel Spacing="8"><TextBlock Classes="h2" Text="Hardware-Status"/><TextBlock TextWrapping="Wrap" Text="GODIAG GD101: Registry-Erkennung vorbereitet. Die native Versionsprobe ist bewusst nur über die CLI verfügbar. Fahrzeugkommunikation folgt nach Verifizierung."/><Button Content="Treiber anzeigen" Command="{Binding NavigateCommand}" CommandParameter="4" HorizontalAlignment="Left"/></StackPanel></Border>
+          </StackPanel></ScrollViewer>
+        </TabItem>
+        <TabItem Header="Steuergeräte"><ScrollViewer><StackPanel Margin="6,18,6,6" Spacing="12"><TextBlock Classes="h1" Text="Steuergeräte"/><TextBlock Classes="muted" Text="Beispieladressen · kein realer Scan"/><ItemsControl ItemsSource="{Binding Modules}"><ItemsControl.ItemTemplate><DataTemplate><Border Classes="panel" Margin="0,0,0,8"><Grid ColumnDefinitions="65,*,Auto"><TextBlock Text="{Binding Address}" FontWeight="Bold"/><TextBlock Grid.Column="1" Text="{Binding Name}"/><TextBlock Grid.Column="2" Text="{Binding Status}" Classes="muted"/></Grid></Border></DataTemplate></ItemsControl.ItemTemplate></ItemsControl></StackPanel></ScrollViewer></TabItem>
+        <TabItem Header="Tempomat"><ScrollViewer><StackPanel Spacing="12" Margin="6,18,6,6">
+          <TextBlock Classes="h1" Text="Geführte Tempomatdiagnose"/><TextBlock Classes="muted" Text="Synthetische Messwerte · Fahrzeug steht · keine Aussage über den realen Zustand" TextWrapping="Wrap"/>
+          <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8"><ComboBox ItemsSource="{Binding Scenarios}" SelectedIndex="{Binding ScenarioIndex, Mode=TwoWay}" HorizontalAlignment="Stretch"/><Button Grid.Column="1" Content="Neu starten" Command="{Binding ResetCommand}"/><Button Grid.Column="2" Content="Alle Demo-Tests" Command="{Binding AllCommand}"/></Grid>
+          <Border Classes="panel"><StackPanel Spacing="10"><TextBlock Classes="h2" Text="{Binding CurrentInstruction}" TextWrapping="Wrap"/><TextBlock Classes="muted" Text="Der Button erzeugt ein simuliertes Vorher-/Während-Signal. Keine reale Messung." TextWrapping="Wrap"/><ProgressBar Minimum="0" Maximum="8" Value="{Binding Progress}"/><Grid ColumnDefinitions="*,Auto"><TextBlock Text="{Binding ProgressText}" VerticalAlignment="Center"/><Button Grid.Column="1" Content="Demo-Signal erfassen" Command="{Binding NextCommand}"/></Grid></StackPanel></Border>
+          <ItemsControl ItemsSource="{Binding Rows}"><ItemsControl.ItemTemplate><DataTemplate><Border BorderBrush="{DynamicResource SystemControlForegroundBaseLowBrush}" BorderThickness="0,0,0,1" Padding="8,8"><Grid ColumnDefinitions="*,120,170"><TextBlock Text="{Binding Label}"/><TextBlock Grid.Column="1" Text="{Binding Values}" Classes="muted"/><TextBlock Grid.Column="2" Text="{Binding Status}" Foreground="{Binding Color}" FontWeight="SemiBold"/></Grid></Border></DataTemplate></ItemsControl.ItemTemplate></ItemsControl>
+          <Border Classes="panel"><StackPanel Spacing="8"><TextBlock Classes="h2" Text="Auswertung (Demo)"/><TextBlock Text="{Binding Findings}" TextWrapping="Wrap"/></StackPanel></Border>
+        </StackPanel></ScrollViewer></TabItem>
+        <TabItem Header="Fehler"><ScrollViewer><StackPanel Margin="6,18,6,6" Spacing="12"><TextBlock Classes="h1" Text="Fehlerspeicher"/><TextBlock Classes="muted" Text="Ausschließlich künstliche DEMO-Codes, keine OEM-DTCs."/><TextBlock Text="{Binding FaultSummary}" TextWrapping="Wrap"/><ItemsControl ItemsSource="{Binding Faults}"><ItemsControl.ItemTemplate><DataTemplate><Border Classes="panel" Margin="0,0,0,8"><StackPanel Spacing="6"><TextBlock Text="{Binding Code}" FontWeight="Bold"/><TextBlock Text="{Binding Description}" TextWrapping="Wrap"/><TextBlock Classes="muted" Text="{Binding Address}"/></StackPanel></Border></DataTemplate></ItemsControl.ItemTemplate></ItemsControl></StackPanel></ScrollViewer></TabItem>
+        <TabItem Header="Hardware"><ScrollViewer><StackPanel Margin="6,18,6,6" Spacing="12"><TextBlock Classes="h1" Text="J2534 · Hardware"/><TextBlock TextWrapping="Wrap" Text="Die Registry-Suche prüft nur installierte DLLs und deren Architektur. Sie öffnet weder Adapter noch Fahrzeugsteuergeräte."/><Button Content="Installierte Treiber suchen" Command="{Binding DriversCommand}" HorizontalAlignment="Left"/><TextBlock Text="{Binding DriverStatus}" TextWrapping="Wrap"/><ItemsControl ItemsSource="{Binding DriverList}"><ItemsControl.ItemTemplate><DataTemplate><Border Classes="panel" Margin="0,0,0,8"><StackPanel Spacing="5"><TextBlock Text="{Binding Name}" FontWeight="Bold"/><TextBlock Text="{Binding Id}"/><TextBlock Text="{Binding Architecture}"/><TextBlock Text="{Binding LibraryPath}" TextWrapping="Wrap"/><TextBlock Text="{Binding FileExists, StringFormat='DLL vorhanden: {0}'}"/></StackPanel></Border></DataTemplate></ItemsControl.ItemTemplate></ItemsControl><TextBlock Classes="muted" TextWrapping="Wrap" Text="Die explizite J2534-Versionsprobe ist über AutoDiag.Cli probe &lt;driver-id&gt; --confirm verfügbar. Details in README.md."/></StackPanel></ScrollViewer></TabItem>
+        <TabItem Header="Bericht"><ScrollViewer><StackPanel Margin="6,18,6,6" Spacing="12"><TextBlock Classes="h1" Text="Berichte &amp; Replay"/><TextBlock TextWrapping="Wrap" Text="Aktuelle Demo-Sitzung als JSON speichern oder einen früheren Demo-Bericht anzeigen. Ein importierter Bericht verändert die aktuelle Prüfsitzung nicht."/><TextBox Text="{Binding ReportPath,Mode=TwoWay}" Watermark="Dateipfad"/><StackPanel Orientation="Horizontal" Spacing="8"><Button Content="Speichern" Command="{Binding SaveCommand}"/><Button Content="Öffnen" Command="{Binding LoadCommand}"/><Button Content="Aktueller Bericht" Command="{Binding RefreshReportCommand}"/></StackPanel><TextBlock Text="{Binding ReportStatus}" TextWrapping="Wrap"/><TextBox Text="{Binding ReportText,Mode=OneWay}" IsReadOnly="True" AcceptsReturn="True" FontFamily="Consolas" FontSize="12" TextWrapping="Wrap" MinHeight="300"/></StackPanel></ScrollViewer></TabItem>
+      </TabControl>
+    </Grid>
+    <Border Grid.Row="2" Background="#17283D" Padding="16,9"><Grid ColumnDefinitions="*,Auto"><TextBlock Foreground="#D4E1F1" Text="{Binding Footer}"/><TextBlock Grid.Column="1" Foreground="#A8BBD3" Text="READ-ONLY DESIGN  /  v0.1.0"/></Grid></Border>
+  </Grid>
+</Window>

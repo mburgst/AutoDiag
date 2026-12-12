@@ -1,0 +1,8 @@
+**/bin/
+**/obj/
+artifacts/
+.idea/
+.vs/
+*.user
+*.jsonl
+AutoDiag-demo.json
