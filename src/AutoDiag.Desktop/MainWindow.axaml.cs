@@ -5,7 +5,15 @@ using AutoDiag.Core;
 namespace AutoDiag.Desktop;
 public partial class MainWindow:Window
 {
-    public MainWindow(){InitializeComponent();DataContext=new MainViewModel();}
+    public MainWindow(){InitializeComponent();var vm=new MainViewModel();Width=vm.Preferences.Width;Height=vm.Preferences.Height;DataContext=vm;}
+    private void SavePreferences_Click(object? sender, RoutedEventArgs e)
+    {
+        if(DataContext is MainViewModel vm)
+        {
+            var size=ClientSize;
+            vm.SavePreferences(WindowState==WindowState.Normal?size.Width:vm.Preferences.Width,WindowState==WindowState.Normal?size.Height:vm.Preferences.Height);
+        }
+    }
     private static readonly FilePickerFileType InventoryJson = new("AutoDiag JSON") {Patterns=["*.json"]};
     private async void OpenInventory_Click(object? sender, RoutedEventArgs e)
     {

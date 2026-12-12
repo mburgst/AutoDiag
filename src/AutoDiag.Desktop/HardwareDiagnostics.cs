@@ -20,7 +20,7 @@ public sealed partial class MainViewModel
     private string _ecuStatus="Keine reale ECU-Abfrage durchgeführt.";
     public string EcuStatus{get=>_ecuStatus;private set{_ecuStatus=value;Notify();}}
     private string _realFaultText="Keine reale Mode-03-Abfrage durchgeführt.";
-    public string RealFaultText{get=>_realFaultText;private set{_realFaultText=value;Notify();}}
+    public string RealFaultText{get=>_realFaultText;private set{_realFaultText=value;Notify();Notify(nameof(FilteredStandardFaults));Notify(nameof(StandardFaultSummary));}}
     public ICommand SnapshotCommand{get;private set;}=null!;
     public ICommand ReadDtcCommand{get;private set;}=null!;
     private void InitializeHardwareDiagnostics(){RouteCommand=new ActionCommand(async _=>await QueryRoute());DriverCheckCommand=new ActionCommand(async _=>await CheckDriver());SnapshotCommand=new ActionCommand(async _=>await QueryEcu(false));ReadDtcCommand=new ActionCommand(async _=>await QueryEcu(true));}

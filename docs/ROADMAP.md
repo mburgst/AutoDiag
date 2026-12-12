@@ -65,3 +65,7 @@
 ## 0.9.4 checkpoint (source only)
 - Delivered: manual digital signal capture, ordered phase markers, explicit unknowns and non-applicable pedal channel, sample chart with zoom/pan, JSON import/export, CLI review/demo and regression fixtures; numeric telemetry drawing allocation reductions. No new dependencies or native requests.
 - Not delivered: live GRA signal acquisition, verified OEM definitions, gateway/TP2 native transport, continuous capture. Actual SDK/build/test, GUI and GD101 validation still P0. Next: local build/hardware evidence, improved localization/settings, fault search, scalable charts and portable package checks. No publication before license/dependency/provenance audit and owner approval.
+
+## 0.9.5 checkpoint (source only)
+- Delivered: local explicit-save UI preferences, three theme variants, German/English shell and dashboard, configurable dashboard shortcut groups, window size persistence, global hardware busy notice, separate experimental Mode-03 and synthetic fault views, search and count, more targeted preference notifications. No new native requests or package dependencies. Full detail-page localization, arbitrary widget arrangement and auto-save remain open.
+- P0: build, C# Checks and desktop smoke test on Windows; GD101 and actual Q5 communication/identity. Next offline 0.9.6: multiple synchronized numeric plots, zoom, cursor and event annotations; then reports and release prerequisites. Hardware work must be based on verified evidence, no guessed routes/DIDs. MIT/free/independent implementation unchanged.

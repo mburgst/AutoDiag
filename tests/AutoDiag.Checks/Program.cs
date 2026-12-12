@@ -290,7 +290,7 @@ var statsInput=Telemetry.MakeDemo(20,false).Frames;
 var statsExpected=statsInput.Select(x=>x.Values.Single(v=>v.Id=="coolant").Value!.Value).Average();
 Assert(Math.Abs(TelemetryComparison.Describe(statsInput,"coolant").Mean!.Value-statsExpected)<1e-9,"Single pass statistics match average");
 Console.WriteLine("All v0.9.3 offline checks passed.");
-// v0.9.4: digital observations never imply a continuously sampled state.
+// v0.9.5: digital observations never imply a continuously sampled state.
 var dig=DigitalSignals.Demo();var digReview=DigitalSignals.Review(dig);
 Assert(digReview.Source=="simulation"&&digReview.PhaseFinding!.Result.Contains("Motorwert unverändert"),"Digital demo phase assessment");
 Assert(digReview.Tracks[0] is {Available:6,Missing:1,ObservedChanges:2,UncertainIntervals:2},"Digital missing intervals preserved");
@@ -316,4 +316,32 @@ Assert(DigitalSignals.Review(DigitalSignals.Empty("brake-pedal")).Tracks.Single(
 Assert(DigitalSignals.Parse(ReportJson.Serialize(dig with{Source="manual-unverified"})).Source=="offline-unverified","Digital import provenance normalized");
 var digPath=Path.Combine(Path.GetTempPath(),"autodiag-digital-"+Guid.NewGuid().ToString("N")+".json");
 try{DigitalSignals.SaveNew(dig,digPath);Assert(DigitalSignals.Load(digPath).Samples.SequenceEqual(dig.Samples),"Digital JSON roundtrip");try{DigitalSignals.SaveNew(dig,digPath);throw new Exception("Digital capture overwritten");}catch(IOException){Console.WriteLine("PASS: Digital SaveNew protects existing file");}}finally{File.Delete(digPath);}
-Console.WriteLine("All v0.9.4 offline checks passed.");
+var preferenceDir=Path.Combine(Path.GetTempPath(),"autodiag-ui-"+Guid.NewGuid().ToString("N"));
+var preferenceFile=Path.Combine(preferenceDir,"ui.user.json");
+try {
+    Assert(UiPreferenceStore.Load(preferenceFile) is {Status:"default"},"Missing settings fall back");
+    var custom=UiPreferences.Default with{Theme="system",Language="en",Width=1400,Height=900,ShowCruise=false};
+    UiPreferenceStore.Save(preferenceFile,custom);
+    Assert(UiPreferenceStore.Load(preferenceFile).Value==custom,"Preferences roundtrip");
+    Reject(()=>UiPreferenceStore.Save(preferenceFile,custom with{Width=100}),"Invalid size rejected before write");
+    Assert(UiPreferenceStore.Load(preferenceFile).Value==custom,"Rejected save preserves previous preferences");
+    var json=File.ReadAllText(preferenceFile);
+    var extra=json.Insert(json.LastIndexOf('}'),",\"confirmHardware\":true");
+    Reject(()=>UiPreferenceStore.Parse(System.Text.Encoding.UTF8.GetBytes(extra)),"Diagnostic permission not in preferences schema");
+    Reject(()=>UiPreferenceStore.Parse("{}"u8),"Missing required fields rejected");
+    Reject(()=>UiPreferenceStore.Parse(new byte[UiPreferenceStore.MaxBytes+1]),"Oversize settings rejected");
+    File.WriteAllText(preferenceFile,"invalid");
+    Assert(UiPreferenceStore.Load(preferenceFile) is {Status:"invalid-or-unreadable"},"Corrupt settings fall back");
+    Assert(File.ReadAllText(preferenceFile)=="invalid","Corrupt settings not overwritten on load");
+    UiPreferenceStore.Save(preferenceFile,UiPreferences.Default);
+    Assert(UiPreferenceStore.Load(preferenceFile).Value==UiPreferences.Default,"Explicit reset replaces preferences");
+    Assert(Directory.GetFiles(preferenceDir).Length==1,"No leftover temporary files");
+} finally {if(Directory.Exists(preferenceDir))Directory.Delete(preferenceDir,true);}
+var demoFaults=Demo.Faults(Scenario.ResumeFault);
+Assert(FaultSearch.Filter(demoFaults," resume ").Count==1,"Case-insensitive fault filter");
+Assert(FaultSearch.Filter(demoFaults,"16").Count==1,"Address filter");
+Assert(FaultSearch.Filter(demoFaults,"P0128").Count==0,"Unmatched filter");
+Assert(FaultSearch.Filter(demoFaults,null).Count==1,"Empty filter shows all");
+Assert(FaultSearch.FilterCodes(["P0128","P0300"]," p01 ").SequenceEqual(new[]{"P0128"}),"Standard code filter");
+Assert(FaultSearch.FilterCodes(["P0128"],"16").Count==0,"Standard codes do not invent module addresses");
+Console.WriteLine("All v0.9.5 offline checks passed.");

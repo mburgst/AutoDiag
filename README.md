@@ -1,4 +1,4 @@
-# AutoDiag 0.9.4 — lokale Fahrzeugdiagnose-Workbench
+# AutoDiag 0.9.5 — lokale Fahrzeugdiagnose-Workbench
 
 **Entwicklungsprototyp, Quellcode. Kein verifizierter Build, kein Hardwaretest.** Vorgesehen für Audi Q5 8R (2010), 2.0 TDI, GODIAG GD101, .NET 10 und Avalonia. Kein Cloud-Dienst und kein Abo erforderlich. Die OEM-Tempomatdiagnose bleibt Simulation bzw. manuelle Auswertung. Die Steuergeräteliste enthält unbestätigte Kandidaten, keinen Scan. Standard-OBD-Momentaufnahme, Mode-03-DTC-Abfrage, Adapterprobe und der begrenzte CLI-UDS-Read sind experimentell und am GD101 nicht getestet.
 
@@ -151,3 +151,9 @@ Added the Protokolle view, KWP2000 local/identity response decoder, limited dire
 - Manual per-step GRA/pedal capture, explicit unknown states, phase markers, digital sample chart with zoom/pan, offline JSON import/export and CLI review. No live OEM signal acquisition. See [digital signal documentation](docs/DIGITAL-SIGNALS.md).
 - Reuse telemetry render brushes/pens and avoid temporary arrays in numeric chart drawing and summary. No benchmark or GUI runtime claim.
 - Build, C# checks, actual Avalonia UI and GD101 validation still required; no new native calls.
+
+## 0.9.5 — Dashboard, preferences and fault view (source only)
+
+- Einstellungen: Dark/Light/System, Deutsch oder englische Navigation/Übersicht, drei ein-/ausblendbare Schnellzugriffsgruppen und Fenstergröße. Änderungen sofort sichtbar, dauerhaft erst nach ausdrücklichem Speichern. Lokales, streng begrenztes JSON; keine Diagnosefreigaben oder Fahrzeugdaten.
+- Fehlerspeicher: vorhandene gültige experimentelle Mode-03-Antwort getrennt von synthetischen DEMO-Codes; Suche nach Standardcode bzw. Demo-Adresse/Code/Beschreibung, mit Treffer-/Gesamtzahl. Keine neue ECU-Abfrage, kein OEM-Scan.
+- [Bedienung und Einstellungen](docs/UI-PREFERENCES.md). [Validierungsstatus](docs/VALIDATION-v0.9.5.md).
