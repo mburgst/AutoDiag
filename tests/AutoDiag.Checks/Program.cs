@@ -344,4 +344,36 @@ Assert(FaultSearch.Filter(demoFaults,"P0128").Count==0,"Unmatched filter");
 Assert(FaultSearch.Filter(demoFaults,null).Count==1,"Empty filter shows all");
 Assert(FaultSearch.FilterCodes(["P0128","P0300"]," p01 ").SequenceEqual(new[]{"P0128"}),"Standard code filter");
 Assert(FaultSearch.FilterCodes(["P0128"],"16").Count==0,"Standard codes do not invent module addresses");
-Console.WriteLine("All v0.9.5 offline checks passed.");
+// v0.9.6: synchronized offline measurement selection and cursor evidence.
+var mwRecording=Telemetry.MakeDemo(601,true);
+var mwSelection=new MeasurementSelection(0,600,0,600,["coolant","rpm","voltage","maf"],90,[new(300,"Testmarker")]);
+var mw=MeasurementWorkbench.Review(mwRecording,mwSelection);
+Assert(mw.Tracks.Count==4&&mw.CursorDeltaSeconds==600&&mw.Source=="simulation","Four synchronized tracks and source");
+Assert(mw.Tracks[0].Delta==mw.Tracks[0].B.Value-mw.Tracks[0].A.Value,"Cursor delta B minus A");
+Assert(mw.Tracks[0].ManualReference==90&&mw.Tracks[1].ManualReference is null,"Reference belongs to primary only");
+Assert(mw.Tracks[0].ReferenceDeviationA==mw.Tracks[0].A.Value-90,"Reference deviation");
+Assert(mw.Markers.Single().Frame==300,"Marker preserved");
+Assert(MeasurementWorkbench.Window(601,10,100)==(540,600),"Right pan with zoom");
+Assert(MeasurementWorkbench.Window(1,10,100)==(0,0),"Single frame zoom");
+Assert(MeasurementWorkbench.CursorIndex(20,40,50)==30,"Cursor frame selection");
+Assert(MeasurementWorkbench.Review(mwRecording,mwSelection with{CursorA=600,CursorB=0}).CursorDeltaSeconds==-600,"Reversed cursors retain signed duration");
+Reject(()=>MeasurementWorkbench.Review(mwRecording,mwSelection with{Metrics=["rpm","rpm"]}),"Duplicate tracks rejected");
+Reject(()=>MeasurementWorkbench.Review(mwRecording,mwSelection with{Metrics=["load","coolant","map","rpm","speed"]}),"Track count bounded");
+Reject(()=>MeasurementWorkbench.Review(mwRecording,mwSelection with{First=20}),"Cursor outside selection rejected");
+Reject(()=>MeasurementWorkbench.Review(mwRecording,mwSelection with{ManualReference=double.NaN}),"Nonfinite reference rejected");
+Reject(()=>MeasurementWorkbench.Review(mwRecording,mwSelection with{Markers=[new(601,"outside")]}),"Marker outside recording rejected");
+Reject(()=>MeasurementWorkbench.Review(mwRecording,mwSelection with{Markers=[new(1," ")]}),"Blank marker rejected");
+var mwFirst=mwRecording.Frames[0];
+var mwObd=mwRecording with{Source="obd-mode01-experimental",Frames=mwRecording.Frames.Take(2).Select((f,i)=>f with{CapturedAt=mwFirst.CapturedAt,Values=f.Values.Select(v=>v with{Quality=i==1&&v.Id=="coolant"?"no-response":"ok",Value=i==1&&v.Id=="coolant"?null:v.Value}).ToArray()}).ToArray()};
+var mwMissing=MeasurementWorkbench.Review(mwObd,new(0,1,0,1,["coolant"],90));
+Assert(mwMissing.CursorDeltaSeconds==0&&mwMissing.Tracks[0].B.Frame==1,"Duplicate timestamps retain frame identity");
+Assert(mwMissing.Tracks[0].Delta is null&&mwMissing.Tracks[0].ReferenceDeviationB is null&&mwMissing.Tracks[0].B.Quality=="no-response","Missing cursor does not interpolate");
+Assert(mwMissing.Tracks[0].Statistics.Available==1,"Missing sample excluded from statistics");
+var mwFile=Path.Combine(Path.GetTempPath(),"autodiag-selection-"+Guid.NewGuid().ToString("N")+".json");
+try {
+    File.WriteAllText(mwFile,ReportJson.Serialize(mwSelection));
+    Assert(MeasurementWorkbench.LoadSelection(mwFile).Metrics.SequenceEqual(mwSelection.Metrics),"Selection file roundtrip");
+    File.WriteAllText(mwFile,"{}");Reject(()=>MeasurementWorkbench.LoadSelection(mwFile),"Missing selection fields rejected");
+    File.WriteAllText(mwFile,"{\"first\":0,\"first\":1}");Reject(()=>MeasurementWorkbench.LoadSelection(mwFile),"Duplicate selection field rejected");
+} finally {File.Delete(mwFile);}
+Console.WriteLine("All v0.9.6 offline checks passed.");

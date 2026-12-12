@@ -1,0 +1,9 @@
+{
+  "first": 0,
+  "last": 600,
+  "cursorA": 60,
+  "cursorB": 600,
+  "metrics": ["coolant", "rpm", "voltage", "maf"],
+  "manualReference": 90,
+  "markers": [{"frame": 300, "label": "Synthetischer Prüfmarker"}]
+}

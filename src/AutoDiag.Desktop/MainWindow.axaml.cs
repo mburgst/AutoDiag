@@ -78,4 +78,25 @@ public partial class MainWindow:Window
             vm.DigitalFileStatus("Aufzeichnung lokal gespeichert.");
         }catch(Exception ex){vm.DigitalFileStatus("Speichern fehlgeschlagen: "+ex.Message);}
     }
+    private async void OpenMeasurement_Click(object? sender, RoutedEventArgs e)
+    {
+        if(DataContext is not MainViewModel vm)return;
+        try {
+            var files=await StorageProvider.OpenFilePickerAsync(new(){Title="Lokale Messwertaufzeichnung öffnen",AllowMultiple=false,FileTypeFilter=[InventoryJson]});
+            if(files.Count==0)return;
+            var path=files[0].TryGetLocalPath()??throw new InvalidOperationException("Bitte eine lokale Datei wählen.");
+            vm.ImportMeasurement(Telemetry.Load(path));
+        }catch(Exception ex){vm.MeasurementFileStatus("Import fehlgeschlagen: "+ex.Message);}
+    }
+    private async void SaveMeasurement_Click(object? sender, RoutedEventArgs e)
+    {
+        if(DataContext is not MainViewModel vm)return;
+        try {
+            var report=vm.ExportMeasurement();
+            var file=await StorageProvider.SaveFilePickerAsync(new(){Title="Private Analyse speichern",SuggestedFileName="AutoDiag-measurement-review.json",DefaultExtension="json",FileTypeChoices=[InventoryJson],ShowOverwritePrompt=true});
+            if(file is null)return;
+            using var stream=await file.OpenWriteAsync();if(stream.CanSeek){stream.Position=0;stream.SetLength(0);}using var writer=new StreamWriter(stream);await writer.WriteAsync(ReportJson.Serialize(report));await writer.FlushAsync();
+            vm.MeasurementFileStatus("Analyse lokal gespeichert. Zeitstempel und Notizen vor Weitergabe prüfen.");
+        }catch(Exception ex){vm.MeasurementFileStatus("Export fehlgeschlagen: "+ex.Message);}
+    }
 }

@@ -32,10 +32,16 @@ public static class TelemetryComparison
     {
         Telemetry.Validate(recording);var frames=Window(recording.Frames,seconds);var a=Describe(frames,primary);var b=Describe(frames,secondary);
         // A shared frame is not proof of simultaneous physical sampling. Only compatible units; no interpolation.
-        var pairs=frames.Select(f=>(A:f.Values.Single(v=>v.Id==primary).Value,B:f.Values.Single(v=>v.Id==secondary).Value)).Where(p=>p.A.HasValue&&p.B.HasValue).ToArray();
-        var differences=a.Unit==b.Unit?pairs.Select(p=>p.A!.Value-p.B!.Value).ToArray():Array.Empty<double>();
-        return new("autodiag.comparison.v1",recording.Source,recording.Vehicle,(frames[^1].CapturedAt-frames[0].CapturedAt).TotalSeconds,a,b,pairs.Length,
-            differences.Length==0?null:differences.Average(),differences.Length==0?null:differences.Max(x=>Math.Abs(x)),
+        int pairs=0;double sum=0,maxAbsolute=0;bool comparable=a.Unit==b.Unit;
+        foreach(var frame in frames)
+        {
+            var x=frame.Values.Single(v=>v.Id==primary).Value;var y=frame.Values.Single(v=>v.Id==secondary).Value;
+            if(x is not double av||y is not double bv)continue;
+            pairs++;
+            if(comparable){double diff=av-bv;sum+=diff;maxAbsolute=Math.Max(maxAbsolute,Math.Abs(diff));}
+        }
+        return new("autodiag.comparison.v1",recording.Source,recording.Vehicle,(frames[^1].CapturedAt-frames[0].CapturedAt).TotalSeconds,a,b,pairs,
+            !comparable||pairs==0?null:sum/pairs,!comparable||pairs==0?null:maxAbsolute,
             "Deskriptiver Vergleich innerhalb derselben Aufzeichnung. Messrahmen können sequenzielle Abfragen enthalten; kein Nachweis gleichzeitiger Messung, keine Kausalitäts- oder Bauteildiagnose. Differenzen nur bei gleicher Einheit.");
     }
 }

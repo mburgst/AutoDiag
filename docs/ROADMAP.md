@@ -69,3 +69,7 @@
 ## 0.9.5 checkpoint (source only)
 - Delivered: local explicit-save UI preferences, three theme variants, German/English shell and dashboard, configurable dashboard shortcut groups, window size persistence, global hardware busy notice, separate experimental Mode-03 and synthetic fault views, search and count, more targeted preference notifications. No new native requests or package dependencies. Full detail-page localization, arbitrary widget arrangement and auto-save remain open.
 - P0: build, C# Checks and desktop smoke test on Windows; GD101 and actual Q5 communication/identity. Next offline 0.9.6: multiple synchronized numeric plots, zoom, cursor and event annotations; then reports and release prerequisites. Hardware work must be based on verified evidence, no guessed routes/DIDs. MIT/free/independent implementation unchanged.
+
+## 0.9.6 checkpoint (source only)
+- Delivered: independent snapshot measurement workspace, 1–4 numeric channels, common timestamp axis, frame-based zoom/pan, A/B cursor deltas with missing-value preservation, manual reference for primary channel, local markers and private JSON review, GUI/CLI fixtures. No new ECU requests or dependencies.
+- Pending: SDK build and C# checks, visual validation, profiling, persistent annotations, real ECU target values. Next 0.9.7: workshop reports and evidence-based fault analysis. P0 remains GD101 bench, actual Q5 routes and verified GRA data. No 1.0 until validated scope, provenance/dependency audit and owner approval.

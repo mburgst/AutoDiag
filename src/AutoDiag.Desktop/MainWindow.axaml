@@ -220,8 +220,32 @@
             <TextBlock Text="{Binding PreferenceStatus}" TextWrapping="Wrap"/>
           </StackPanel></Border>
         </StackPanel></ScrollViewer></TabItem>
+        <TabItem Header="{Binding NavMeasurements}"><ScrollViewer><StackPanel Margin="12,16,6,6" Spacing="12">
+          <TextBlock Classes="h1" Text="Messwert-Workbench"/>
+          <TextBlock Text="Lokale Aufzeichnung · bis zu vier synchronisierte Diagramme · keine Fahrzeugabfrage" TextWrapping="Wrap"/>
+          <Border Classes="panel"><StackPanel Spacing="8">
+            <WrapPanel><Button Content="Aktuell sichtbare Aufnahme übernehmen" Command="{Binding MeasurementUseRecordingCommand}" Margin="0,0,8,6"/><Button Content="JSON öffnen" Click="OpenMeasurement_Click" Margin="0,0,8,6"/><Button Content="Kühlsystem-Demo" Command="{Binding MeasurementDemoCommand}" Margin="0,0,8,6"/><Button Content="Analyse exportieren" Click="SaveMeasurement_Click" Margin="0,0,8,6"/></WrapPanel>
+            <TextBlock Text="{Binding MeasurementSource}" TextWrapping="Wrap"/>
+            <Grid ColumnDefinitions="*,*" RowDefinitions="Auto,Auto" ColumnSpacing="8" RowSpacing="6">
+              <ComboBox ItemsSource="{Binding MeasurementMetricOptions}" SelectedIndex="{Binding MeasurementMetric1,Mode=TwoWay}" HorizontalAlignment="Stretch"/>
+              <ComboBox Grid.Column="1" ItemsSource="{Binding MeasurementMetricOptions}" SelectedIndex="{Binding MeasurementMetric2,Mode=TwoWay}" HorizontalAlignment="Stretch"/>
+              <ComboBox Grid.Row="1" ItemsSource="{Binding MeasurementMetricOptions}" SelectedIndex="{Binding MeasurementMetric3,Mode=TwoWay}" HorizontalAlignment="Stretch"/>
+              <ComboBox Grid.Row="1" Grid.Column="1" ItemsSource="{Binding MeasurementMetricOptions}" SelectedIndex="{Binding MeasurementMetric4,Mode=TwoWay}" HorizontalAlignment="Stretch"/>
+            </Grid>
+            <TextBlock Text="Optionale manuelle Referenz für erste aktive Messgröße (kein ECU-Sollwert)" TextWrapping="Wrap"/>
+            <TextBox Text="{Binding MeasurementReference,Mode=TwoWay}" Watermark="z. B. 90"/>
+            <Grid ColumnDefinitions="Auto,*,Auto,*" ColumnSpacing="8"><TextBlock Text="Zoom" VerticalAlignment="Center"/><ComboBox Grid.Column="1" ItemsSource="{Binding MeasurementZoomOptions}" SelectedIndex="{Binding MeasurementZoom,Mode=TwoWay}" HorizontalAlignment="Stretch"/><TextBlock Grid.Column="2" Text="Position" VerticalAlignment="Center"/><Slider Grid.Column="3" Minimum="0" Maximum="100" Value="{Binding MeasurementPan,Mode=TwoWay}"/></Grid>
+            <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto" ColumnSpacing="8"><TextBlock Text="Cursor A (violett)" VerticalAlignment="Center"/><Slider Grid.Column="1" Minimum="0" Maximum="100" Value="{Binding MeasurementA,Mode=TwoWay}"/><TextBlock Grid.Row="1" Text="Cursor B (grün)" VerticalAlignment="Center"/><Slider Grid.Row="1" Grid.Column="1" Minimum="0" Maximum="100" Value="{Binding MeasurementB,Mode=TwoWay}"/></Grid>
+            <TextBlock Text="{Binding MeasurementWindowText}" TextWrapping="Wrap"/><TextBlock Text="{Binding MeasurementStatus}" TextWrapping="Wrap"/>
+          </StackPanel></Border>
+          <ItemsControl ItemsSource="{Binding MeasurementRows}"><ItemsControl.ItemTemplate><DataTemplate>
+            <Border Classes="panel" Margin="0,0,0,8"><StackPanel Spacing="6"><TextBlock Classes="h2" Text="{Binding Title}"/><local:MeasurementPlot Data="{Binding Chart}" Height="150"/><TextBlock Text="{Binding Summary}" TextWrapping="Wrap"/><TextBlock Text="{Binding CursorSummary}" TextWrapping="Wrap"/></StackPanel></Border>
+          </DataTemplate></ItemsControl.ItemTemplate></ItemsControl>
+          <TextBlock Classes="muted" Text="Punkte: gemessene Rahmen · orange Kreuze: fehlende Werte · orange Linien: Ereignisse oder manuelle Referenz. Eigene Y-Skala je Diagramm; keine Interpolation." TextWrapping="Wrap"/>
+          <Border Classes="panel"><StackPanel Spacing="8"><TextBlock Classes="h2" Text="Ereignismarkierungen"/><TextBox Text="{Binding MeasurementNote,Mode=TwoWay}" Watermark="Notiz an Cursor A" MaxLength="100"/><WrapPanel><Button Content="Markierung an A" Command="{Binding MeasurementAddMarkerCommand}" Margin="0,0,8,6"/><Button Content="Alle Markierungen entfernen" Command="{Binding MeasurementClearMarkersCommand}"/></WrapPanel><ItemsControl ItemsSource="{Binding MeasurementMarkerRows}"/></StackPanel></Border>
+        </StackPanel></ScrollViewer></TabItem>
       </TabControl>
     </Grid>
-    <Border Grid.Row="2" Background="#17283D" Padding="16,9"><Grid ColumnDefinitions="*,Auto"><StackPanel><TextBlock Foreground="#D4E1F1" Text="{Binding ShellFooter}" TextTrimming="CharacterEllipsis"/><TextBlock Foreground="#FFD68B" Text="{Binding ShellHardwareBusy}" IsVisible="{Binding HardwareBusy}"/></StackPanel><TextBlock Grid.Column="1" Foreground="#A8BBD3" Text="READ-ONLY DESIGN  /  v0.9.5"/></Grid></Border>
+    <Border Grid.Row="2" Background="#17283D" Padding="16,9"><Grid ColumnDefinitions="*,Auto"><StackPanel><TextBlock Foreground="#D4E1F1" Text="{Binding ShellFooter}" TextTrimming="CharacterEllipsis"/><TextBlock Foreground="#FFD68B" Text="{Binding ShellHardwareBusy}" IsVisible="{Binding HardwareBusy}"/></StackPanel><TextBlock Grid.Column="1" Foreground="#A8BBD3" Text="READ-ONLY DESIGN  /  v0.9.6"/></Grid></Border>
   </Grid>
 </Window>
