@@ -45,3 +45,6 @@
 - GUI staged probe/route/snapshot/DTC flow; stricter native read count and status handling.
 - Windows offline preparation script and first hardware test instructions.
 - No new proprietary protocol requests. Build and GD101 verification pending.
+
+## 0.9.7 (source checkpoint)
+- Added local fault-case review, Mode-02 grouping, code-to-topic checks and printable HTML report; history-to-case bridge and desktop/CLI workflow. No additional ECU requests or dependencies. Build and live validation remain pending.

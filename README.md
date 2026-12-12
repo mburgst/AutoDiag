@@ -1,4 +1,4 @@
-# AutoDiag 0.9.6 — lokale Fahrzeugdiagnose-Workbench
+# AutoDiag 0.9.7 — lokale Fahrzeugdiagnose-Workbench
 
 **Entwicklungsprototyp, Quellcode. Kein verifizierter Build, kein Hardwaretest.** Vorgesehen für Audi Q5 8R (2010), 2.0 TDI, GODIAG GD101, .NET 10 und Avalonia. Kein Cloud-Dienst und kein Abo erforderlich. Die OEM-Tempomatdiagnose bleibt Simulation bzw. manuelle Auswertung. Die Steuergeräteliste enthält unbestätigte Kandidaten, keinen Scan. Standard-OBD-Momentaufnahme, Mode-03-DTC-Abfrage, Adapterprobe und der begrenzte CLI-UDS-Read sind experimentell und am GD101 nicht getestet.
 
@@ -161,3 +161,7 @@ Added the Protokolle view, KWP2000 local/identity response decoder, limited dire
 ## 0.9.6 — Messwert-Workbench (source only)
 - Vier synchronisierte numerische Diagramme, Zoom/Pan, zwei rahmenbasierte Cursor, manuelle Referenz und Ereignismarker. Private JSON-Analyse; keine neue native Kommunikation. Neue offline CLI `measurement-review FILE SELECTION_JSON`.
 - [Bedienung und Format](docs/MEASUREMENT-WORKBENCH.md), [Validierungsstatus](docs/VALIDATION-v0.9.6.md).
+
+## 0.9.7 — Werkstattbefunde (source only)
+- Vergleich zweier Standard-OBD-Fehlerspeicher, manuell zugeordnete Freeze Frames, eng begrenzte Prüfhilfe, druckbarer lokaler HTML-Bericht. Auswertung ohne Adapter oder KI. Historie kann zwei passende Fehlersitzungen als Befund übernehmen.
+- [Bedienung, Datenformat und Quellen](docs/FAULT-CASES.md), [Validierung](docs/VALIDATION-v0.9.7.md). Keine neue Live-Diagnose und noch keine echte OEM-Tempomatmessung.

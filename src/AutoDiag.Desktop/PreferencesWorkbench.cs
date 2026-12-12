@@ -7,7 +7,7 @@ namespace AutoDiag.Desktop;
 
 public sealed partial class MainViewModel
 {
-    public const int PageCount = 16;
+    public const int PageCount = 17;
     private UiPreferences _preferences=UiPreferences.Default;
     private string _preferenceStatus="default";
     public UiPreferences Preferences => _preferences;
@@ -43,6 +43,7 @@ public sealed partial class MainViewModel
     public string NavProtocols=>L("Protokollanalyse","Protocol analysis");
     public string NavDigital=>L("Digitalsignale","Digital signals");
     public string NavMeasurements=>L("Messwert-Workbench","Measurement workbench");
+    public string NavFaultCase=>L("Werkstattbefund","Workshop findings");
     public string NavSettings=>L("Einstellungen","Settings");
     public string ShellTitle=>L("AutoDiag · Fahrzeugdiagnose","AutoDiag · Vehicle diagnostics");
     public string ShellSubtitle=>L("FAHRZEUGDIAGNOSE / WORKBENCH","VEHICLE DIAGNOSTICS / WORKBENCH");
@@ -69,7 +70,7 @@ public sealed partial class MainViewModel
     public string SettingsSave=>L("Einstellungen und Fenstergröße speichern","Save preferences and window size");
     public string SettingsReset=>L("Standardwerte laden (noch nicht speichern)","Load defaults (not saved yet)");
     public string SettingsPrivacy=>L("Nur Darstellungsoptionen werden gespeichert. Keine Hardwarefreigaben, Fahrzeugdaten oder Diagnosen.","Only display preferences are saved. No hardware permissions, vehicle data or diagnoses.");
-    private static readonly string[] PreferenceBindings=[nameof(ThemeIndex),nameof(LanguageIndex),nameof(ShowCruiseCard),nameof(ShowHardwareCard),nameof(ShowHistoryCard),nameof(PreferenceStatus),nameof(NavOverview),nameof(NavModules),nameof(NavCruise),nameof(NavFaults),nameof(NavHardware),nameof(NavReports),nameof(NavLive),nameof(NavPlans),nameof(NavCompare),nameof(NavUds),nameof(NavHistory),nameof(NavAdaptive),nameof(NavProtocols),nameof(NavDigital),nameof(NavSettings),nameof(NavMeasurements),nameof(ShellTitle),nameof(ShellSubtitle),nameof(ShellSafety),nameof(ShellTheme),nameof(ShellDashboard),nameof(ShellSubtitleDashboard),nameof(ShellHardwareBusy),nameof(ShellFooter),nameof(ShellProfile),nameof(ShellSource),nameof(ShellDemo),nameof(ShellDemoOnly),nameof(ShellProgress),nameof(ShellCruiseHint),nameof(ShellHardwareHint),nameof(ShellHistoryHint),nameof(ShellDemoAction),nameof(ShellHardwareAction),nameof(SettingsLanguage),nameof(SettingsLanguageHint),nameof(SettingsTheme),nameof(SettingsCards),nameof(SettingsSave),nameof(SettingsReset),nameof(SettingsPrivacy)];
+    private static readonly string[] PreferenceBindings=[nameof(ThemeIndex),nameof(LanguageIndex),nameof(ShowCruiseCard),nameof(ShowHardwareCard),nameof(ShowHistoryCard),nameof(PreferenceStatus),nameof(NavOverview),nameof(NavModules),nameof(NavCruise),nameof(NavFaults),nameof(NavHardware),nameof(NavReports),nameof(NavLive),nameof(NavPlans),nameof(NavCompare),nameof(NavUds),nameof(NavHistory),nameof(NavAdaptive),nameof(NavProtocols),nameof(NavDigital),nameof(NavSettings),nameof(NavMeasurements),nameof(NavFaultCase),nameof(ShellTitle),nameof(ShellSubtitle),nameof(ShellSafety),nameof(ShellTheme),nameof(ShellDashboard),nameof(ShellSubtitleDashboard),nameof(ShellHardwareBusy),nameof(ShellFooter),nameof(ShellProfile),nameof(ShellSource),nameof(ShellDemo),nameof(ShellDemoOnly),nameof(ShellProgress),nameof(ShellCruiseHint),nameof(ShellHardwareHint),nameof(ShellHistoryHint),nameof(ShellDemoAction),nameof(ShellHardwareAction),nameof(SettingsLanguage),nameof(SettingsLanguageHint),nameof(SettingsTheme),nameof(SettingsCards),nameof(SettingsSave),nameof(SettingsReset),nameof(SettingsPrivacy)];
     private void ApplyTheme(){if(Application.Current is {} app)app.RequestedThemeVariant=_preferences.Theme switch{"light"=>ThemeVariant.Light,"system"=>ThemeVariant.Default,_=>ThemeVariant.Dark};}
     private void ChangePreferences(UiPreferences value)
     {

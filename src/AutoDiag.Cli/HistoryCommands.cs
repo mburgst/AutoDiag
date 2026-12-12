@@ -13,7 +13,7 @@ internal static class HistoryCommands
         var store=new HistoryStore(db);
         void Count(int n){if(a.Count!=n)throw new ArgumentException("history help zeigt die Syntax.");}
         int? Km(int i)=>a.Count>i?int.Parse(a[i],CultureInfo.InvariantCulture):null;
-        if(a.Count<2||a[1]=="help")return new{commands=new[]{"history path","history backup NEW_FILE","history verify-backup FILE","history restore BACKUP NEW_DB --confirm","history vehicles","history add-vehicle LABEL MODEL ENGINE YEAR TRANSMISSION","history list VEHICLE_ID","history import VEHICLE_ID KIND FILE TITLE [KM] [--captured ISO]","history maintenance VEHICLE_ID TITLE NOTE [KM]","history show ENTRY_ID","history advise ENTRY_ID TOPIC","history compare BEFORE AFTER [METRIC]","history export ENTRY_ID FILE","history share ENTRY_ID FILE","history delete ENTRY_ID --confirm","history delete-vehicle VEHICLE_ID --confirm"},option="--db PATH",limitation="Importierte OBD-Daten sind unbestätigt; keine Fahrzeugabfrage."};
+        if(a.Count<2||a[1]=="help")return new{commands=new[]{"history path","history backup NEW_FILE","history verify-backup FILE","history restore BACKUP NEW_DB --confirm","history vehicles","history add-vehicle LABEL MODEL ENGINE YEAR TRANSMISSION","history list VEHICLE_ID","history import VEHICLE_ID KIND FILE TITLE [KM] [--captured ISO]","history maintenance VEHICLE_ID TITLE NOTE [KM]","history show ENTRY_ID","history advise ENTRY_ID TOPIC","history compare BEFORE AFTER [METRIC]","history fault-case BEFORE AFTER","history export ENTRY_ID FILE","history share ENTRY_ID FILE","history delete ENTRY_ID --confirm","history delete-vehicle VEHICLE_ID --confirm"},option="--db PATH",limitation="Importierte OBD-Daten sind unbestätigt; keine Fahrzeugabfrage."};
         switch(a[1]){
             case "backup":Count(3);return HistoryBackup.Copy(store.DatabasePath,a[2]);
             case "verify-backup":Count(3);return HistoryBackup.Verify(a[2]);
@@ -26,6 +26,7 @@ internal static class HistoryCommands
             case "maintenance":if(a.Count is not (5 or 6))throw new ArgumentException("history maintenance VEHICLE_ID TITLE NOTE [KM]");return store.Maintenance(a[2],a[4],a[3],Km(5));
             case "advise":Count(4);return HistoryAdvice.Review(store,a[2],a[3]);
             case "show":Count(3);return store.Get(a[2]);
+            case "fault-case":Count(4);return HistoryFaultCases.Create(store,a[2],a[3]);
             case "compare":if(a.Count is not (4 or 5))throw new ArgumentException("history compare BEFORE AFTER [METRIC]");return store.Compare(a[2],a[3],a.Count==5?a[4]:"coolant");
             case "export":Count(4);HistoryStore.WriteNew(a[3],store.Get(a[2]).Payload);return new{path=a[3],privacy="private-raw-data"};
             case "share":Count(4);HistoryStore.WriteNew(a[3],ReportJson.Serialize(store.ShareSummary(a[2])));return new{path=a[3],privacy="allowlisted-summary-review-before-sharing"};

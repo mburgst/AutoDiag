@@ -80,3 +80,8 @@ AutoDiag is a local .NET 10 / C# / Avalonia diagnostic workbench for Audi Q5 8R 
 
 ## v0.9.6 additions
 - `measurement-review FILE SELECTION_JSON` is offline only. Numeric workspace uses an explicit snapshot, not autonomous polling. Preserve source, timestamps, quality, duplicate frame identity and missing values. Manual reference is not ECU target or manufacturer's threshold; no component diagnosis based on difference. Markers and reports can contain private data; review before sharing. No native changes. Build/checks and real GD101 evidence remain P0.
+
+## v0.9.7 additions
+- `fault-case-demo`, `fault-case-review FILE`, `fault-case-html FILE NEW_HTML`, `history fault-case BEFORE AFTER` and Werkstattbefund tab are offline only. Current/previous snapshots must be valid positive Mode 03 payloads or explicitly unavailable; only same nominal responder and chronological pairs compare. History requires same vehicle profile, source and kind. Manual association is not identity verification. Do not mix simulated and real observations.
+- Mode 02 groups are manually associated; a matching PID 02 trigger code is not proof of cause/time or an authenticated link. No automatic joining to live telemetry. No auto-export, ECU request or hardware permission. Unknown codes remain unknown. HTML is private (timestamps and codes), not a public support bundle. Never claim a repair from non-recurrence.
+- See docs/FAULT-CASES.md for the independently formulated, narrow code-to-topic requirements and provenance. No additional libraries or native requests. Build/checks and hardware validation remain P0 before real diagnostics; preserve MIT/free and no copied diagnostic implementation.

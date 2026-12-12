@@ -73,3 +73,8 @@
 ## 0.9.6 checkpoint (source only)
 - Delivered: independent snapshot measurement workspace, 1–4 numeric channels, common timestamp axis, frame-based zoom/pan, A/B cursor deltas with missing-value preservation, manual reference for primary channel, local markers and private JSON review, GUI/CLI fixtures. No new ECU requests or dependencies.
 - Pending: SDK build and C# checks, visual validation, profiling, persistent annotations, real ECU target values. Next 0.9.7: workshop reports and evidence-based fault analysis. P0 remains GD101 bench, actual Q5 routes and verified GRA data. No 1.0 until validated scope, provenance/dependency audit and owner approval.
+
+## 0.9.7 checkpoint (source only)
+- Delivered: offline Mode-03 fault-case input, explicit unavailable state, chronological nominal responder comparison, manual Mode-02 frame grouping with trigger match/mismatch, four code-to-topic checks with documented provenance, private print-ready HTML report, history bridge, Avalonia page, JSON CLI and offline test fixtures. No added native requests or package dependencies.
+- Still pending: .NET build, regression suite and UI verification; full OEM diagnosis, live freeze-frame acquisition and confirmed ECU/GRA definitions; richer unified reports with independently linked telemetry; independent license/provenance audit.
+- Next 0.9.8: release/build reproducibility, executable checks and performance profiling, package manifest/license inventory, SBOM, documentation and smoke-test workflow. P0 remains local build, GD101 bench and actual Q5 routes; no release claim until verified.

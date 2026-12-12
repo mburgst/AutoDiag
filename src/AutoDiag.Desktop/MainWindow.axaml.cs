@@ -99,4 +99,26 @@ public partial class MainWindow:Window
             vm.MeasurementFileStatus("Analyse lokal gespeichert. Zeitstempel und Notizen vor Weitergabe prüfen.");
         }catch(Exception ex){vm.MeasurementFileStatus("Export fehlgeschlagen: "+ex.Message);}
     }
+    private async void OpenFaultCase_Click(object? sender, RoutedEventArgs e)
+    {
+        if(DataContext is not MainViewModel vm)return;
+        try{
+            var files=await StorageProvider.OpenFilePickerAsync(new(){Title="Befunddatei öffnen",AllowMultiple=false,FileTypeFilter=[InventoryJson]});
+            if(files.Count==0)return;
+            var path=files[0].TryGetLocalPath()??throw new InvalidOperationException("Lokale Datei erforderlich.");
+            vm.ImportFaultCase(FaultCases.Load(path));
+        }catch(Exception ex){vm.FaultCaseFileStatus("Import fehlgeschlagen; bisheriger Befund unverändert: "+ex.Message);}
+    }
+    private async void SaveFaultCase_Click(object? sender, RoutedEventArgs e)
+    {
+        if(DataContext is not MainViewModel vm)return;
+        try{
+            var report=vm.ExportFaultCase();
+            var file=await StorageProvider.SaveFilePickerAsync(new(){Title="Privaten Werkstattbericht speichern",SuggestedFileName="AutoDiag-Befund.html",DefaultExtension="html",FileTypeChoices=[new FilePickerFileType("HTML-Bericht"){Patterns=["*.html"]}],ShowOverwritePrompt=true});
+            if(file is null)return;
+            // Picker can create an empty file. Explicit save dialog authorizes replacing its selected contents.
+            using var stream=await file.OpenWriteAsync();if(stream.CanSeek){stream.Position=0;stream.SetLength(0);}using var writer=new StreamWriter(stream);await writer.WriteAsync(FaultCases.Html(report));await writer.FlushAsync();
+            vm.FaultCaseFileStatus("HTML lokal gespeichert. Vor Weitergabe prüfen.");
+        }catch(Exception ex){vm.FaultCaseFileStatus("Export fehlgeschlagen: "+ex.Message);}
+    }
 }

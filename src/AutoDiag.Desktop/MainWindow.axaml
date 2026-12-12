@@ -244,8 +244,20 @@
           <TextBlock Classes="muted" Text="Punkte: gemessene Rahmen · orange Kreuze: fehlende Werte · orange Linien: Ereignisse oder manuelle Referenz. Eigene Y-Skala je Diagramm; keine Interpolation." TextWrapping="Wrap"/>
           <Border Classes="panel"><StackPanel Spacing="8"><TextBlock Classes="h2" Text="Ereignismarkierungen"/><TextBox Text="{Binding MeasurementNote,Mode=TwoWay}" Watermark="Notiz an Cursor A" MaxLength="100"/><WrapPanel><Button Content="Markierung an A" Command="{Binding MeasurementAddMarkerCommand}" Margin="0,0,8,6"/><Button Content="Alle Markierungen entfernen" Command="{Binding MeasurementClearMarkersCommand}"/></WrapPanel><ItemsControl ItemsSource="{Binding MeasurementMarkerRows}"/></StackPanel></Border>
         </StackPanel></ScrollViewer></TabItem>
+        <TabItem Header="{Binding NavFaultCase}"><ScrollViewer><StackPanel Margin="12,16,6,6" Spacing="12">
+          <TextBlock Classes="h1" Text="Werkstattbefund"/>
+          <TextBlock Text="Standard-OBD · Offline-Auswertung · kein vollständiger Steuergerätescan" TextWrapping="Wrap"/>
+          <Border Classes="panel"><StackPanel Spacing="8">
+            <WrapPanel><Button Content="Befunddatei öffnen" Click="OpenFaultCase_Click" Margin="0,0,8,6"/><Button Content="Letzten Mode-03-Befund übernehmen" Command="{Binding FaultCaseCurrentCommand}" Margin="0,0,8,6"/><Button Content="Historienvergleich übernehmen" Command="{Binding FaultCaseHistoryCommand}" Margin="0,0,8,6"/><Button Content="Demo laden" Command="{Binding FaultCaseDemoCommand}" Margin="0,0,8,6"/></WrapPanel>
+            <TextBlock Text="Quelle und Zuordnung prüfen. Demo und manuelle Evidenz dürfen nicht vermischt werden." TextWrapping="Wrap"/>
+            <TextBox Text="{Binding FaultCaseJson,Mode=TwoWay}" AcceptsReturn="True" TextWrapping="Wrap" Height="160" Watermark="Befund-JSON"/>
+            <WrapPanel><Button Content="Auswerten" Command="{Binding FaultCaseReviewCommand}" Margin="0,0,8,6"/><Button Content="HTML-Bericht speichern" Click="SaveFaultCase_Click" IsEnabled="{Binding FaultCaseReady}" Margin="0,0,8,6"/></WrapPanel>
+            <TextBlock Text="{Binding FaultCaseStatus}" TextWrapping="Wrap"/>
+          </StackPanel></Border>
+          <Border Classes="panel"><StackPanel Spacing="8"><TextBlock Classes="h2" Text="Befund und nächste Prüfungen"/><TextBlock Text="{Binding FaultCaseSummary}" TextWrapping="Wrap"/></StackPanel></Border>
+        </StackPanel></ScrollViewer></TabItem>
       </TabControl>
     </Grid>
-    <Border Grid.Row="2" Background="#17283D" Padding="16,9"><Grid ColumnDefinitions="*,Auto"><StackPanel><TextBlock Foreground="#D4E1F1" Text="{Binding ShellFooter}" TextTrimming="CharacterEllipsis"/><TextBlock Foreground="#FFD68B" Text="{Binding ShellHardwareBusy}" IsVisible="{Binding HardwareBusy}"/></StackPanel><TextBlock Grid.Column="1" Foreground="#A8BBD3" Text="READ-ONLY DESIGN  /  v0.9.6"/></Grid></Border>
+    <Border Grid.Row="2" Background="#17283D" Padding="16,9"><Grid ColumnDefinitions="*,Auto"><StackPanel><TextBlock Foreground="#D4E1F1" Text="{Binding ShellFooter}" TextTrimming="CharacterEllipsis"/><TextBlock Foreground="#FFD68B" Text="{Binding ShellHardwareBusy}" IsVisible="{Binding HardwareBusy}"/></StackPanel><TextBlock Grid.Column="1" Foreground="#A8BBD3" Text="READ-ONLY DESIGN  /  v0.9.7"/></Grid></Border>
   </Grid>
 </Window>

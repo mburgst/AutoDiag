@@ -129,6 +129,12 @@ try{
     var d1=hs.Add(q.Id,"faults",ReportJson.Serialize(f1),"Before",captured:when);
     var d2=hs.Add(q.Id,"faults",ReportJson.Serialize(f2),"After",captured:when.AddHours(1));
     Assert(ReportJson.Serialize(hs.Compare(d1.Id,d2.Id)).Contains("notReportedInLaterResponse"),"Positive DTC responses compare without repair assertion");
+    var fcHistory=HistoryFaultCases.Create(hs,d1.Id,d2.Id);
+    Assert(fcHistory.Source=="manual-unverified"&&FaultCases.Review(fcHistory).Comparison!.NotReportedLater.SequenceEqual(new[]{"P0133"}),"History fault-case preserves source and code difference");
+    Reject(()=>HistoryFaultCases.Create(hs,d2.Id,d1.Id),"Reversed fault history rejected");
+    Reject(()=>HistoryFaultCases.Create(hs,a.Id,d2.Id),"Non-DTC history rejected");
+    var otherDtc=hs.Add(other.Id,"faults",ReportJson.Serialize(f2),"Other",captured:when.AddHours(1));
+    Reject(()=>HistoryFaultCases.Create(hs,d1.Id,otherDtc.Id),"Cross-profile fault-case rejected");
     Reject(()=>hs.Add(q.Id,"faults",ReportJson.Serialize(f2 with{Status="timeout"}),"Failed",captured:when),"Failed DTC request never stored as empty list");
     Reject(()=>hs.Add(q.Id,"faults",ReportJson.Serialize(f1 with{Codes=[]}),"Inconsistent",captured:when),"DTC payload mismatch rejected");
     Assert(HistoryStore.ParseCapture("2026-12-12T10:00:00+01:00").Offset==TimeSpan.FromHours(1),"Offset parsed");
@@ -377,3 +383,28 @@ try {
     File.WriteAllText(mwFile,"{\"first\":0,\"first\":1}");Reject(()=>MeasurementWorkbench.LoadSelection(mwFile),"Duplicate selection field rejected");
 } finally {File.Delete(mwFile);}
 Console.WriteLine("All v0.9.6 offline checks passed.");
+// v0.9.7: offline fault-case evidence and report output.
+var fcDemo=FaultCases.Demo();var fcReport=FaultCases.Review(fcDemo);
+Assert(fcReport.Source=="simulation"&&fcReport.Codes!.SequenceEqual(new[]{"P0562","P0571"}),"Fault-case source and code decoding");
+Assert(fcReport.Comparison!.NewlyReported.SequenceEqual(new[]{"P0562"})&&fcReport.Comparison.NotReportedLater.SequenceEqual(new[]{"P2181"})&&fcReport.Comparison.ReportedBoth.SequenceEqual(new[]{"P0571"}),"Chronological DTC comparison");
+Assert(fcReport.FreezeFrames.Single().Status=="code-match-unverified"&&fcReport.FreezeFrames.Single().TriggerCode=="P0571","Frame trigger code match only");
+Assert(fcReport.FreezeFrames.Single().Samples.Single(s=>s.Pid==5).Measurement!.Value==67,"Freeze coolant decode");
+Assert(fcReport.FreezeFrames.Single().Samples.Single(s=>s.Pid==66).Measurement!.Value==12.5,"Freeze voltage decode");
+var fcMissing=FaultCases.Review(fcDemo with{Current=fcDemo.Current with{Outcome="unavailable",Raw=null}});
+Assert(fcMissing.Codes is null&&fcMissing.Comparison is null&&fcMissing.FreezeFrames.Single().Status=="current-faults-unavailable","Unavailable DTC response is not empty");
+var fcEmpty=FaultCases.Review(fcDemo with{Current=fcDemo.Current with{Raw="4300"}});
+Assert(fcEmpty.Codes!.Count==0&&fcEmpty.Comparison!.NotReportedLater.Count==2,"Positive empty response is distinct");
+Assert(FaultCases.Review(fcDemo with{Freeze=[new(2,0,"4202000000"),new(5,0,"4205006B")]}).FreezeFrames.Single().Status=="no-stored-frame-indicated","Zero trigger is not a DTC");
+Assert(FaultCases.Review(fcDemo with{Freeze=[new(5,0,"4205006B")]}).FreezeFrames.Single().Status=="trigger-unavailable","No trigger inference from a value");
+Assert(FaultCases.Review(fcDemo with{Freeze=[new(2,0,"4202002181"),new(5,1,"4205016B")]}).FreezeFrames.Select(x=>x.Status).SequenceEqual(new[]{"trigger-not-in-current-response","trigger-unavailable"}),"Frame separation and unmatched trigger");
+Reject(()=>FaultCases.Review(fcDemo with{Current=fcDemo.Current with{Raw="7F0321"}}),"Negative reply rejected as positive case");
+Reject(()=>FaultCases.Review(fcDemo with{Previous=fcDemo.Previous! with{Responder="7E9"}}),"Different responder rejected");
+Reject(()=>FaultCases.Review(fcDemo with{Previous=fcDemo.Current}),"Same timestamp rejected");
+Reject(()=>FaultCases.Review(fcDemo with{Freeze=[new(5,0,"4205006B"),new(5,0,"4205006C")]}),"Duplicate frame PID rejected");
+Reject(()=>FaultCases.Review(fcDemo with{Source="live-verified"}),"Unverified case cannot become live-verified");
+Assert(FaultCases.Parse(ReportJson.Serialize(fcDemo)).Current.Raw==fcDemo.Current.Raw,"Fault-case JSON roundtrip");
+Reject(()=>FaultCases.Parse(ReportJson.Serialize(fcDemo).Replace("+00:00", "")),"Missing explicit timezone rejected");
+Reject(()=>FaultCases.Parse("{\"source\":\"simulation\",\"source\":\"manual-unverified\"}"),"Duplicate case property rejected");
+Assert(FaultCases.Html(fcReport).Contains("Werkstattbericht")&&FaultCases.Html(fcReport).Contains("simulation")&&FaultCases.Html(fcReport).Contains("Nicht erneut gemeldet"),"HTML keeps source and comparison limits");
+Assert(!FaultCases.Html(fcReport with{Responder="<script>test</script>"}).Contains("<script>"),"HTML escapes content");
+Console.WriteLine("All v0.9.7 offline checks passed.");
