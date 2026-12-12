@@ -56,7 +56,7 @@ public static class Drivers
         using var mutex=new Mutex(false,"AutoDiag.J2534.Probe.v1");
         bool held=false;
         try {
-            try {held=mutex.WaitOne(0);} catch(AbandonedMutexException) {held=true;}
+            try {held=mutex.WaitOne(0);} catch(AbandonedMutexException) {held=true;throw new InvalidOperationException("Vorheriger Worker abgebrochen. Adapter manuell prüfen und neu verbinden.");}
             if(!held) throw new InvalidOperationException("Eine andere AutoDiag-Probe läuft bereits.");
             var lib=NativeLibrary.Load(driver.LibraryPath);
             try {

@@ -4,7 +4,7 @@ using System.Runtime.InteropServices;
 using System.Reflection;
 int Run(string[] args)
 {
-    if(args.Length==0 || args[0] is "help" or "--help") {Console.WriteLine("AutoDiag 0.2 | status | drivers | probe <driver-id> --confirm | scan --demo | faults --demo [--scenario NAME] | cruise --demo [--scenario NAME] [--step ID] [--out FILE] | report FILE | assess FILE | telemetry --demo [--seconds N] [--cold] [--out FILE] | replay FILE [--csv FILE] | obd-snapshot <driver-id> --confirm-stationary [--out FILE]\nScenarios: healthy, resumeFault, brakeStuck, noData. JSON output; errors on stderr. No ECU configuration writes. Experimental standard OBD snapshot only.");return 0;}
+    if(args.Length==0 || args[0] is "help" or "--help") {Console.WriteLine("AutoDiag 0.3 | plan [ID] | signal-assess FILE | telemetry-review FILE | dtc-decode HEX | uds-dtc-decode HEX | uds-identity-decode HEX | workshop-html FILE OUTPUT | status | drivers | probe <driver-id> --confirm | scan --demo | faults --demo [--scenario NAME] | cruise --demo [--scenario NAME] [--step ID] [--out FILE] | report FILE | assess FILE | telemetry --demo [--seconds N] [--cold] [--out FILE] | replay FILE [--csv FILE] | obd-faults <driver-id> --confirm-stationary | obd-snapshot <driver-id> --confirm-stationary [--out FILE]\nScenarios: healthy, resumeFault, brakeStuck, noData. JSON output; errors on stderr. No ECU configuration writes. Experimental standard OBD snapshot only.");return 0;}
     void Print(object value)=>Console.WriteLine(ReportJson.Serialize(value));
     string? Option(string name) {var i=Array.IndexOf(args,name);return i<0?null:i+1<args.Length&&!args[i+1].StartsWith("--")?args[i+1]:throw new ArgumentException("Wert fehlt: "+name);}
     void RequireDemo(){if(!args.Contains("--demo")) throw new ArgumentException("Dieser Befehl unterstützt nur Simulation. --demo explizit angeben.");}
@@ -19,10 +19,19 @@ int Run(string[] args)
         Console.WriteLine(result.Output.Trim());
     }
     switch(args[0]) {
-        case "status": Print(new {version="0.2.0",os=RuntimeInformation.OSDescription,architecture=RuntimeInformation.ProcessArchitecture.ToString(),liveEcu="experimental-mode01-only",hardwareProbe=true,mode="read-only-development"});break;
+        case "plan": if(args.Length>2)throw new ArgumentException("plan [ID]");if(args.Length==2)Print(Workshop.Get(args[1]));else Print(Workshop.Plans);break;
+        case "signal-assess": if(args.Length!=2)throw new ArgumentException("signal-assess FILE");if(new FileInfo(args[1]).Length>64000)throw new InvalidDataException("Signalmatrix zu groß.");Print(SignalMatrix.Analyze(File.ReadAllText(args[1])));break;
+        case "telemetry-review": if(args.Length!=2)throw new ArgumentException("telemetry-review FILE");Print(RecordingReview.Analyze(Telemetry.Load(args[1])));break;
+        case "uds-dtc-decode": if(args.Length!=2)throw new ArgumentException("uds-dtc-decode HEX");Print(UdsEvidence.Dtcs(args[1]));break;
+        case "uds-identity-decode": if(args.Length!=2)throw new ArgumentException("uds-identity-decode HEX");Print(UdsEvidence.Identity(args[1]));break;
+        case "dtc-decode": if(args.Length!=2)throw new ArgumentException("dtc-decode HEX (ISO-TP Nutzdaten)");Print(ObdFaults.ParseHex(args[1]));break;
+        case "workshop-html": if(args.Length!=3)throw new ArgumentException("workshop-html SIGNAL-CSV OUTPUT.html");if(new FileInfo(args[1]).Length>64000)throw new InvalidDataException("Signalmatrix zu groß.");var evidence=SignalMatrix.Analyze(File.ReadAllText(args[1]));WorkshopHtml.Save(args[2],"Tempomat · manuelle Auswertung",evidence.Source,ReportJson.Serialize(evidence));Print(new{source=evidence.Source,path=args[2]});break;
+        case "status": Print(new {version="0.3.0",os=RuntimeInformation.OSDescription,architecture=RuntimeInformation.ProcessArchitecture.ToString(),liveEcu="experimental-mode01-and-mode03",hardwareProbe=true,mode="read-only-development"});break;
         case "drivers": Print(new {source="windows-registry",supported=OperatingSystem.IsWindows(),drivers=Drivers.Discover()});break;
         case "probe": if(args.Length!=3||args[2]!="--confirm") throw new ArgumentException("probe <driver-id> --confirm erforderlich.");Worker("_probe-worker",args[1]);break;
         case "_probe-worker": if(args.Length!=3||args[2]!="--internal-worker")throw new ArgumentException("Interner Worker; öffentliche Befehle verwenden.");Print(Drivers.Probe(args[1]));break;
+        case "_fault-worker": if(args.Length!=3||args[2]!="--internal-worker")throw new ArgumentException("Interner Worker; öffentliche Befehle verwenden.");Print(StandardObd.ReadFaults(args[1]));break;
+        case "obd-faults": if(args.Length!=3||args[2]!="--confirm-stationary")throw new ArgumentException("obd-faults <driver-id> --confirm-stationary. Erst nach geprüfter Mode-01-Verbindung; Motor aus, Fahrzeug steht.");Worker("_fault-worker",args[1]);break;
         case "_obd-worker": if(args.Length!=3||args[2]!="--internal-worker")throw new ArgumentException("Interner Worker; öffentliche Befehle verwenden.");Print(StandardObd.ReadSnapshot(args[1]));break;
         case "obd-snapshot": if(args.Length<3||args[2]!="--confirm-stationary")throw new ArgumentException("obd-snapshot <driver-id> --confirm-stationary [--out FILE] erforderlich. Nur nach erfolgreicher Probe, Motor aus, Fahrzeug steht.");Worker("_obd-worker",args[1],Option("--out"));break;
         case "scan": RequireDemo();Print(new {source=Demo.Source,vehicle=Demo.Vehicle,modules=Demo.Modules});break;

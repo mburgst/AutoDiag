@@ -23,4 +23,29 @@ Assert(ObdMode01.Supports(0,new byte[]{0x41,0,8,0,0,1},5)&&ObdMode01.Supports(0,
 Assert(StandardObd.NativeMessageSize==4152,"Native message layout 04.04");
 var demo=Telemetry.MakeDemo(120,true);Telemetry.Validate(demo);Assert(demo.Frames.Count==120&&demo.Frames[^1].Values.Single(x=>x.Id=="coolant").Value<70,"Synthetic cold scenario");
 var tmp=Path.GetTempFileName();try{Telemetry.Save(demo,tmp);Assert(Telemetry.Load(tmp).Frames.Count==120,"Telemetry roundtrip");Telemetry.Csv(demo,tmp);Assert(File.ReadLines(tmp).Count()==1+120*ObdMode01.Pids.Count,"CSV row count");try{Telemetry.Validate(demo with{Source="obd-mode01-experimental"});throw new Exception("Source relabel accepted");}catch(InvalidDataException){Console.WriteLine("PASS: Synthetic data cannot be trivially relabelled");}}finally{File.Delete(tmp);}
-Console.WriteLine("All v0.2 checks passed.");
+Assert(Workshop.Plans.Count==6&&Workshop.Get("cruise").Checks.Any(x=>x.Module=="16 / 01"),"Vehicle-specific plan catalog");
+var matrix=SignalMatrix.Analyze(SignalMatrix.Template);
+Assert(matrix.Source=="manual-unverified"&&matrix.Findings.All(f=>f.Result.Contains("unvollständig")||f.Result.Contains("Keine vollständigen")),"Empty matrix never yields good signal");
+var testMatrix=SignalMatrix.Analyze("step;channel;before;during;after\nresume;16;0;1;0\nresume;01;0;0;0\noff;16;1;0;0\noff;01;1;0;0");
+Assert(testMatrix.Findings.Single(f=>f.Step=="resume").Result.Contains("Motorwert unverändert"),"Compare steering and engine signal");
+Assert(testMatrix.Findings.Single(f=>f.Step=="off").Result.Contains("wie erwartet"),"Latching OFF semantics");
+var stuck=SignalMatrix.Analyze("step;channel;before;during;after\nbrake-pedal;01;1;1;1");
+Assert(stuck.Findings.Single(x=>x.Step=="brake-pedal").Result.Contains("auffällig"),"Stuck brake is not a pass");
+void Reject(Action a,string label){try{a();throw new Exception("Accepted: "+label);}catch(InvalidDataException){Console.WriteLine("PASS: "+label);}}
+Reject(()=>SignalMatrix.Analyze("step;channel;before;during;after\nset;01;0;1;0\nset;01;0;1;0"),"Duplicate signal rejected");
+Reject(()=>SignalMatrix.Analyze("step;channel;before;during;after\nset;01;0;2;0"),"Invalid bit rejected");
+var dtcs=ObdFaults.ParseHex("43 02 04 20 01 33");Assert(dtcs.Codes.SequenceEqual(new[]{"P0420","P0133"})&&dtcs.Source=="offline-unverified","Mode03 CAN decoding");
+Assert(ObdFaults.Decode(0xC1,0x23)=="U0123"&&ObdFaults.Decode(0x80,0x12)=="B0012"&&ObdFaults.Decode(0x40,0x12)=="C0012","DTC categories");
+Assert(ObdFaults.ParseHex("43 00").Codes.Count==0,"Positive zero DTC response");
+Reject(()=>ObdFaults.ParseHex("43 02 04 20"),"Truncated DTC reply rejected");
+Reject(()=>ObdFaults.ParseHex("7F 03 21"),"Negative reply never zero faults");
+Reject(()=>ObdFaults.ParseHex("43 01 00 00"),"Null DTC rejected");
+var review=RecordingReview.Analyze(Telemetry.MakeDemo(601,true));Assert(review.Source=="simulation"&&review.DurationSeconds==600&&review.Observations.Any(x=>x.Contains("unter 75")),"Cold demo descriptive analysis");
+var shortReview=RecordingReview.Analyze(Telemetry.MakeDemo(1));Assert(shortReview.Observations.Any(x=>x.Contains("zu kurz")),"Snapshot not sufficient for warm-up");
+Assert(WorkshopHtml.Render("<x>","manual-unverified","<script>alert(1)</script>").Contains("&lt;script&gt;")&&!WorkshopHtml.Render("x","x","<script>").Contains("<script>"),"HTML injection escaped");
+var ud=UdsEvidence.Dtcs("59 02 0F 12 34 56 89");Assert(ud.Records.Single().RawCode=="123456"&&ud.Records[0].SupportedSetFlags.SequenceEqual(new[]{"testFailed","confirmedDtc"})&&ud.Records[0].UnsupportedSetBits=="80","UDS status mask respects unsupported bits");
+Reject(()=>UdsEvidence.Dtcs("59 02 FF 12 34"),"Truncated UDS DTC rejected");
+Reject(()=>UdsEvidence.Dtcs("7F 19 78"),"UDS negative response rejected");
+Assert(UdsEvidence.Identity("62 F1 89 30 30 31 32").PrintableAscii=="0012","Offline ECU identity ASCII preview");
+Reject(()=>UdsEvidence.Identity("62 F1 90 30"),"VIN identifier excluded");
+Console.WriteLine("All v0.3 checks passed.");

@@ -1,0 +1,39 @@
+using System.Text.Json;
+using System.Windows.Input;
+using AutoDiag.Core;
+using AutoDiag.J2534;
+namespace AutoDiag.Desktop;
+public sealed partial class MainViewModel
+{
+    private string? _probedDriverId;
+    private string? _snapshotDriverId;
+    private bool _confirmStationary;
+    public bool ConfirmStationary{get=>_confirmStationary;set{_confirmStationary=value;Notify();}}
+    private string _ecuStatus="Keine reale ECU-Abfrage durchgeführt.";
+    public string EcuStatus{get=>_ecuStatus;private set{_ecuStatus=value;Notify();}}
+    private string _realFaultText="Keine reale Mode-03-Abfrage durchgeführt.";
+    public string RealFaultText{get=>_realFaultText;private set{_realFaultText=value;Notify();}}
+    public ICommand SnapshotCommand{get;private set;}=null!;
+    public ICommand ReadDtcCommand{get;private set;}=null!;
+    private void InitializeHardwareDiagnostics(){SnapshotCommand=new ActionCommand(async _=>await QueryEcu(false));ReadDtcCommand=new ActionCommand(async _=>await QueryEcu(true));}
+    private void InvalidateHardware(){_probedDriverId=null;_snapshotDriverId=null;ConfirmStationary=false;}
+    private async Task QueryEcu(bool faults)
+    {
+        if(HardwareBusy)return;
+        var driver=SelectedDriver;var path=WorkerPath;
+        if(!ConfirmStationary){EcuStatus="Fahrzeug steht, Motor aus, Zündung an; jede experimentelle Abfrage ausdrücklich bestätigen.";return;}
+        ConfirmStationary=false;
+        if(driver is null||_probedDriverId!=driver.Id||(faults&&_snapshotDriverId!=driver.Id)){EcuStatus="Zuerst erfolgreichen Adaptertest, danach erfolgreichen Standard-OBD-Snapshot für denselben Treiber durchführen.";return;}
+        if(!OperatingSystem.IsWindows()||!File.Exists(path)){EcuStatus="Passender Windows-Worker fehlt.";InvalidateHardware();return;}
+        HardwareBusy=true;EcuStatus=faults?"Experimentelle Mode-03-Abfrage läuft …":"Experimentelle Mode-01-Abfrage läuft …";
+        if(faults)RealFaultText="Abfrage läuft; vorheriges Ergebnis nicht mehr aktuell.";
+        else _snapshotDriverId=null;
+        try{
+            var r=await ProbeWorker.RunAsync(path,[faults?"obd-faults":"obd-snapshot",driver.Id,"--confirm-stationary"],TimeSpan.FromSeconds(35));
+            if(r.ExitCode!=0)throw new IOException(r.Error);
+            if(SelectedDriver?.Id!=driver.Id||WorkerPath!=path)throw new InvalidOperationException("Treiber oder Worker während der Abfrage geändert; Ergebnis nicht übernommen.");
+            if(faults){var f=JsonSerializer.Deserialize<ObdFaultReport>(r.Output,ReportJson.Options)??throw new InvalidDataException("Leere Worker-Antwort.");var decoded=ObdFaults.ParseHex(f.Raw);if(f.Source!="obd-mode03-experimental"||f.Responder!="7E8"||f.Status!="positive-response"||f.Codes is null||!f.Codes.SequenceEqual(decoded.Codes))throw new InvalidDataException("Inkonsistente DTC-Antwort.");RealFaultText=$"EXPERIMENTELL · Antwortgeber {f.Responder}\n"+(f.Codes.Count==0?"Positive Antwort ohne bestätigte Standard-DTCs":string.Join("\n",f.Codes))+"\nRohdaten: "+f.Raw+"\n"+decoded.Limitation;EcuStatus="Mode 03 abgeschlossen; kein OEM-Komplettscan.";}
+            else {var snapshot=JsonSerializer.Deserialize<TelemetryRecording>(r.Output,ReportJson.Options)??throw new InvalidDataException("Leere Worker-Antwort.");Telemetry.Validate(snapshot);if(snapshot.Source!="obd-mode01-experimental"||snapshot.Frames.Count!=1)throw new InvalidDataException("Falscher Snapshot-Typ.");_timer.Stop();_recording=snapshot;_replaying=false;UpdateTelemetry();TelemetryStatus="Experimentelle ECU-Momentaufnahme · nicht verifizierte Fahrzeugidentität.";bool complete=snapshot.Frames[0].Values.Any(x=>x.Quality=="ok")&&snapshot.Frames[0].Values.All(x=>x.Quality is "ok" or "unsupported");if(complete)_snapshotDriverId=driver.Id;else InvalidateHardware();EcuStatus=complete?"Standard-OBD-Antwort erhalten. Messwerte im Live-Daten-Tab.":"Unvollständige oder fehlende Antwort. Keine weitere ECU-Abfrage; Adapter/Verbindung prüfen.";}
+        }catch(Exception ex){EcuStatus="Abfrage fehlgeschlagen: "+ex.Message;if(faults)RealFaultText="Keine gültige Antwort; keine Aussage über Fehlerfreiheit.";InvalidateHardware();}finally{HardwareBusy=false;}
+    }
+}

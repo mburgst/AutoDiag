@@ -1,0 +1,24 @@
+name: Build and offline checks
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  checks:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - run: dotnet restore AutoDiag.slnx
+      - run: dotnet build AutoDiag.slnx --configuration Release --no-restore
+      - run: dotnet run --project tests/AutoDiag.Checks --configuration Release --no-build
+      - run: dotnet run --project src/AutoDiag.Cli --configuration Release --no-build -- status
+      - run: dotnet run --project src/AutoDiag.Cli --configuration Release --no-build -- plan cruise

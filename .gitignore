@@ -6,3 +6,16 @@ artifacts/
 *.user
 *.jsonl
 AutoDiag-demo.json
+# Diagnostic recordings and local settings must not be published
+**/sessions/
+**/recordings/
+**/private/
+*.db
+*.db-shm
+*.db-wal
+AutoDiag-*.json
+AutoDiag-*.csv
+AutoDiag-*.html
+snapshot.json
+*.user.json
+.env

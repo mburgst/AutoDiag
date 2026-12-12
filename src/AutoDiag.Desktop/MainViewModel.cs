@@ -44,10 +44,10 @@ public sealed partial class MainViewModel:INotifyPropertyChanged
         ThemeCommand=new ActionCommand(_=>{if(Application.Current is {} app)app.RequestedThemeVariant=app.ActualThemeVariant==ThemeVariant.Dark?ThemeVariant.Light:ThemeVariant.Dark;});
         ResetCommand=new ActionCommand(_=>Reset());NextCommand=new ActionCommand(_=>{if(Progress<CruiseSession.Steps.Count)_session.Capture(CruiseSession.Steps[Progress].Id);Update();});
         AllCommand=new ActionCommand(_=>{foreach(var step in CruiseSession.Steps)_session.Capture(step.Id);Update();});
-        DriversCommand=new ActionCommand(_=>{try{DriverList=Drivers.Discover();SelectedDriver=DriverList.FirstOrDefault(x=>x.FileExists && x.Api=="04.04");DriverStatus=!OperatingSystem.IsWindows()?"Treibererkennung nur unter Windows.":$"{DriverList.Count} registrierte J2534-Einträge (nicht zwingend angeschlossen).";}catch(Exception ex){DriverList=[];SelectedDriver=null;DriverStatus=ex.Message;}});
+        DriversCommand=new ActionCommand(_=>{try{DriverList=Drivers.Discover();SelectedDriver=null;ConfirmHardware=false;DriverStatus=!OperatingSystem.IsWindows()?"Treibererkennung nur unter Windows.":$"{DriverList.Count} registrierte J2534-Einträge (nicht zwingend angeschlossen).";}catch(Exception ex){DriverList=[];SelectedDriver=null;DriverStatus=ex.Message;}});
         SaveCommand=new ActionCommand(_=>{try{ReportJson.Save(_session.Report(),ReportPath);RefreshReport();ReportStatus="Demo-Bericht gespeichert: "+ReportPath;}catch(Exception ex){ReportStatus="Fehler: "+ex.Message;}});
         LoadCommand=new ActionCommand(_=>{try{ReportText=ReportJson.Serialize(ReportJson.Load(ReportPath));ReportStatus="Replay: importierter Demo-Bericht, aktuelle Sitzung unverändert.";}catch(Exception ex){ReportStatus="Fehler: "+ex.Message;}});
-        RefreshReportCommand=new ActionCommand(_=>RefreshReport());RefreshReport();InitializeWorkbench();
+        RefreshReportCommand=new ActionCommand(_=>RefreshReport());RefreshReport();InitializeWorkbench();InitializeDiagnostics();InitializeHardwareDiagnostics();
     }
     private void Reset(){_session=new((Scenario)ScenarioIndex);Update();}
     private void Update(){foreach(var n in new[]{nameof(Progress),nameof(ProgressText),nameof(CurrentInstruction),nameof(Rows),nameof(Findings),nameof(Faults),nameof(FaultSummary),nameof(AssessmentText)})Notify(n);RefreshReport();}

@@ -3,7 +3,7 @@ using System.Runtime.InteropServices;
 using AutoDiag.Core;
 namespace AutoDiag.J2534;
 
-// Experimental SAE J1979 Mode 01 only, 11-bit ISO15765, 500 kbit/s.
+// Experimental SAE J1979 Mode 01 and confirmed DTC Mode 03, 11-bit ISO15765, 500 kbit/s.
 // No raw command surface, other services, address scan, or automatic fallback.
 public static class StandardObd
 {
@@ -22,7 +22,9 @@ public static class StandardObd
     [UnmanagedFunctionPointer(CallingConvention.StdCall)] private delegate int Transfer(uint channel,ref Msg msg,ref uint count,uint timeout);
     [UnmanagedFunctionPointer(CallingConvention.StdCall)] private delegate int Ioctl(uint device,uint id,IntPtr input,out uint value);
     public static int NativeMessageSize=>Marshal.SizeOf<Msg>();
-    public static TelemetryRecording ReadSnapshot(string driverId)
+    public static TelemetryRecording ReadSnapshot(string driverId)=> (TelemetryRecording)Read(driverId,false);
+    public static ObdFaultReport ReadFaults(string driverId)=> (ObdFaultReport)Read(driverId,true);
+    private static object Read(string driverId,bool faultsOnly)
     {
         if(!OperatingSystem.IsWindows())throw new PlatformNotSupportedException("Windows erforderlich.");
         var d=Drivers.Discover().SingleOrDefault(x=>x.Id==driverId)??throw new ArgumentException("Treiber nicht gefunden.");
@@ -44,8 +46,10 @@ public static class StandardObd
                     try{
                         var mask=Msg.Create(255,255,255,255);var pattern=Msg.Create(0,0,7,0xE8);var flow=Msg.Create(0,0,7,0xE0);
                         Check(filter(channel,3,ref mask,ref pattern,ref flow,out _),"StartMsgFilter");
-                        byte[]? Query(byte pid){
-                            var request=Msg.Create(0,0,7,0xE0,1,pid);uint n=1;Check(write(channel,ref request,ref n,300),"WriteMsgs (nur Mode 01)");if(n!=1)throw new IOException("Keine Nachricht gesendet.");
+                        byte[]? Query(byte? pid){
+                            if((pid is null)!=faultsOnly)throw new InvalidOperationException("Falscher Abfragemodus.");
+                            var service=(byte)(pid is null?3:1);
+                            var request=pid is byte p?Msg.Create(0,0,7,0xE0,1,p):Msg.Create(0,0,7,0xE0,3);uint n=1;Check(write(channel,ref request,ref n,300),"WriteMsgs (nur Mode 01 / 03)");if(n!=1)throw new IOException("Keine Nachricht gesendet.");
                             var timer=Stopwatch.StartNew();while(timer.ElapsedMilliseconds<800){
                                 var response=Msg.Create();n=1;int rc=read(channel,ref response,ref n,100);
                                 if(rc!=0&&rc!=0x09&&rc!=0x10)Check(rc,"ReadMsgs");
@@ -53,10 +57,11 @@ public static class StandardObd
                                 if(n!=1||response.ProtocolId!=Iso15765||response.RxStatus!=0||response.DataSize<6||response.DataSize>4128)continue;
                                 var data=response.Data;if(data[0]!=0||data[1]!=0||data[2]!=7||data[3]!=0xE8)continue;
                                 int end=(int)response.DataSize;if(response.ExtraDataIndex>=6&&response.ExtraDataIndex<response.DataSize)end=(int)response.ExtraDataIndex;
-                                var bytes=data[4..end];if(bytes.Length>=2&&bytes[0]==0x41&&bytes[1]==pid)return bytes;
-                                if(bytes.Length>=3&&bytes[0]==0x7F&&bytes[1]==1)throw new IOException($"ECU lehnt Mode 01 ab (NRC 0x{bytes[2]:X2}).");
+                                var bytes=data[4..end];if(bytes.Length>=2&&bytes[0]==service+0x40&&(pid is null||bytes[1]==pid.Value))return bytes;
+                                if(bytes.Length>=3&&bytes[0]==0x7F&&bytes[1]==service)throw new IOException($"ECU lehnt Mode {service:X2} ab (NRC 0x{bytes[2]:X2}).");
                             }return null;
                         }
+                        if(faultsOnly){var payload=Query(null)??throw new TimeoutException("Keine positive Mode-03-Antwort; keine Aussage über Fehlerfreiheit.");return ObdFaults.Parse(payload,"obd-mode03-experimental","7E8");}
                         var pages=new Dictionary<byte,byte[]>();var p0=Query(0)??throw new TimeoutException("Keine Antwort auf standardisierte Mode-01-PID-00-Abfrage. Kein weiterer Versuch.");pages[0]=p0;
                         if(ObdMode01.Supports(0,p0,0x20)){var p20=Query(0x20)??throw new TimeoutException("PID-20-Bitmap fehlt.");pages[0x20]=p20;if(ObdMode01.Supports(0x20,p20,0x40))pages[0x40]=Query(0x40)??throw new TimeoutException("PID-40-Bitmap fehlt.");}
                         var values=new List<Measurement>();bool stop=false;

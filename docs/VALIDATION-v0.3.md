@@ -1,0 +1,3 @@
+# Validation v0.3.0
+
+Static checks: XML/XAML parses, project/solution references exist, GUI command names present in sources, 9 tab elements. Project files inspected for obvious private address/name, binary artifacts, and packaging issues. This is not a C# compiler, a binding check, license audit or a security audit. Regression checks added for manual evidence, DTC parsing, UDS parsing, telemetry review, HTML encoding. Not executed: no .NET SDK, network DNS blocked installation. Windows/Linux GitHub Actions workflow provided but never executed. No GD101 or vehicle available. OEM addresses/measurements not verified. Do not mark the build or live functionality supported until verified. Earlier validation report refers to v0.2.0.
