@@ -41,9 +41,11 @@ public sealed partial class MainViewModel
     public string DefinitionPath{get=>_definitionPath;set{_definitionPath=value;Notify();OfflineResult="Eingabe geändert; bitte neu prüfen.";}}
     public string TracePath{get=>_tracePath;set{_tracePath=value;Notify();OfflineResult="Eingabe geändert; bitte neu prüfen.";}}
     public string OfflineResult{get=>_offlineResult;private set{_offlineResult=value;Notify();}}
+    public ICommand DefinitionProfilesCommand{get;private set;}=null!;
     public ICommand DefinitionInspectCommand{get;private set;}=null!;
     public ICommand TraceInspectCommand{get;private set;}=null!;
     private void InitializeOfflineTools(){
+        DefinitionProfilesCommand=new ActionCommand(_=>OfflineAction(()=>MeasurementDefinitions.Profiles(MeasurementDefinitions.Load(DefinitionPath))));
         DefinitionInspectCommand=new ActionCommand(_=>OfflineAction(()=>MeasurementDefinitions.Load(DefinitionPath)));
         TraceInspectCommand=new ActionCommand(_=>OfflineAction(()=>OfflineUdsTrace.Load(TracePath)));
     }

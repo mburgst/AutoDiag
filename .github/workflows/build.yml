@@ -68,6 +68,8 @@ jobs:
       - run: python tools/check_workflow_reference.py
       - run: dotnet run --project src/AutoDiag.Cli --configuration Release --no-build -- dossier review examples/dossier-demo.json
       - run: dotnet run --project src/AutoDiag.Cli --configuration Release --no-build -- guided-signals examples/dossier-demo.json
+      - run: dotnet run --project src/AutoDiag.Cli --configuration Release --no-build -- acquisition-plan examples/dossier-demo.json
+      - run: dotnet run --project src/AutoDiag.Cli --configuration Release --no-build -- definition-profiles examples/definitions-demo.json DEMO DEMO-A 0001 synthetic
       - run: dotnet run --project src/AutoDiag.Cli --configuration Release --no-build -- dossier merge-digital examples/dossier-demo.json examples/digital-resume-demo.json dossier-ci.json
       - run: dotnet run --project src/AutoDiag.Cli --configuration Release --no-build -- dossier html dossier-ci.json dossier-ci.html
       - run: dotnet run --project src/AutoDiag.Cli --configuration Release --no-build -- dossier diff examples/dossier-demo.json dossier-ci.json

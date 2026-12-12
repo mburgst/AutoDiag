@@ -28,9 +28,9 @@ internal static class DossierCommands
             case "merge-digital" when args.Length==5:return Save(args[4],DiagnosticDossier.MergeDigital(DiagnosticDossier.Load(args[2]),DigitalSignals.Load(args[3])));
             case "note" when args.Length==8:return Save(args[7],DiagnosticDossier.Annotate(DiagnosticDossier.Load(args[2]),args[3],args[4],args[5],args[6]));
             case "html" when args.Length==4:
-                var report=DiagnosticDossier.Review(DiagnosticDossier.Load(args[2]));
-                DiagnosticDossier.SaveNewText(args[3],WorkshopHtml.Render("AutoDiag · Diagnoseakte",report.Source,DiagnosticDossier.Summary(report)));
-                return new {source=report.Source,path=args[3],privacy="private-review-before-sharing"};
+                var caseForHtml=DiagnosticDossier.Load(args[2]);
+                DiagnosticDossier.SaveNewText(args[3],MeasurementAcquisitionPlan.CaseHtml(caseForHtml));
+                return new {source=caseForHtml.Source,path=args[3],privacy="private-review-before-sharing"};
             default:throw new ArgumentException("dossier help | demo | review FILE | diff BEFORE AFTER | cruise CSV GEARBOX NEW_FILE | telemetry TOPIC FILE CONTEXT NEW_FILE | attach-faults CASE FAULTS NEW_FILE | attach-events CASE PACKAGE NEW_FILE | attach-workflow CASE PACKAGE NEW_FILE | remove-workflow CASE NEW_FILE | archive-signals CASE EARLIER LABEL NEW_FILE | signal-archive CASE | merge-digital CASE DIGITAL NEW_FILE | note CASE REVISION STEP_ID reviewed|blocked|deferred TEXT NEW_FILE | html CASE NEW_HTML");
         }
     }

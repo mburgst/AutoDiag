@@ -896,3 +896,37 @@ Assert(obd23.Checks.Single() is {Code:"P0571",Evidence:"confirmed-reported"},"Co
 Assert(StandardObdReview.Analyze(null,"4300","47010562",null).Checks.Single() is {Evidence:"pending-reported",Area:"Bordnetz"},"Pending code adds qualified domain check");
 Assert(StandardObdReview.Analyze(null,"4300","4700","4A010571").Checks.Single().NextCheck.Contains("historische"),"Permanent-only check acknowledges historical possibility");
 Assert(StandardObdReview.Analyze(null,null,null,null).Checks.Count==0,"Missing groups do not create checks");
+
+// v0.9.24 — acquisition plan and exact offline ECU profiles.
+var acquire24=MeasurementAcquisitionPlan.Review(DiagnosticDossier.Demo());
+Assert(acquire24.Source=="simulation"&&acquire24.Items.Count==18,"Acquisition plan preserves synthetic origin and all logical signal channels");
+Assert(acquire24.Items.Single(x=>x.Id=="resume.01") is {State:"verify-observation",Known:3,LastKnownAt:null},"Unchanged signal is observed but needs verification; absolute time unknown");
+Assert(acquire24.Items.Single(x=>x.Id=="resume.16") is {State:"observed",Known:3},"Observed signal is not a missing value");
+Assert(acquire24.Items.Single(x=>x.Id=="set.01") is {State:"missing",Known:0},"Missing signal explicitly classified");
+Assert(acquire24.Items.Single(x=>x.Id=="clutch.01").State=="context-required","Unknown gearbox requires context");
+Assert(acquire24.Items.Single(x=>x.Id=="gra-inhibit").State=="definition-required","Inhibit definition remains unavailable");
+Assert(MeasurementAcquisitionPlan.Review(DiagnosticDossier.NewCruise(SignalMatrix.Template,"automatic")).Items.Single(x=>x.Id=="clutch.01").State=="not-applicable","Automatic gearbox not given a clutch test");
+var partial24=MeasurementAcquisitionPlan.Review(DiagnosticDossier.NewCruise("step;channel;before;during;after\nresume;01;0;;0","manual"));
+Assert(partial24.Items.Single(x=>x.Id=="resume.01") is {State:"partial",Known:2},"Partial phases stay partial");
+var recording24=Telemetry.MakeDemo(3);
+var numeric24=MeasurementAcquisitionPlan.Review(DiagnosticDossier.NewTelemetry("coolant",recording24,"cold-start"));
+Assert(numeric24.Items.Count==5&&numeric24.Items.All(x=>x.Module=="standard-obd"&&x.Known==3&&x.LastKnownAt==recording24.Frames[^1].CapturedAt),"Numeric profile preserves sample coverage and timestamp, without guessing physical ECU");
+var incomplete24=recording24 with{Source="obd-mode01-experimental",Frames=recording24.Frames.Select((f,i)=>f with{Values=f.Values.Select(v=>v.Id=="coolant"?v with{Value=null,Quality="unsupported"}:v.Id=="rpm"&&i==2?v with{Value=null,Quality="no-response"}:v with{Quality="ok"}).ToArray()}).ToArray()};
+var coverage24=MeasurementAcquisitionPlan.Review(DiagnosticDossier.NewTelemetry("coolant",incomplete24,"unknown"));
+Assert(coverage24.Items.Single(x=>x.Id=="coolant") is {State:"reported-unsupported",Known:0,ReportedUnsupported:3,LastKnownAt:null},"Explicit unsupported is not a timeout or zero value");
+Assert(coverage24.Items.Single(x=>x.Id=="rpm") is {State:"partial",Known:2,ReportedUnsupported:0} rpm24&&rpm24.LastKnownAt==recording24.Frames[1].CapturedAt,"Last known frame is not fabricated from last missing frame");
+Assert(coverage24.RecordingStart==recording24.Frames[0].CapturedAt&&coverage24.RecordingEnd==recording24.Frames[^1].CapturedAt,"Recording window retained");
+var one24=MeasurementAcquisitionPlan.Review(DiagnosticDossier.NewTelemetry("battery",Telemetry.MakeDemo(1),"unknown"));
+Assert(one24.Items.Any(x=>x.Id=="time-series"&&x.State=="context-required"),"Single frame not a time series");
+Assert(MeasurementAcquisitionPlan.CaseHtml(DiagnosticDossier.Demo()).Contains("Messwertplan"),"HTML includes acquisition plan");
+var profiles24=MeasurementDefinitions.Profiles(defs);
+Assert(profiles24.Profiles.Single() is {Source:"simulation",SignalIds.Count:2},"Definitions grouped by complete fingerprint");
+Assert(MeasurementDefinitions.Profiles(defs,fp with{SoftwareVersion="0002"}).Profiles.Count==0,"No version fallback");
+Assert(MeasurementDefinitions.Profiles(defs,fp with{PartNumber="demo-a"}).Profiles.Count==0,"No case-insensitive fuzzy match");
+Assert(MeasurementDefinitions.Profiles(defs,fp with{Module="01"}).Profiles.Count==0,"No logical module fallback");
+Assert(MeasurementDefinitions.Profiles(defs with{Signals=[manualDef]}).Profiles.Single().Source=="manual-unverified","Local profile is not live verified");
+var defJson24=ReportJson.Serialize(defs);
+Assert(MeasurementDefinitions.Parse(defJson24).Signals.Count==2,"Strict definition roundtrip");
+Reject(()=>MeasurementDefinitions.Parse(defJson24.Replace("\"signed\": false,","")),"Missing signed field rejected");
+Reject(()=>MeasurementDefinitions.Parse(defJson24.Replace("\"signed\": false,","\"signed\": false, \"signed\": true,")),"Duplicate signed field rejected");
+Reject(()=>MeasurementDefinitions.Parse(defJson24.Replace("\"signed\": false,","\"signed\": false, \"canRoute\": \"7E0\",")),"Unknown definition field rejected");

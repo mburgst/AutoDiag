@@ -1,3 +1,4 @@
+using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 namespace AutoDiag.Core;
@@ -11,21 +12,57 @@ public record DefinitionCatalog(string Schema, IReadOnlyList<SignalDefinition> S
 public record DecodedSignal(string Source, string DefinitionId, EcuFingerprint Ecu, double? Value,
     string Unit, string Quality, string RawHex, string Provenance);
 
+public sealed record DefinitionProfile(EcuFingerprint Ecu,string Source,IReadOnlyList<string> SignalIds);
+public sealed record DefinitionProfileReview(string Schema,IReadOnlyList<DefinitionProfile> Profiles,string Limitation);
+
 public static class MeasurementDefinitions
 {
+    public const int MaxBytes=256_000;
     public static DefinitionCatalog Load(string path)
     {
-        if (new FileInfo(path).Length > 256_000) throw new InvalidDataException("Definitionsdatei zu groß.");
-        var options = new JsonSerializerOptions(ReportJson.Options) { UnmappedMemberHandling = JsonUnmappedMemberHandling.Disallow };
-        var catalog = JsonSerializer.Deserialize<DefinitionCatalog>(File.ReadAllText(path), options)
-            ?? throw new InvalidDataException("Leere Definitionsdatei.");
-        Validate(catalog); return catalog;
+        using var stream=File.OpenRead(path);
+        if(stream.Length>MaxBytes)throw new InvalidDataException("Definitionsdatei zu groß.");
+        var buffer=new byte[checked((int)stream.Length)+1];int n=stream.ReadAtLeast(buffer,buffer.Length,false);
+        if(n!=buffer.Length-1)throw new InvalidDataException("Dateigröße während des Lesens verändert.");
+        try{return Parse(new UTF8Encoding(false,true).GetString(buffer,0,n).TrimStart('\uFEFF'));}
+        catch(DecoderFallbackException ex){throw new InvalidDataException("Ungültiges UTF-8.",ex);}
+    }
+    public static DefinitionCatalog Parse(string text)
+    {
+        if(text is null||Encoding.UTF8.GetByteCount(text)>MaxBytes)throw new InvalidDataException("Definitionsdatei fehlt oder ist zu groß.");
+        try{
+            using var doc=JsonDocument.Parse(text,new JsonDocumentOptions{MaxDepth=12});
+            static void Fields(JsonElement item,string[] expected){
+                if(item.ValueKind!=JsonValueKind.Object||!item.EnumerateObject().Select(p=>p.Name).Order(StringComparer.Ordinal).SequenceEqual(expected.Order(StringComparer.Ordinal)))
+                    throw new InvalidDataException("Unbekannte, doppelte oder fehlende Definitionsfelder.");
+            }
+            var root=doc.RootElement;Fields(root,["schema","signals"]);
+            var signals=root.GetProperty("signals");
+            if(signals.ValueKind!=JsonValueKind.Array||signals.GetArrayLength() is <1 or >256)throw new InvalidDataException("Ungültige Definitionsliste.");
+            foreach(var item in signals.EnumerateArray()){
+                Fields(item,["id","label","unit","ecu","responsePrefixHex","payloadBytes","offset","width","byteOrder","signed","factor","bias","bit","provenance","validation"]);
+                Fields(item.GetProperty("ecu"),["module","partNumber","softwareVersion","protocol"]);
+            }
+            var options=new JsonSerializerOptions(ReportJson.Options){PropertyNameCaseInsensitive=false,UnmappedMemberHandling=JsonUnmappedMemberHandling.Disallow};
+            var catalog=root.Deserialize<DefinitionCatalog>(options)??throw new InvalidDataException("Leere Definitionsdatei.");
+            Validate(catalog);return catalog;
+        }catch(JsonException ex){throw new InvalidDataException("Ungültiges Definitions-JSON.",ex);}
+    }
+    public static DefinitionProfileReview Profiles(DefinitionCatalog catalog,EcuFingerprint? identity=null)
+    {
+        Validate(catalog);
+        if(identity is not null&&!Fingerprint(identity))throw new InvalidDataException("Ungültiger ECU-Fingerprint.");
+        var profiles=catalog.Signals.Where(d=>identity is null||d.Ecu==identity)
+            .GroupBy(d=>d.Ecu).OrderBy(g=>g.Key.Module,StringComparer.Ordinal).ThenBy(g=>g.Key.PartNumber,StringComparer.Ordinal)
+            .ThenBy(g=>g.Key.SoftwareVersion,StringComparer.Ordinal).ThenBy(g=>g.Key.Protocol,StringComparer.Ordinal)
+            .Select(g=>new DefinitionProfile(g.Key,g.Key.Protocol=="synthetic"?"simulation":"manual-unverified",g.Select(d=>d.Id).Order(StringComparer.Ordinal).ToArray())).ToArray();
+        return new("autodiag.definition-profiles.v1",profiles,"Nur exakt passende lokale Definitionskandidaten; kein unscharfer Abgleich, keine bestätigte Identität, keine Live-Freigabe oder ECU-Anfrage.");
     }
     private static bool Text(string? s, int max=200) => !string.IsNullOrWhiteSpace(s) && s.Length<=max && !s.Any(char.IsControl);
     private static bool Fingerprint(EcuFingerprint? e) => e is not null && Text(e.Module,20) && Text(e.PartNumber) && Text(e.SoftwareVersion) && e.Protocol is "synthetic" or "uds" or "kwp2000";
     public static void Validate(DefinitionCatalog c)
     {
-        if(c.Schema!="autodiag.definitions.v1" || c.Signals is null || c.Signals.Count is <1 or >256) throw new InvalidDataException("Ungültiger Definitionskatalog.");
+        if(c is null||c.Schema!="autodiag.definitions.v1" || c.Signals is null || c.Signals.Count is <1 or >256) throw new InvalidDataException("Ungültiger Definitionskatalog.");
         var ids=new HashSet<string>(StringComparer.Ordinal);
         foreach(var d in c.Signals)
         {

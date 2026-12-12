@@ -6,6 +6,8 @@ namespace AutoDiag.Desktop;
 public sealed partial class MainViewModel
 {
     private DossierInput? _dossier;
+    private AcquisitionReview? _acquisition;
+    public string AcquisitionSummary=>_acquisition is {} a?MeasurementAcquisitionPlan.Summary(a):"Keine Akte ausgewertet.";
     private DossierReview? _dossierReview;
     private HypothesisReview? _hypotheses;
     private InvestigationReview? _investigation;
@@ -83,16 +85,16 @@ public sealed partial class MainViewModel
     }
     public void ImportDossier(DossierInput input)
     {
-        var (review,hypotheses)=HypothesisWorkbench.EvaluateCase(input); // commit only after successful validation
+        var (review,hypotheses,acquisition)=HypothesisWorkbench.EvaluateWithAcquisition(input); // commit only after successful validation
         var investigation=InvestigationPlan.FromCase(review,hypotheses);
         _workflowReview=review.Workflow;
-        _dossier=input;_dossierReview=review;_hypotheses=hypotheses;_investigation=investigation;DossierDiff="Akte geändert oder neu geöffnet; Vergleich erneut auswählen.";
-        foreach(var name in new[]{nameof(DossierSummary),nameof(DossierNext),nameof(DossierProgress),nameof(DossierReady),nameof(DossierSteps),nameof(DossierHypotheses),nameof(InvestigationPending),nameof(InvestigationSummary),nameof(WorkflowSummary),nameof(SignalArchiveSummary),nameof(CanArchiveSignals)})Notify(name);
+        _acquisition=acquisition;_dossier=input;_dossierReview=review;_hypotheses=hypotheses;_investigation=investigation;DossierDiff="Akte geändert oder neu geöffnet; Vergleich erneut auswählen.";
+        foreach(var name in new[]{nameof(AcquisitionSummary),nameof(DossierSummary),nameof(DossierNext),nameof(DossierProgress),nameof(DossierReady),nameof(DossierSteps),nameof(DossierHypotheses),nameof(InvestigationPending),nameof(InvestigationSummary),nameof(WorkflowSummary),nameof(SignalArchiveSummary),nameof(CanArchiveSignals)})Notify(name);
         DossierSelected=review.NextUnreviewed??review.Recommended;
         DossierStatus="Private Offline-Akte · "+review.Source+" · reguläre Datei nicht automatisch gespeichert.";
         RefreshGuidedRecovery();
     }
     public DossierInput ExportDossier()=>_dossier??throw new InvalidOperationException("Zuerst Akte beginnen.");
-    public string DossierHtml()=>WorkshopHtml.Render("AutoDiag · Diagnoseakte",ExportDossier().Source,DossierSummary);
+    public string DossierHtml()=>WorkshopHtml.Render("AutoDiag · Diagnoseakte",ExportDossier().Source,DossierSummary+"\n\nMesswertplan\n"+AcquisitionSummary);
     public void DossierFileStatus(string value)=>DossierStatus=value;
 }

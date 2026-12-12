@@ -132,3 +132,9 @@ Delivered: manual normalized reference capture/compare, offline UI/CLI, strict p
 
 ### v0.9.23 — selective diagnostic workflows (source only)
 Delivered: symptom-specific reference documentation plan, offline Readiness/MIL decoder (compression/spark), separate confirmed/pending/permanent DTC membership and qualified next-check hints; integrated into existing views and offline CI. No native changes. Keep feature selection aligned with adaptive diagnosis; do not clone commercial scanners. Next: build and actual checks first; verified GD101 routing and stationary GRA acquisition, acquisition provenance, focused workflow consolidation. See SELECTIVE-DIAGNOSIS.md.
+
+### v0.9.24 — symptom-driven acquisition (source only)
+
+- Derived dossier measurement plan, source and last known frame timestamp, missing/partial/unsupported/definition-required states, exact offline ECU profile grouping. Strict definition JSON import and shared evaluation for GUI/CLI; no new native calls.
+- P0: run `validate-offline.ps1` with .NET 10 SDK before real hardware; validate UI and GD101 driver/adapter, then independent Q5 reference observations and exact OEM mappings.
+- Further selective work: reconcile explicitly documented non-supported OEM observations without treating them as false, integrate verified identities and capture provenance, then bounded recording and protocol development with hardware evidence. No 1.0 until validated.

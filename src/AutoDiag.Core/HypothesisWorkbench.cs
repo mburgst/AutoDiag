@@ -17,6 +17,11 @@ public static class HypothesisWorkbench
         var dossier=DiagnosticDossier.Review(input);
         return (dossier,FromValidated(dossier,input.Context));
     }
+    public static (DossierReview Dossier,HypothesisReview Hypotheses,AcquisitionReview Acquisition) EvaluateWithAcquisition(DossierInput input)
+    {
+        var (dossier,hypotheses)=EvaluateCase(input);
+        return (dossier,hypotheses,MeasurementAcquisitionPlan.FromCase(input,dossier));
+    }
     private static HypothesisReview FromValidated(DossierReview dossier,string context)
     {
         var facts=dossier.Primary.Evidence.ToDictionary(x=>x.Id,StringComparer.Ordinal);
