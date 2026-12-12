@@ -240,6 +240,13 @@
             <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto" ColumnSpacing="8"><TextBlock Text="Cursor A (violett)" VerticalAlignment="Center"/><Slider Grid.Column="1" Minimum="0" Maximum="100" Value="{Binding MeasurementA,Mode=TwoWay}"/><TextBlock Grid.Row="1" Text="Cursor B (grün)" VerticalAlignment="Center"/><Slider Grid.Row="1" Grid.Column="1" Minimum="0" Maximum="100" Value="{Binding MeasurementB,Mode=TwoWay}"/></Grid>
             <TextBlock Text="{Binding MeasurementWindowText}" TextWrapping="Wrap"/><TextBlock Text="{Binding MeasurementStatus}" TextWrapping="Wrap"/>
           </StackPanel></Border>
+          <Border Classes="panel"><StackPanel Spacing="8">
+            <TextBlock Classes="h2" Text="Automatische Ereigniserkennung"/>
+            <TextBlock Text="Offline-Heuristiken · gesamte Aufnahme, unabhängig vom Zoom. Keine OEM-Sollwerte oder Hardwarefreigaben." TextWrapping="Wrap"/>
+            <WrapPanel><Button Content="Diagnosepaket öffnen" Click="OpenEventPackage_Click" Margin="0,0,8,6"/><Button Content="Aufnahme untersuchen" Click="AnalyzeEvents_Click" Margin="0,0,8,6"/><Button Content="Ereignisstarts markieren" Click="MarkEvents_Click" Margin="0,0,8,6"/><Button Content="Analyse exportieren" Click="SaveEventReview_Click" Margin="0,0,8,6"/></WrapPanel>
+            <TextBlock Text="{Binding EventPackageInfo}" TextWrapping="Wrap"/><TextBlock Text="{Binding EventStatus}" TextWrapping="Wrap"/>
+            <ItemsControl ItemsSource="{Binding EventRows}"><ItemsControl.ItemTemplate><DataTemplate><TextBlock Text="{Binding}" TextWrapping="Wrap" Margin="0,0,0,8"/></DataTemplate></ItemsControl.ItemTemplate></ItemsControl>
+          </StackPanel></Border>
           <ItemsControl ItemsSource="{Binding MeasurementRows}"><ItemsControl.ItemTemplate><DataTemplate>
             <Border Classes="panel" Margin="0,0,0,8"><StackPanel Spacing="6"><TextBlock Classes="h2" Text="{Binding Title}"/><local:MeasurementPlot Data="{Binding Chart}" Height="150"/><TextBlock Text="{Binding Summary}" TextWrapping="Wrap"/><TextBlock Text="{Binding CursorSummary}" TextWrapping="Wrap"/></StackPanel></Border>
           </DataTemplate></ItemsControl.ItemTemplate></ItemsControl>

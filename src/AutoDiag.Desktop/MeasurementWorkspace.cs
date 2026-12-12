@@ -56,6 +56,7 @@ public sealed partial class MainViewModel
         MeasurementWorkbench.ValidateRecording(recording);
         // Independent, stable snapshot of the currently exposed recording, not live replay updates.
         _measurementSnapshot=recording with{Frames=recording.Frames.ToArray()};
+        InvalidateEventReview();
         _measurementMarkers.Clear();_measurementZoom=0;_measurementPan=0;_measurementA=0;_measurementB=100;_measurementReference="";_measurementNote="";
         foreach(var n in new[]{nameof(MeasurementSource),nameof(MeasurementZoom),nameof(MeasurementPan),nameof(MeasurementA),nameof(MeasurementB),nameof(MeasurementReference),nameof(MeasurementNote)})Notify(n);
         RefreshMeasurement();
@@ -69,6 +70,7 @@ public sealed partial class MainViewModel
     {
         _=MeasurementWorkspaces.Review(w);
         _measurementSnapshot=w.Recording with{Frames=w.Recording.Frames.ToArray()};
+        InvalidateEventReview();
         _measurementMarkers.Clear();_measurementMarkers.AddRange(w.Markers??[]);
         Array.Clear(_measurementMetrics);
         for(int i=0;i<w.Metrics.Count;i++)_measurementMetrics[i]=Array.FindIndex(ObdMode01.Pids.ToArray(),p=>p.Key==w.Metrics[i])+1;

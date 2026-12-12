@@ -90,3 +90,6 @@
 
 ## 0.9.10 checkpoint (source only)
 External CSV/TSV import with explicit mapping, persistent measurement workspaces, qualitative DTC/topic associations with freeze-frame context, and duplicate type fix. Runtime build/test outstanding. Next: versioned offline diagnosis packages with validation and provenance, robustness tests and quality gates. Real GD101 and Q5 GRA evidence remains P0; no further speculative live requests or 1.0 until verified.
+
+## 0.9.11 checkpoint (source only)
+Delivered: declarative MIT-labelled offline JSON packages, bounded multi-condition measurement events with explicit provenance and gap handling, GUI import/review/marker/export, CLI and synthetic fixtures. No scripts, executable rules, ECU addresses, native commands or hardware permissions. Package and recording hashes are normalized serialization fingerprints, not authenticity proofs. P0 remains actual .NET build, regression checks, GUI smoke test and GD101 bench / verified Audi route and GRA measurements. Next offline: guided CSV mapping UI, configurable dashboard and multi-module scenario simulator; avoid further release claims until verified.

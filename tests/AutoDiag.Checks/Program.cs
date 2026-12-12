@@ -491,3 +491,35 @@ Reject(()=>MeasurementWorkspaces.Review(savedWorkspace with{CursorA=101}),"Inval
 Assert(AdaptiveDiagnosis.TelemetryReview("coolant",external).Source==ExternalMeasurements.Source,"Adaptive review retains external provenance");
 var absentRelated=FaultCases.Demo() with{Current=FaultCases.Demo().Current with{Outcome="unavailable",Raw=null}};
 Assert(HypothesisWorkbench.Review(dossierDemo with{Faults=absentRelated}).Hypotheses.Single(h=>h.Id=="fault-topic-P0571").Status=="open","Unavailable fault response cannot support or refute hypothesis");
+
+// Offline package rules: timestamp gaps, missing values, multi-condition AND, source and validation.
+var eventRule=new OfflineEventRule("low","Low test","Synthetic threshold","Inspect data",0,2,2,2,[new("coolant","°C","lt",75),new("speed","km/h","gte",20)]);
+var eventPackage=new OfflineDiagnosticPackage("autodiag.offline-package.v1","test.package","1.0","Synthetic","AutoDiag","MIT","Original test fixture","offline-heuristic",[eventRule]);
+var epoch=new DateTimeOffset(2026,1,1,0,0,0,TimeSpan.Zero);
+TelemetryFrame EventFrame(int seconds,double? temp,double speed=30)=>new(epoch.AddSeconds(seconds),ObdMode01.Pids.Select(p=>{
+    double? v=p.Key=="coolant"?temp:p.Key=="speed"?speed:null;
+    return new Measurement(p.Key,p.Label,p.Unit,v,v is null?"external-missing":"external-unverified");}).ToArray());
+TelemetryRecording EventRecording(params TelemetryFrame[] frames)=>new("autodiag.telemetry.v1",ExternalMeasurements.Source,"test",frames);
+var eventInput=EventRecording(EventFrame(0,70),EventFrame(1,70),EventFrame(2,70),EventFrame(3,null),EventFrame(4,70),EventFrame(5,70),EventFrame(8,70),EventFrame(9,70),EventFrame(10,70),EventFrame(11,70,0));
+var eventResult=OfflineDiagnosticPackages.Review(eventPackage,eventInput);
+Assert(eventResult.Events.Count==2&&eventResult.Events[0].FirstFrame==0&&eventResult.Events[0].LastFrame==2&&eventResult.Events[1].FirstFrame==6&&eventResult.Events[1].LastFrame==8,"Missing samples and large gaps split event runs");
+Assert(eventResult.Rules[0] is {EligibleFrames:10,UnknownFrames:1,MatchingFrames:8,NonmatchingFrames:1,EventCount:2},"Event accounting and AND condition");
+Assert(eventResult.Source==ExternalMeasurements.Source&&eventResult.PackageSha256.Length==64,"Event review provenance and package fingerprint");
+Assert(OfflineDiagnosticPackages.Review(eventPackage,EventRecording(EventFrame(0,70),EventFrame(0,70))).Events.Count==0,"Duplicate timestamps cannot extend span");
+Assert(OfflineDiagnosticPackages.Review(eventPackage with{Rules=[eventRule with{EarliestSeconds=2}]},eventInput).Events.Single().FirstFrame==6,"Earliest timestamp gate");
+Assert(OfflineDiagnosticPackages.Review(eventPackage,EventRecording(EventFrame(0,75),EventFrame(1,75),EventFrame(2,75))).Events.Count==0,"Strict threshold boundary");
+Assert(OfflineDiagnosticPackages.Review(eventPackage,EventRecording(EventFrame(0,70),EventFrame(1,70),EventFrame(2,70))).Events.Single().ObservedSpanSeconds==2,"Final run closed at end of recording");
+var eventJson=ReportJson.Serialize(eventPackage);
+Assert(OfflineDiagnosticPackages.Review(OfflineDiagnosticPackages.Parse(eventJson),eventInput).PackageSha256==eventResult.PackageSha256,"Normalized fingerprint stable after roundtrip");
+Reject(()=>OfflineDiagnosticPackages.Parse(eventJson.Replace("\"scope\":", "\"scope\":\"offline-heuristic\",\"scope\":")),"Duplicate package key rejected");
+Reject(()=>OfflineDiagnosticPackages.Parse(eventJson.Replace("\"scope\":", "\"nativeRequest\":\"test\",\"scope\":")),"Unknown action field rejected");
+Reject(()=>OfflineDiagnosticPackages.Parse(eventJson.Replace("\"minimumFrames\": 2,", "")),"Missing rule field rejected");
+Reject(()=>OfflineDiagnosticPackages.Validate(eventPackage with{Rules=[eventRule,eventRule]}),"Duplicate rule ID rejected");
+Reject(()=>OfflineDiagnosticPackages.Validate(eventPackage with{Rules=[eventRule with{Conditions=[new("map","bar","lt",1)]}]}),"Package rejects wrong normalized unit");
+Reject(()=>OfflineDiagnosticPackages.Validate(eventPackage with{Rules=[eventRule with{MaximumGapSeconds=0}]}),"Zero gap rejected");
+Reject(()=>OfflineDiagnosticPackages.Validate(eventPackage with{Rules=[eventRule with{Conditions=[new("coolant","°C","lt",double.NaN)]}]}),"Nonfinite threshold rejected");
+var manyEventInput=EventRecording(Enumerable.Range(0,600).Select(i=>EventFrame(i,i%2==0?70:80)).ToArray());
+var singleEventRule=eventRule with{MinimumFrames=1,MinimumSpanSeconds=0};
+var limitedEvents=OfflineDiagnosticPackages.Review(eventPackage with{Rules=[singleEventRule]},manyEventInput);
+Assert(limitedEvents.Events.Count==256&&limitedEvents.Rules[0].EventCount==300&&limitedEvents.Rules[0].OmittedEvents==44,"Bounded event list with complete aggregate count");
+Console.WriteLine("Offline diagnostic package checks added.");

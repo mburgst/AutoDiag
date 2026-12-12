@@ -179,4 +179,36 @@ public partial class MainWindow:Window
         try{var files=await StorageProvider.OpenFilePickerAsync(new(){Title="Frühere private Diagnoseakte zum Vergleich",AllowMultiple=false,FileTypeFilter=[InventoryJson]});if(files.Count==0)return;vm.CompareDossier(DiagnosticDossier.Load(files[0].TryGetLocalPath()??throw new InvalidOperationException("Lokale Datei erforderlich.")));}
         catch(Exception ex){vm.DossierFileStatus("Vergleich fehlgeschlagen: "+ex.Message);}
     }
+    private async void OpenEventPackage_Click(object? sender,RoutedEventArgs e)
+    {
+        if(DataContext is not MainViewModel vm)return;
+        try
+        {
+            var files=await StorageProvider.OpenFilePickerAsync(new(){Title="Lokales Offline-Diagnosepaket öffnen",AllowMultiple=false,FileTypeFilter=[InventoryJson]});
+            if(files.Count==0)return;
+            var path=files[0].TryGetLocalPath()??throw new InvalidOperationException("Lokale Datei erforderlich.");
+            var package=await Task.Run(()=>OfflineDiagnosticPackages.Load(path));
+            vm.SetEventPackage(package);
+        }
+        catch(Exception ex){vm.EventFileStatus("Paket nicht übernommen; bisherige Auswahl bleibt: "+ex.Message);}
+    }
+    private void AnalyzeEvents_Click(object? sender,RoutedEventArgs e)
+    {if(DataContext is MainViewModel vm)vm.AnalyzeMeasurementEvents();}
+    private void MarkEvents_Click(object? sender,RoutedEventArgs e)
+    {if(DataContext is MainViewModel vm)vm.AddMeasurementEventMarkers();}
+    private async void SaveEventReview_Click(object? sender,RoutedEventArgs e)
+    {
+        if(DataContext is not MainViewModel vm)return;
+        try
+        {
+            var review=vm.ExportEventReview();
+            var file=await StorageProvider.SaveFilePickerAsync(new(){Title="Private Ereignisanalyse speichern (neue Datei)",SuggestedFileName="AutoDiag-events.json",DefaultExtension="json",FileTypeChoices=[InventoryJson]});
+            if(file is null)return;
+            var path=file.TryGetLocalPath()??throw new InvalidOperationException("Lokale Datei erforderlich.");
+            using var stream=new FileStream(path,FileMode.CreateNew,FileAccess.Write);
+            await System.Text.Json.JsonSerializer.SerializeAsync(stream,review,ReportJson.Options);
+            vm.EventFileStatus("Private Ereignisanalyse gespeichert. Zeitstempel und Paketmetadaten vor Weitergabe prüfen.");
+        }
+        catch(Exception ex){vm.EventFileStatus("Export fehlgeschlagen: "+ex.Message);}
+    }
 }

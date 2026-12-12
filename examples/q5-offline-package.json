@@ -1,0 +1,34 @@
+{
+  "schema": "autodiag.offline-package.v1",
+  "id": "autodiag.q5-observation",
+  "version": "1.0.0",
+  "title": "Q5 – Beobachtungsregeln für Kühlung und Bordnetz",
+  "author": "AutoDiag contributors",
+  "license": "MIT",
+  "provenance": "Eigenständig gewählte illustrative Suchgrenzen für Offline-Aufzeichnungen; keine Audi-Reparaturvorgabe oder verifizierte fahrzeugspezifische Grenzwerte.",
+  "scope": "offline-heuristic",
+  "rules": [
+    {
+      "id": "coolant-low-moving",
+      "title": "Niedrige Kühlmittelwerte während Bewegung",
+      "rationale": "Nach mindestens zehn Minuten Aufnahme werden niedrige Werte bei Bewegung als Prüfhinweis markiert; Aufnahmestart ist nicht zwingend Motorstart.",
+      "nextCheck": "Kaltstart, Umgebung, Last und Heizung dokumentieren; Sensorplausibilität und Thermostatfunktion fachgerecht prüfen.",
+      "earliestSeconds": 600,
+      "minimumSpanSeconds": 30,
+      "minimumFrames": 3,
+      "maximumGapSeconds": 10,
+      "conditions": [{"metric":"coolant","unit":"°C","operator":"lt","threshold":75},{"metric":"speed","unit":"km/h","operator":"gte","threshold":20}]
+    },
+    {
+      "id": "low-voltage-running",
+      "title": "Niedrige ECU-Spannung bei gemessener Drehzahl",
+      "rationale": "Illustrative Suchgrenze, nicht für jede Ladestrategie gültig. ECU-Spannung ist nicht zwingend Batteriespannung.",
+      "nextCheck": "Messquelle, Lastzustand, Ladestrategie und Spannungsmessung an der Batterie vergleichen.",
+      "earliestSeconds": 0,
+      "minimumSpanSeconds": 5,
+      "minimumFrames": 3,
+      "maximumGapSeconds": 5,
+      "conditions": [{"metric":"voltage","unit":"V","operator":"lt","threshold":12.5},{"metric":"rpm","unit":"1/min","operator":"gte","threshold":600}]
+    }
+  ]
+}

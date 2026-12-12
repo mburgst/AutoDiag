@@ -60,6 +60,10 @@ jobs:
       - run: dotnet run --project src/AutoDiag.Cli --configuration Release --no-build -- hypotheses examples/dossier-demo.json
       - run: dotnet run --project src/AutoDiag.Cli --configuration Release --no-build -- csv-import examples/external-csv-demo.csv examples/external-csv-mapping.json external-ci.json
       - run: dotnet run --project src/AutoDiag.Cli --configuration Release --no-build -- telemetry-review external-ci.json
+      - run: dotnet run --project src/AutoDiag.Cli --configuration Release --no-build -- package-review examples/q5-offline-package.json
+      - run: dotnet run --project src/AutoDiag.Cli --configuration Release --no-build -- event-review examples/q5-offline-package.json measurement-demo.json
+      - run: dotnet run --project src/AutoDiag.Cli --configuration Release --no-build -- csv-import examples/event-synthetic.csv examples/event-synthetic-mapping.json event-ci.json
+      - run: dotnet run --project src/AutoDiag.Cli --configuration Release --no-build -- event-review examples/q5-offline-package.json event-ci.json
       - name: Record synthetic benchmark and dependency inventory (private development; no release)
         shell: pwsh
         run: |

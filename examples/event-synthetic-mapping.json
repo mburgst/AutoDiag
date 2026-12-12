@@ -1,0 +1,1 @@
+{"schema":"autodiag.csv-mapping.v1","separator":";","decimalSeparator":".","timeHeader":"seconds","timeFormat":"elapsed-seconds","start":"2026-01-01T00:00:00Z","columns":[{"header":"coolant","metric":"coolant","unit":"°C"},{"header":"speed","metric":"speed","unit":"km/h"},{"header":"voltage","metric":"voltage","unit":"V"},{"header":"rpm","metric":"rpm","unit":"1/min"}]}
