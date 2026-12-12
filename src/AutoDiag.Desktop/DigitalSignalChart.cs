@@ -28,8 +28,11 @@ public sealed class DigitalSignalChart:Control
                 foreach(var s in w.Capture.Samples)
                 {
                     if(s.Milliseconds<w.Start||s.Milliseconds>w.End)continue;
-                    bool? v=pedal||i==1?s.Engine:s.Column;var x=X(s.Milliseconds);
+                    bool engine=pedal||i==1;
+                    bool? v=engine?s.Engine:s.Column;var x=X(s.Milliseconds);
                     if(v is bool bit){var p=new Point(x,bit?high:low);context.DrawEllipse(Active,ActivePen,p,3,3);}
+                    else if(engine?s.EngineReportedUnsupported:s.ColumnReportedUnsupported)
+                        context.DrawRectangle(null,MarkerPen,new Rect(x-3,(low+high)/2-3,6,6));
                     else {var y=(low+high)/2;context.DrawLine(MarkerPen,new Point(x-3,y-3),new Point(x+3,y+3));context.DrawLine(MarkerPen,new Point(x-3,y+3),new Point(x+3,y-3));}
                 }
             }

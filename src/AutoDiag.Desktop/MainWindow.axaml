@@ -242,7 +242,7 @@
             <local:DigitalSignalChart View="{Binding DigitalView}" Height="210"/><TextBlock Text="{Binding DigitalTimeText}" TextWrapping="Wrap"/><TextBlock Text="{Binding DigitalMarkers}" TextWrapping="Wrap"/>
           </StackPanel></Border>
           <Border Classes="panel"><StackPanel Spacing="8"><TextBlock Classes="h2" Text="Auswertung"/><TextBlock Text="{Binding DigitalFinding}" TextWrapping="Wrap"/>
-            <ItemsControl ItemsSource="{Binding DigitalTracks}"><ItemsControl.ItemTemplate><DataTemplate><Grid ColumnDefinitions="*,*,*,*,*" Margin="0,3"><TextBlock Text="{Binding Channel,StringFormat='STG {0}'}"/><TextBlock Grid.Column="1" Text="{Binding Available,StringFormat='Werte: {0}'}"/><TextBlock Grid.Column="2" Text="{Binding Missing,StringFormat='Fehlend: {0}'}"/><TextBlock Grid.Column="3" Text="{Binding ObservedChanges,StringFormat='Wechsel: {0}'}"/><TextBlock Grid.Column="4" Text="{Binding UncertainIntervals,StringFormat='Lücken: {0}'}"/></Grid></DataTemplate></ItemsControl.ItemTemplate></ItemsControl>
+            <ItemsControl ItemsSource="{Binding DigitalTracks}"><ItemsControl.ItemTemplate><DataTemplate><WrapPanel Margin="0,3"><TextBlock Margin="0,0,14,0" Text="{Binding Channel,StringFormat='STG {0}'}"/><TextBlock Margin="0,0,14,0" Text="{Binding Available,StringFormat='Werte: {0}'}"/><TextBlock Margin="0,0,14,0" Text="{Binding Missing,StringFormat='Fehlend: {0}'}"/><TextBlock Margin="0,0,14,0" Text="{Binding ReportedUnsupported,StringFormat='Nicht unterstützt gemeldet: {0}'}"/><TextBlock Margin="0,0,14,0" Text="{Binding ObservedChanges,StringFormat='Wechsel: {0}'}"/><TextBlock Text="{Binding UncertainIntervals,StringFormat='Lücken: {0}'}"/></WrapPanel></DataTemplate></ItemsControl.ItemTemplate></ItemsControl>
             <TextBlock Classes="muted" Text="{Binding DigitalLimitation}" TextWrapping="Wrap"/>
           </StackPanel></Border>
         </StackPanel></ScrollViewer></TabItem>
@@ -372,7 +372,15 @@
             <WrapPanel><Button Content="Workflow-Paket öffnen" Click="OpenWorkflow_Click" Margin="0,0,8,6"/><Button Content="Standard übernehmen" Click="ResetWorkflow_Click" Margin="0,0,8,6"/><Button Content="Paket entfernen" Click="RemoveWorkflow_Click"/></WrapPanel>
             <TextBlock Text="{Binding WorkflowSummary}" TextWrapping="Wrap"/>
           </StackPanel></Border>
-          <Border Classes="panel" IsVisible="{Binding CanArchiveSignals}"><StackPanel Spacing="8"><TextBlock Classes="h2" Text="Geführte Tempomat-Datenerfassung"/><TextBlock Classes="muted" Text="Vollständigkeit der vorhandenen Phasen, keine Bewertung der Bauteilfunktion. Neue Standprüfung nur bei manueller Akte." TextWrapping="Wrap"/><TextBlock Text="{Binding GuidedPlanText}" TextWrapping="Wrap"/><Button Content="Nächste offene manuelle Prüfung starten" Command="{Binding GuidedStartCommand}" IsEnabled="{Binding GuidedCanStart}" HorizontalAlignment="Left"/></StackPanel></Border><Border Classes="panel" IsVisible="{Binding CanArchiveSignals}"><StackPanel Spacing="8">
+          <Border Classes="panel" IsVisible="{Binding CanArchiveSignals}"><StackPanel Spacing="8">
+            <TextBlock Classes="h2" Text="Geführte Tempomat-Datenerfassung"/>
+            <TextBlock Classes="muted" Text="Manuelle Standprüfung für offene oder als nicht unterstützt gemeldete Schritte." TextWrapping="Wrap"/>
+            <ComboBox ItemsSource="{Binding GuidedChoices}" SelectedItem="{Binding GuidedSelection,Mode=TwoWay}" PlaceholderText="Prüfschritt auswählen" HorizontalAlignment="Stretch">
+              <ComboBox.ItemTemplate><DataTemplate><TextBlock Text="{Binding Step}"/></DataTemplate></ComboBox.ItemTemplate>
+            </ComboBox>
+            <Button Content="Ausgewählte Standprüfung starten" Command="{Binding GuidedStartCommand}" IsEnabled="{Binding GuidedCanStart}" HorizontalAlignment="Left"/>
+            <Expander Header="Vollständigkeit je Prüfschritt"><TextBlock Text="{Binding GuidedPlanText}" TextWrapping="Wrap"/></Expander>
+          </StackPanel></Border><Border Classes="panel" IsVisible="{Binding CanArchiveSignals}"><StackPanel Spacing="8">
             <TextBlock Classes="h2" Text="Wiederholte Signalprüfungen"/>
             <TextBlock Classes="muted" Text="Aktuelle Matrix vor der nächsten Prüfung archivieren oder eine frühere Akte manuell zuordnen. Fahrzeug, Zeitpunkt und Unabhängigkeit sind nicht verifiziert." TextWrapping="Wrap"/>
             <TextBox Text="{Binding ArchiveLabel,Mode=TwoWay}" MaxLength="100" Watermark="Eindeutige Bezeichnung, z. B. Prüfung A"/>

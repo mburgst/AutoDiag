@@ -7,7 +7,7 @@ namespace AutoDiag.Desktop;
 public sealed partial class MainViewModel
 {
     public IReadOnlyList<string> DigitalStepOptions=>DigitalSignals.Steps;
-    public string[] DigitalValueOptions {get;}=["Unbekannt / nicht erfasst","0 · inaktiv","1 · aktiv"];
+    public string[] DigitalValueOptions {get;}=["Unbekannt / nicht erfasst","0 · inaktiv","1 · aktiv","Nicht unterstützt (gemeldet)"];
     public string[] DigitalZoomOptions {get;}=["1× · Gesamt","2×","5×","10×"];
     private int _digitalStepIndex=3,_digitalColumnIndex,_digitalEngineIndex,_digitalZoomIndex;
     private double _digitalPan;
@@ -18,8 +18,8 @@ public sealed partial class MainViewModel
     private bool _digitalEditable;
     private string _digitalStatus="Neue manuelle Prüfung starten oder Beispiel laden. Kein Fahrzeugzugriff.";
     public int DigitalStepIndex{get=>_digitalStepIndex;set{if(value<0||value>=DigitalStepOptions.Count||value==_digitalStepIndex)return;_digitalStepIndex=value;Notify();}}
-    public int DigitalColumnIndex{get=>_digitalColumnIndex;set{if(value<0||value>2)return;_digitalColumnIndex=value;Notify();}}
-    public int DigitalEngineIndex{get=>_digitalEngineIndex;set{if(value<0||value>2)return;_digitalEngineIndex=value;Notify();}}
+    public int DigitalColumnIndex{get=>_digitalColumnIndex;set{if(value<0||value>=DigitalValueOptions.Length)return;_digitalColumnIndex=value;Notify();}}
+    public int DigitalEngineIndex{get=>_digitalEngineIndex;set{if(value<0||value>=DigitalValueOptions.Length)return;_digitalEngineIndex=value;Notify();}}
     public int DigitalZoomIndex{get=>_digitalZoomIndex;set{if(value<0||value>=DigitalZoomOptions.Length||value==_digitalZoomIndex)return;_digitalZoomIndex=value;Notify();RefreshDigitalWindow();}}
     public double DigitalPan{get=>_digitalPan;set{if(!double.IsFinite(value))return;_digitalPan=Math.Clamp(value,0,100);Notify();RefreshDigitalWindow();}}
     public DigitalWindow? DigitalView=>_digitalView;
@@ -27,8 +27,8 @@ public sealed partial class MainViewModel
     public bool DigitalColumnEnabled=>_digitalEditable&&!DigitalSignals.Pedal(_digitalCapture.Step);
     public string DigitalHeading=>$"{_digitalCapture.Step.ToUpperInvariant()} · {_digitalCapture.Source} · {_digitalCapture.Samples.Count} Stichproben";
     public string DigitalLaneText=>DigitalSignals.Pedal(_digitalCapture.Step)?"STG 01: obere Linie = aktiv, untere = inaktiv":"Obere Spur: STG 16 · untere Spur: STG 01 · je Spur oben = aktiv, unten = inaktiv";
-    public string DigitalTimeText=>_digitalView is null?"–":$"{_digitalView.Start/1000.0:F2} – {_digitalView.End/1000.0:F2} s · orange Linie = Phasenmarkierung · × = unbekannt";
-    public string DigitalMarkers=>string.Join(" · ",_digitalCapture.Samples.Where(s=>s.Marker!="none").Select(s=>$"{s.Marker}: {s.Milliseconds/1000.0:F2}s"));
+    public string DigitalTimeText=>_digitalView is null?"–":$"{_digitalView.Start/1000.0:F2} – {_digitalView.End/1000.0:F2} s · orange Linie = Phasenmarkierung · × = unbekannt · □ = nicht unterstützt gemeldet";
+    public string DigitalMarkers=>DigitalSignals.PhaseSummary(_digitalReview);
     public string DigitalStatus{get=>_digitalStatus;private set{_digitalStatus=value;Notify();}}
     private int DigitalPhase=>_digitalCapture.Samples.Count(s=>s.Marker!="none");
     public bool DigitalCanMark=>_digitalEditable&&DigitalPhase<3;
@@ -44,28 +44,30 @@ public sealed partial class MainViewModel
     public ICommand DigitalStopCommand{get;private set;}=null!;
     private void InitializeDigital()
     {
-        DigitalStartCommand=new ActionCommand(_=>{if(_digitalEditable)return;_digitalEditable=true;_digitalClock.Restart();SetDigital(DigitalSignals.Empty(DigitalStepOptions[DigitalStepIndex]));DigitalStatus="Manuelle Prüfung gestartet. Nur tatsächlich abgelesene, normalisierte Zustände erfassen.";});
+        DigitalStartCommand=new ActionCommand(_=>{if(_digitalEditable)return;_digitalEditable=true;_digitalClock.Restart();SetDigital(DigitalSignals.BeginManualEntry(DigitalStepOptions[DigitalStepIndex]));DigitalStatus="Manuelle Prüfung gestartet. Abgelesene Zustände oder ausdrücklich gemeldete Nichtunterstützung erfassen.";});
         DigitalDemoCommand=new ActionCommand(_=>{if(_digitalEditable)return;SetDigital(DigitalSignals.Demo());DigitalStatus="Synthetisches Beispiel geladen. Keine Fahrzeugmessung.";});
         DigitalPhaseCommand=new ActionCommand(_=>{if(DigitalCanMark)AddDigital(DigitalSignals.Phases[DigitalPhase]);});
         DigitalSampleCommand=new ActionCommand(_=>AddDigital("none"));
         DigitalStopCommand=new ActionCommand(_=>{_digitalEditable=false;_digitalClock.Stop();RefreshDigital();DigitalStatus="Manuelle Prüfung beendet. Lokal exportieren oder neue Prüfung starten.";});
         RefreshDigital();
     }
-    private static bool? DigitalBit(int index)=>index==0?null:index==2;
+    private static bool? DigitalBit(int index)=>index switch {1=>false,2=>true,_=>null};
     private void AddDigital(string marker)
     {
         if(!_digitalEditable)return;
         long elapsed=_digitalClock.ElapsedMilliseconds;
         if(elapsed>DigitalSignals.MaxMilliseconds||_digitalCapture.Samples.Count>=DigitalSignals.MaxSamples){_digitalEditable=false;_digitalClock.Stop();RefreshDigital();DigitalStatus="Aufzeichnungsgrenze erreicht; Prüfung beendet.";return;}
         if(_digitalCapture.Samples.Count>0&&elapsed<=_digitalCapture.Samples[^1].Milliseconds){DigitalStatus="Zeitpunkt doppelt; Stichprobe nicht gespeichert.";return;}
-        var s=new DigitalSample((int)elapsed,DigitalSignals.Pedal(_digitalCapture.Step)?null:DigitalBit(DigitalColumnIndex),DigitalBit(DigitalEngineIndex),marker);
+        bool columnApplies=!DigitalSignals.Pedal(_digitalCapture.Step);
+        var s=new DigitalSample((int)elapsed,columnApplies?DigitalBit(DigitalColumnIndex):null,DigitalBit(DigitalEngineIndex),marker,
+            DateTimeOffset.UtcNow,columnApplies&&DigitalColumnIndex==3,DigitalEngineIndex==3);
         _digitalCapture=_digitalCapture with{Samples=[.._digitalCapture.Samples,s]};
         // Do not carry old selections into a new observation.
         DigitalColumnIndex=0;DigitalEngineIndex=0;RefreshDigital();DigitalStatus="Stichprobe gespeichert. Eingabewerte für nächste Beobachtung zurückgesetzt.";
     }
     private void SetDigital(DigitalCapture capture)
     {
-        _guidedRevision=null;_guidedCase=null;Notify(nameof(GuidedCanMerge));
+        _guidedRun=null;Notify(nameof(GuidedCanMerge));
         _digitalCapture=capture;DigitalColumnIndex=0;DigitalEngineIndex=0;_digitalZoomIndex=0;_digitalPan=0;Notify(nameof(DigitalZoomIndex));Notify(nameof(DigitalPan));RefreshDigital();
     }
     public void ImportDigital(DigitalCapture capture){if(_digitalEditable)throw new InvalidOperationException("Laufende Prüfung zuerst beenden.");SetDigital(capture);DigitalStatus="Lokale Offline-Datei geladen; Herkunft nicht unabhängig geprüft.";}

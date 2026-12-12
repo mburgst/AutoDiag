@@ -32,7 +32,7 @@ public static class DiagnosticSession
              new("fault-context",dossier.RelatedFaults?.Codes is null?"missing-or-invalid":"recorded",dossier.RelatedFaults?.Codes is null?"Kein gültiger zugeordneter Standard-Fehlerbefund.":"Standard-Fehlerbefund vorhanden; kein vollständiger OEM-Scan."),
              new("investigation",work,$"{open} offen · {reviewed} dokumentiert · {blocked} blockiert · {deferred} zurückgestellt"),
              new("repair-verification","not-established","Unabhängige Vorher-/Nachher-Prüfung erforderlich; keine automatische Reparaturbestätigung.")],quality,open,reviewed,blocked,deferred,dossier.StaleNotes,dossier.NextUnreviewed,acquisition.Next,
-            ["Die beiden Vorschläge (Journal und Messwertplan) haben unterschiedliche Zwecke; die bestehende Prüfpriorität bleibt erhalten.","Zeitliche Überlappung bestätigt weder dasselbe Fahrzeug noch dieselbe Fehlerursache. Manuelle Signalphasen bleiben ohne erfundene Erfassungszeit.","Dokumentierte, blockierte oder zurückgestellte Prüfungen sind keine bestandenen Prüfungen. Keine Hardwarefreigabe, keine automatischen Abfragen."]);
+            ["Die beiden Vorschläge (Journal und Messwertplan) haben unterschiedliche Zwecke; die bestehende Prüfpriorität bleibt erhalten.","Zeitliche Überlappung bestätigt weder dasselbe Fahrzeug noch dieselbe Fehlerursache. Eingabezeiten manueller Signalphasen dienen der Dokumentation und fließen nicht in den Messrahmen-Zeitvergleich ein.","Dokumentierte, blockierte oder zurückgestellte Prüfungen sind keine bestandenen Prüfungen. Keine Hardwarefreigabe, keine automatischen Abfragen."]);
     }
     public static string Summary(DiagnosticSessionReview r)
     {

@@ -1018,3 +1018,38 @@ Assert(DiagnosticDossier.Parse(caseNode26.ToJsonString()).Telemetry!.Frames[1].V
 valuesNode26[0]!.AsObject().Remove("value");
 Reject(()=>DiagnosticDossier.Parse(caseNode26.ToJsonString()),"Nested recording rejects absent value instead of silently treating as null");
 Console.WriteLine("All v0.9.26 checks passed.");
+
+// Manual GRA phase provenance, support and backward compatibility.
+var enteredAt=new DateTimeOffset(2026,1,1,10,0,0,TimeSpan.Zero);
+var enteredCapture=DigitalSignals.BeginManualEntry("resume") with{Samples=[
+    new(0,false,null,"before",enteredAt,EngineReportedUnsupported:true),
+    new(500,true,null,"during",enteredAt.AddSeconds(1),EngineReportedUnsupported:true),
+    new(1000,false,null,"after",enteredAt.AddSeconds(2),EngineReportedUnsupported:true),
+    new(1100,false,null,EnteredAt:enteredAt.AddSeconds(3))
+]};
+var digitalJson=ReportJson.Serialize(enteredCapture);
+var importedDigital=DigitalSignals.Parse(digitalJson);
+Assert(importedDigital.Source=="offline-unverified"&&importedDigital.Samples.SequenceEqual(enteredCapture.Samples),"Digital v2 import preserves UTC entry times and flags with offline provenance");
+var entryReview=DigitalSignals.Review(enteredCapture);
+Assert(entryReview.PhaseSamples.Count==3&&entryReview.Tracks.Single(x=>x.Channel=="01") is {Available:0,Missing:1,ReportedUnsupported:3},"Digital v2 distinguishes unknown, unsupported and phase entries");
+Assert(DigitalSignals.Review(DigitalSignals.Demo()).PhaseSamples.All(s=>s.EnteredAt is null)&&!ReportJson.Serialize(fullCapture21).Contains("enteredAt"),"Legacy digital document keeps untimed v1 shape");
+Reject(()=>DigitalSignals.Parse(digitalJson.Replace("2026-01-01T10:00:00+00:00","2026-01-01T10:00:00")),"Digital entry JSON requires explicit UTC");
+Reject(()=>DigitalSignals.Parse(digitalJson.Replace("autodiag.digital.v2","autodiag.digital.v1")),"Legacy schema cannot claim v2 phase metadata");
+Reject(()=>DigitalSignals.Validate(enteredCapture with{Samples=[enteredCapture.Samples[0] with{Engine=false}]}),"Reported unsupported cannot also have a signal value");
+Reject(()=>DigitalSignals.Validate(enteredCapture with{Step="brake-pedal",Samples=[enteredCapture.Samples[0] with{Column=null,ColumnReportedUnsupported=true}]}),"Non-applicable column cannot be reported unsupported");
+Reject(()=>DigitalSignals.Validate(enteredCapture with{Samples=[enteredCapture.Samples[0] with{EnteredAt=null}]}),"New entries require a recorded entry time");
+Assert(DigitalSignals.Review(enteredCapture with{Samples=[enteredCapture.Samples[0],enteredCapture.Samples[1] with{EnteredAt=enteredAt.AddMinutes(-1)}]}).PhaseSamples.Count==2,"Clock adjustment does not replace monotonic phase order");
+var documented=DiagnosticDossier.MergeDigital(empty21,importedDigital);
+var reopened=DiagnosticDossier.Parse(ReportJson.Serialize(documented));
+Assert(reopened.DigitalCaptures?.Single().Samples.SequenceEqual(enteredCapture.Samples)==true&&SignalMatrix.Analyze(reopened.Signals!).Evidence.Single(e=>e.Step=="resume"&&e.Channel=="01").Before is null,"Nested v2 retains flags and times without manufacturing normalized values");
+var guidedEntry=GuidedSignalPlan.Review(reopened);
+Assert(guidedEntry.Steps.Single(s=>s.Step=="resume") is {State:"reported-unsupported",Known:3,ReportedUnsupported:3}&&guidedEntry.Next!="resume","Guidance leaves the reported unsupported step out of default collection");
+var acquisitionEntry=MeasurementAcquisitionPlan.Review(reopened);
+Assert(acquisitionEntry.Items.Single(x=>x.Id=="resume.01") is {State:"reported-unsupported",Known:0,ReportedUnsupported:3,LastKnownAt:null,Source:"offline-unverified"} itemEntry&&itemEntry.LastPhaseEnteredAt==enteredAt.AddSeconds(2),"Acquisition plan preserves source and entry time without asserting an ECU timestamp");
+Assert(DiagnosticSession.Review(reopened).Quality is {ReportedUnsupported:1,RecordingStart:null,TemporalRelation:"unknown"},"Session counts reported unsupported separately without inventing capture time");
+Assert(System.Net.WebUtility.HtmlDecode(MeasurementAcquisitionPlan.CaseHtml(reopened)).Contains("STG 01 nicht unterstützt (gemeldet)"),"Case HTML preserves phase provenance and support status");
+var missingEntry=enteredCapture with{Samples=enteredCapture.Samples.Select(s=>s with{EngineReportedUnsupported=false}).ToArray()};
+Reject(()=>DiagnosticDossier.MergeDigital(reopened,missingEntry),"Incomplete replacement cannot erase reported unsupported evidence");
+var nowObserved=enteredCapture with{Samples=enteredCapture.Samples.Take(3).Select(s=>s with{Engine=s.Column,EngineReportedUnsupported=false}).ToArray()};
+Assert(GuidedSignalPlan.Review(DiagnosticDossier.MergeDigital(reopened,nowObserved)).Steps.Single(x=>x.Step=="resume").State=="complete","New complete observations can replace reported unsupported as one capture");
+Console.WriteLine("Manual GRA phase provenance checks passed.");

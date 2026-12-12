@@ -1,7 +1,8 @@
 namespace AutoDiag.Core;
 
 public sealed record AcquisitionItem(string Id,string Module,string Label,string Unit,string Kind,string State,
-    int Known,int? Expected,DateTimeOffset? LastKnownAt,string Source,string Reason,string NextCheck,int ReportedUnsupported=0);
+    int Known,int? Expected,DateTimeOffset? LastKnownAt,string Source,string Reason,string NextCheck,int ReportedUnsupported=0,
+    [property:System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] DateTimeOffset? LastPhaseEnteredAt=null);
 public sealed record AcquisitionReview(string Schema,string Source,string Topic,string EvidenceRevision,
     IReadOnlyList<AcquisitionItem> Items,AcquisitionItem? Next,IReadOnlyList<string> Limits,
     DateTimeOffset? RecordingStart=null,DateTimeOffset? RecordingEnd=null);
@@ -20,6 +21,7 @@ public static class MeasurementAcquisitionPlan
         if(input.Topic=="cruise")
         {
             var matrix=SignalMatrix.Analyze(input.Signals!).Evidence.ToDictionary(x=>(x.Step,x.Channel));
+            var captures=report.DigitalEvidence.ToDictionary(x=>x.Step);
             // Collect the signal path and inhibit conditions, starting with the currently relevant advice.
             var focus=report.NextUnreviewed?.EvidenceIds.ToHashSet(StringComparer.Ordinal)??new HashSet<string>(StringComparer.Ordinal);
             foreach(var fact in report.Primary.Evidence.OrderByDescending(e=>focus.Contains("primary/"+e.Id)))
@@ -28,10 +30,13 @@ public static class MeasurementAcquisitionPlan
                 if(parts.Length!=2)continue;
                 matrix.TryGetValue((parts[0],parts[1]),out var signal);
                 int known=signal is null?0:(signal.Before.HasValue?1:0)+(signal.During.HasValue?1:0)+(signal.After.HasValue?1:0);
+                captures.TryGetValue(parts[0],out var capture);
+                int unsupported=capture?.PhaseSamples.Count(s=>parts[1]=="16"?s.ColumnReportedUnsupported:s.EngineReportedUnsupported)??0;
                 var state=fact.State switch {
                     EvidenceState.NotApplicable=>"not-applicable",
                     _ when parts[0]=="clutch"&&input.Context=="unknown"=>"context-required",
-                    EvidenceState.Missing=>known==0?"missing":"partial",
+                    EvidenceState.Missing when unsupported==3=>"reported-unsupported",
+                    EvidenceState.Missing=>known+unsupported==0?"missing":"partial",
                     EvidenceState.Unchanged or EvidenceState.Unexpected=>"verify-observation",
                     _=>"observed"};
                 var reason=parts[1]=="16"?"Signal am Ursprung der Bedienhandlung.":DigitalSignals.Pedal(parts[0])?"Pedalzustand als mögliche Freigabebedingung.":"Vom Motorsteuergerät beobachteter Signalzustand.";
@@ -39,9 +44,11 @@ public static class MeasurementAcquisitionPlan
                     "not-applicable"=>"Nicht anwendbar im gewählten Getriebekontext.",
                     "context-required"=>"Getriebevariante bestätigen.",
                     "observed"=>"Befund erhalten; bei Bedarf wiederholen.",
+                    "reported-unsupported"=>"Gemeldete Nichtunterstützung prüfen und bei Bedarf dokumentierte alternative Messquelle verwenden.",
                     "verify-observation"=>"Identität, Signaldefinition und Bedienfolge kontrollieren; Wiederholungsprüfung dokumentieren.",
                     _=>"Passende dokumentierte Messwertdefinition ermitteln; zusammengehörige Phasen im Stand erfassen."};
-                rows.Add(new(fact.Id,parts[1],parts[0],"aktiv/inaktiv","oem-signal",state,known,3,null,input.Source,reason,next));
+                rows.Add(new(fact.Id,parts[1],parts[0],"aktiv/inaktiv","oem-signal",state,known,3,null,
+                    capture?.Source??input.Source,reason,next,unsupported,capture?.PhaseSamples.LastOrDefault()?.EnteredAt));
             }
             rows.Add(new("gra-inhibit","01","GRA-Freigabe / Sperrgrund","Status","oem-signal","definition-required",0,null,null,input.Source,"Hebelsignale belegen keine Freigabe.","ECU-Identität und dokumentierte Freigabeparameter ermitteln; keine Aktivierung erzwingen."));
         }
@@ -71,7 +78,7 @@ public static class MeasurementAcquisitionPlan
         }
         var nextItem=rows.FirstOrDefault(x=>x.State is "verify-observation" or "missing" or "partial" or "context-required" or "definition-required")??rows.FirstOrDefault(x=>x.State=="reported-unsupported");
         return new("autodiag.acquisition-plan.v1",report.Source,input.Topic,report.EvidenceRevision,rows.AsReadOnly(),nextItem,
-            ["Plan für vorhandene oder zu beschaffende Evidenz; keine Live-Freigabe, keine CAN-Routen oder OEM-DIDs.","Erfassungszeit bezieht sich auf den letzten bekannten Messrahmen der Aufnahme, nicht auf den aktuellen Fahrzeugzustand. Manuelle Phasen haben keine absolute Messzeit.","Nicht unterstützt ist ein gemeldeter Zustand, keine unabhängig bestätigte ECU-Eigenschaft. Fehlende Daten sind keine Gegenbefunde.","Prüfreihenfolge ist eine Orientierung, keine Fehlerwahrscheinlichkeit. Die Diagnoseakte bleibt maßgeblich."],input.Telemetry?.Frames[0].CapturedAt,input.Telemetry?.Frames[^1].CapturedAt);
+            ["Plan für vorhandene oder zu beschaffende Evidenz; keine Live-Freigabe, keine CAN-Routen oder OEM-DIDs.","Messrahmenzeiten stammen aus der Aufnahme. Bei manuellen Signalphasen ist allein die protokollierte Eingabezeit bekannt, sofern vorhanden.","Nicht unterstützt ist ein gemeldeter Zustand, keine unabhängig bestätigte ECU-Eigenschaft. Fehlende Daten sind keine Gegenbefunde.","Prüfreihenfolge ist eine Orientierung, keine Fehlerwahrscheinlichkeit. Die Diagnoseakte bleibt maßgeblich."],input.Telemetry?.Frames[0].CapturedAt,input.Telemetry?.Frames[^1].CapturedAt);
     }
     public static string CaseHtml(DossierInput input)
     {
@@ -80,5 +87,6 @@ public static class MeasurementAcquisitionPlan
         return WorkshopHtml.Render("AutoDiag · Diagnoseakte",dossier.Source,DiagnosticSession.Summary(DiagnosticSession.FromCase(dossier,plan))+"\n\nGesamtbefund\n"+DiagnosticDossier.Summary(dossier)+"\n\nMesswertplan\n"+Summary(plan)+"\n\nElektrische Prüfhilfe\n"+ElectricalReview.Summary(ElectricalReview.FromPlan(plan)));
     }
     public static string Summary(AcquisitionReview r)=>$"{r.Source} · {r.Topic} · Revision {r.EvidenceRevision[..12]}\nNächster Messhinweis: {r.Next?.Label??"–"} · {r.Next?.NextCheck??"Keine offene Messwerterfassung ausgewählt."}\n\n"+
-        string.Join("\n\n",r.Items.Select(x=>$"{x.Module} · {x.Label} [{x.Unit}] — {x.State}\n{x.Known}/{x.Expected?.ToString()??"?"} bekannt · {x.Source} · {x.ReportedUnsupported} als nicht unterstützt gemeldet · letzte Messrahmenzeit: {x.LastKnownAt?.ToString("O")??"unbekannt"}\n{x.Reason}\n{x.NextCheck}"))+"\n\n"+string.Join("\n",r.Limits);
+        string.Join("\n\n",r.Items.Select(x=>$"{x.Module} · {x.Label} [{x.Unit}] — {x.State}\n{x.Known}/{x.Expected?.ToString()??"?"} bekannt · {x.Source} · {x.ReportedUnsupported} als nicht unterstützt gemeldet"+
+            (x.Kind=="oem-signal"?$" · letzte Phaseneingabe UTC: {x.LastPhaseEnteredAt?.ToString("O")??"unbekannt"}":$" · letzte Messrahmenzeit: {x.LastKnownAt?.ToString("O")??"unbekannt"}")+ $"\n{x.Reason}\n{x.NextCheck}"))+"\n\n"+string.Join("\n",r.Limits);
 }

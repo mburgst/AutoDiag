@@ -198,7 +198,7 @@ public static class DiagnosticDossier
     }
     public static DossierInput MergeDigital(DossierInput input,DigitalCapture capture)
     {
-        _=Review(input); DigitalSignals.Validate(capture);
+        var review=Review(input);
         Require(input.Topic=="cruise" && (input.Source=="simulation")== (capture.Source=="simulation"),"Signalaufzeichnung passt nicht zu Thema oder Quelle.");
         var original=SignalMatrix.Analyze(input.Signals!).Evidence;
         var replacement=CaptureRows(capture);
@@ -207,6 +207,14 @@ public static class DiagnosticDossier
             var next=replacement.Single(e=>e.Channel==old.Channel);
             Require(!(old.Before.HasValue&&!next.Before.HasValue || old.During.HasValue&&!next.During.HasValue || old.After.HasValue&&!next.After.HasValue),
                 "Neue Teilprüfung würde bekannte Phasenwerte entfernen. Zuerst vollständig erfassen; keine Vermischung verschiedener Prüfungen.");
+        }
+        if(review.DigitalEvidence.SingleOrDefault(r=>r.Step==capture.Step) is {} previous)
+        {
+            var phases=capture.Samples.Where(s=>s.Marker!="none");
+            foreach(var (old,next) in previous.PhaseSamples.Zip(phases))
+                Require(!(old.ColumnReportedUnsupported&&next.Column is null&&!next.ColumnReportedUnsupported ||
+                    old.EngineReportedUnsupported&&next.Engine is null&&!next.EngineReportedUnsupported),
+                    "Neue Teilprüfung würde einen dokumentierten Unterstützungsstatus durch eine unbekannte Phase ersetzen.");
         }
         var existing=original.Where(e=>e.Step!=capture.Step).ToList();
         existing.AddRange(replacement);
@@ -238,7 +246,11 @@ public static class DiagnosticDossier
         }
         if(review.Workflow is {} workflow)b.AppendLine(DeclarativeWorkflow.Summary(workflow));
         if(review.SignalArchive is {} archive)b.AppendLine(SignalObservationArchive.Summary(archive));
-        foreach(var d in review.DigitalEvidence)b.AppendLine($"Digital: {d.Step} | {d.Source} | {d.Samples} Stichproben | {d.DurationMilliseconds} ms | {d.PhaseFinding?.Result}");
+        foreach(var d in review.DigitalEvidence)
+        {
+            b.AppendLine($"Digital: {d.Step} | {d.Source} | {d.Samples} Stichproben | {d.DurationMilliseconds} ms | {d.PhaseFinding?.Result}");
+            b.AppendLine(DigitalSignals.PhaseSummary(d));
+        }
         foreach(var n in review.OlderNotes)b.AppendLine($"Ältere Revision {n.EvidenceRevision[..12]} · {n.StepId} · {n.Disposition}: {n.Text}");
         foreach(var l in review.Primary.Limits.Concat(review.Limits).Distinct(StringComparer.Ordinal))b.AppendLine("• "+l);return b.ToString();
     }

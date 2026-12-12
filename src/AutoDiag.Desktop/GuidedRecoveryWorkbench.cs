@@ -5,15 +5,23 @@ namespace AutoDiag.Desktop;
 
 public sealed partial class MainViewModel
 {
+    private sealed record GuidedRun(DossierInput Case,string Revision,string Step);
     private GuidedSignalReview? _guidedPlan;
-    private string? _guidedRevision;
-    private DossierInput? _guidedCase;
+    private GuidedRun? _guidedRun;
+    private GuidedSignalStep? _guidedSelection;
     private readonly DossierRecovery _recovery=new(DossierRecovery.DefaultRoot);
     private bool _recoveryEnabled;
     private string _recoveryStatus="Aus · keine automatische lokale Wiederherstellung.",_journalText="Kein lokales Worker-Journal geöffnet.";
     public string GuidedPlanText=>_guidedPlan is {} plan?GuidedSignalPlan.Summary(plan):"Tempomatakte beginnen oder öffnen.";
-    public bool GuidedCanStart=>_dossier?.Source=="manual-unverified"&&_guidedPlan?.Next is not null&&DigitalIdle;
-    public bool GuidedCanMerge=>_guidedRevision is not null&&ReferenceEquals(_guidedCase,_dossier)&&_guidedRevision==_dossierReview?.EvidenceRevision&&DigitalIdle&&_digitalCapture.Samples.Count(s=>s.Marker!="none")==3;
+    public IReadOnlyList<GuidedSignalStep> GuidedChoices {get;private set;}=[];
+    public GuidedSignalStep? GuidedSelection
+    {
+        get=>_guidedSelection;
+        set{if(_guidedSelection==value)return;_guidedSelection=value;Notify();Notify(nameof(GuidedCanStart));}
+    }
+    public bool GuidedCanStart=>_dossier?.Source=="manual-unverified"&&GuidedSelection is {} selected&&GuidedChoices.Contains(selected)&&DigitalIdle;
+    public bool GuidedCanMerge=>_guidedRun is {} run&&ReferenceEquals(run.Case,_dossier)&&run.Revision==_dossierReview?.EvidenceRevision&&
+        run.Step==_digitalCapture.Step&&DigitalIdle&&_digitalReview.PhaseSamples.Count==3;
     public bool RecoveryEnabled{get=>_recoveryEnabled;set{if(_recoveryEnabled==value)return;_recoveryEnabled=value;Notify();if(value)Checkpoint();else RecoveryStatus="Aus · vorhandene private Sicherungen bleiben erhalten.";}}
     public string RecoveryStatus{get=>_recoveryStatus;private set{_recoveryStatus=value;Notify();}}
     public string RecoveryRoot=>DossierRecovery.DefaultRoot;
@@ -24,10 +32,10 @@ public sealed partial class MainViewModel
     {
         GuidedStartCommand=new ActionCommand(_=>{
             if(!GuidedCanStart)return;
-            var step=_guidedPlan!.Next!;
+            var step=GuidedSelection!.Step;
             DigitalStepIndex=Array.IndexOf(DigitalStepOptions.ToArray(),step);
             DigitalStartCommand.Execute(null);
-            _guidedRevision=_dossierReview!.EvidenceRevision;_guidedCase=_dossier;
+            _guidedRun=new(_dossier!,_dossierReview!.EvidenceRevision,step);
             Page=13;Notify(nameof(GuidedCanMerge));
             DigitalStatus="Geführte manuelle Standprüfung · "+step+". Keine ECU-Abfrage. Nur tatsächlich abgelesene Zustände erfassen.";
         });
@@ -37,7 +45,7 @@ public sealed partial class MainViewModel
                 var capture=_digitalCapture;
                 // No simulation can be merged into a manual case, or vice versa.
                 ImportDossier(DiagnosticDossier.MergeDigital(ExportDossier(),capture));
-                _guidedRevision=null;_guidedCase=null;Notify(nameof(GuidedCanMerge));Page=17;
+                _guidedRun=null;Notify(nameof(GuidedCanMerge));Page=17;
             }catch(Exception ex){DigitalStatus="Übernahme nicht möglich: "+ex.Message;}
         });
     }
@@ -45,6 +53,10 @@ public sealed partial class MainViewModel
     {
         // Manual acquisition is only offered for manual cases; imported/simulated data never authorize live reads.
         _guidedPlan=_dossier?.Topic=="cruise"?GuidedSignalPlan.Review(_dossier):null;
+        GuidedChoices=_guidedPlan?.Source=="manual-unverified"
+            ? _guidedPlan.Steps.Where(s=>s.State is "missing" or "partial" or "reported-unsupported").ToArray() : [];
+        Notify(nameof(GuidedChoices));
+        GuidedSelection=GuidedChoices.FirstOrDefault(s=>s.Step==_guidedPlan?.Next);
         Notify(nameof(GuidedPlanText));Notify(nameof(GuidedCanStart));Notify(nameof(GuidedCanMerge));
         if(RecoveryEnabled)Checkpoint();
     }
