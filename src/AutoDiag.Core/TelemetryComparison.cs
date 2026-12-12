@@ -20,7 +20,11 @@ public static class TelemetryComparison
         DateTimeOffset lastAt=default;
         foreach(var frame in frames)
         {
-            var sample=frame.Values.SingleOrDefault(v=>v.Id==id)?.Value;
+            // Avoid a captured LINQ predicate per frame; retain duplicate detection.
+            Measurement? match=null;
+            foreach(var item in frame.Values)
+                if(item.Id==id){if(match is not null)throw new InvalidDataException("Doppelter Messwert.");match=item;}
+            var sample=match?.Value;
             if(sample is not double value)continue;
             count++; min=Math.Min(min,value); max=Math.Max(max,value);
             mean+=(value-mean)/count; last=value; lastAt=frame.CapturedAt;

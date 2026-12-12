@@ -1,0 +1,60 @@
+using AutoDiag.Core;
+using System.Windows.Input;
+
+namespace AutoDiag.Desktop;
+
+public sealed partial class MainViewModel
+{
+    private DossierInput? _dossier;
+    private DossierReview? _dossierReview;
+    private string _dossierStatus="Neue Akte beginnen oder gespeicherte Akte öffnen.";
+    public string DossierStatus{get=>_dossierStatus;private set{_dossierStatus=value;Notify();}}
+    public string DossierSummary=>_dossierReview is {} r?DiagnosticDossier.Summary(r):"Keine Akte ausgewertet.";
+    public string DossierNext=>_dossierReview?.NextUnreviewed is {} s?s.Reason+"\n→ "+s.Action:"–";
+    public string DossierProgress=>_dossierReview is {} r?$"{r.Steps.Count(s=>s.ReviewState!="unreviewed")} / {r.Steps.Count} dokumentiert · {r.StaleNotes} ältere Notizen":"–";
+    private string _dossierDiff="Kein Vergleich ausgewählt.";
+    public string DossierDiff{get=>_dossierDiff;private set{_dossierDiff=value;Notify();}}
+    public void CompareDossier(DossierInput before){DossierDiff="Keine gültige Auswertung.";DossierDiff=DossierComparison.Summary(DossierComparison.Compare(before,ExportDossier()));}
+    public bool DossierReady=>_dossier is not null;
+    public IReadOnlyList<DossierStep> DossierSteps=>_dossierReview?.Steps??[];
+    private DossierStep? _dossierSelected;
+    public DossierStep? DossierSelected{get=>_dossierSelected;set{_dossierSelected=value;DossierNoteText=value?.Note?.Text??"";DossierDisposition=value?.Note?.Disposition??"reviewed";Notify();}}
+    private string _dossierNoteText="";
+    public string DossierNoteText{get=>_dossierNoteText;set{_dossierNoteText=value;Notify();}}
+    public string[] DossierDispositions{get;}=["reviewed","blocked","deferred"];
+    private string _dossierDisposition="reviewed";
+    public string DossierDisposition{get=>_dossierDisposition;set{_dossierDisposition=value;Notify();}}
+    public ICommand DossierDemoCommand{get;private set;}=null!;
+    public ICommand DossierCruiseCommand{get;private set;}=null!;
+    public ICommand DossierTelemetryCommand{get;private set;}=null!;
+    public ICommand DossierFaultCommand{get;private set;}=null!;
+    public ICommand DossierRefreshSignalsCommand{get;private set;}=null!;
+    public ICommand DossierAnnotateCommand{get;private set;}=null!;
+    public ICommand DossierDigitalCommand{get;private set;}=null!;
+    private void InitializeDossier()
+    {
+        void Try(Func<DossierInput> action){try{ImportDossier(action());}catch(Exception ex){DossierStatus="Keine Änderung an der Akte: "+ex.Message;}}
+        DossierDemoCommand=new ActionCommand(_=>Try(DiagnosticDossier.Demo));
+        DossierCruiseCommand=new ActionCommand(_=>Try(()=>DiagnosticDossier.NewCruise(SignalText,AgentGearbox)));
+        DossierTelemetryCommand=new ActionCommand(_=>Try(()=>DiagnosticDossier.NewTelemetry(AgentTopic,_recording??throw new InvalidOperationException("Keine Messwerte geladen."),AgentContext)));
+        DossierFaultCommand=new ActionCommand(_=>Try(()=>ExportDossier() with{Faults=FaultCases.Parse(FaultCaseJson)}));
+        DossierRefreshSignalsCommand=new ActionCommand(_=>Try(()=>{
+            var current=ExportDossier();if(current.Topic!="cruise"||current.Source!="manual-unverified")throw new InvalidOperationException("Nur manuelle Tempomatakte aktualisierbar.");
+            return current with{Signals=SignalText,Context=AgentGearbox,DigitalCaptures=null};}));
+        DossierDigitalCommand=new ActionCommand(_=>Try(()=>DiagnosticDossier.MergeDigital(ExportDossier(),_digitalCapture)));
+        DossierAnnotateCommand=new ActionCommand(_=>Try(()=>{
+            var selected=DossierSelected??throw new InvalidOperationException("Prüfschritt auswählen.");
+            return DiagnosticDossier.Annotate(ExportDossier(),_dossierReview!.EvidenceRevision,selected.Id,DossierDisposition,DossierNoteText); }));
+    }
+    public void ImportDossier(DossierInput input)
+    {
+        var review=DiagnosticDossier.Review(input); // commit only after successful validation
+        _dossier=input;_dossierReview=review;DossierDiff="Akte geändert oder neu geöffnet; Vergleich erneut auswählen.";
+        foreach(var name in new[]{nameof(DossierSummary),nameof(DossierNext),nameof(DossierProgress),nameof(DossierReady),nameof(DossierSteps)})Notify(name);
+        DossierSelected=review.NextUnreviewed??review.Recommended;
+        DossierStatus="Private Offline-Akte · "+review.Source+" · nicht automatisch gespeichert.";
+    }
+    public DossierInput ExportDossier()=>_dossier??throw new InvalidOperationException("Zuerst Akte beginnen.");
+    public string DossierHtml()=>WorkshopHtml.Render("AutoDiag · Diagnoseakte",ExportDossier().Source,DossierSummary);
+    public void DossierFileStatus(string value)=>DossierStatus=value;
+}

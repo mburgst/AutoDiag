@@ -14,6 +14,9 @@ jobs:
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: '10.0.x'
@@ -46,3 +49,23 @@ jobs:
       - run: dotnet run --project src/AutoDiag.Cli --configuration Release --no-build -- measurement-review measurement-demo.json examples/measurement-selection-demo.json
       - run: dotnet run --project src/AutoDiag.Cli --configuration Release --no-build -- fault-case-review examples/fault-case-demo.json
       - run: dotnet run --project src/AutoDiag.Cli --configuration Release --no-build -- fault-case-html examples/fault-case-demo.json fault-case-ci.html
+      - run: python tools/verify_source.py
+      - run: python tools/check_history_schema.py
+      - run: python tools/check_backup_sqlite.py
+      - run: dotnet run --project src/AutoDiag.Cli --configuration Release --no-build -- dossier review examples/dossier-demo.json
+      - run: dotnet run --project src/AutoDiag.Cli --configuration Release --no-build -- dossier merge-digital examples/dossier-demo.json examples/digital-resume-demo.json dossier-ci.json
+      - run: dotnet run --project src/AutoDiag.Cli --configuration Release --no-build -- dossier html dossier-ci.json dossier-ci.html
+      - run: dotnet run --project src/AutoDiag.Cli --configuration Release --no-build -- dossier diff examples/dossier-demo.json dossier-ci.json
+      - name: Record synthetic benchmark and dependency inventory (private development; no release)
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force artifacts/ci | Out-Null
+          dotnet run --project src/AutoDiag.Cli --configuration Release --no-build -- bench 3 | Set-Content artifacts/ci/benchmark.json -Encoding utf8
+          if ($LASTEXITCODE -ne 0) { throw 'Benchmark failed' }
+          dotnet package list --project AutoDiag.slnx --include-transitive --format json --output-version 1 | Set-Content artifacts/ci/dependencies.json -Encoding utf8
+          if ($LASTEXITCODE -ne 0) { throw 'Dependency inventory failed' }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: development-checks-${{ matrix.os }}
+          path: artifacts/ci/
+          retention-days: 7

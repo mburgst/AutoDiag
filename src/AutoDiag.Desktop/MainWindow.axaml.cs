@@ -121,4 +121,27 @@ public partial class MainWindow:Window
             vm.FaultCaseFileStatus("HTML lokal gespeichert. Vor Weitergabe prüfen.");
         }catch(Exception ex){vm.FaultCaseFileStatus("Export fehlgeschlagen: "+ex.Message);}
     }
+    private async void OpenDossier_Click(object? sender,RoutedEventArgs e)
+    {
+        if(DataContext is not MainViewModel vm)return;
+        try{var files=await StorageProvider.OpenFilePickerAsync(new(){Title="Private Diagnoseakte öffnen",AllowMultiple=false,FileTypeFilter=[InventoryJson]});if(files.Count==0)return;vm.ImportDossier(DiagnosticDossier.Load(files[0].TryGetLocalPath()??throw new InvalidOperationException("Lokale Datei erforderlich.")));}
+        catch(Exception ex){vm.DossierFileStatus("Öffnen fehlgeschlagen: "+ex.Message);}
+    }
+    private async void SaveDossier_Click(object? sender,RoutedEventArgs e)=>await SaveDossierFile(false);
+    private async void SaveDossierHtml_Click(object? sender,RoutedEventArgs e)=>await SaveDossierFile(true);
+    private async Task SaveDossierFile(bool html)
+    {
+        if(DataContext is not MainViewModel vm)return;
+        try{
+            var content=html?vm.DossierHtml():ReportJson.Serialize(vm.ExportDossier());
+            var file=await StorageProvider.SaveFilePickerAsync(new(){Title="Private Diagnoseakte speichern",SuggestedFileName=html?"AutoDiag-Akte.html":"AutoDiag-Akte.json",DefaultExtension=html?"html":"json",FileTypeChoices=[html?new FilePickerFileType("HTML-Bericht"){Patterns=["*.html"]}:InventoryJson],ShowOverwritePrompt=true});
+            if(file is null)return;using var stream=await file.OpenWriteAsync();if(stream.CanSeek){stream.Position=0;stream.SetLength(0);}using var writer=new StreamWriter(stream);await writer.WriteAsync(content);await writer.FlushAsync();vm.DossierFileStatus("Private Datei gespeichert. Vor Weitergabe prüfen.");
+        }catch(Exception ex){vm.DossierFileStatus("Speichern fehlgeschlagen: "+ex.Message);}
+    }
+    private async void CompareDossier_Click(object? sender,RoutedEventArgs e)
+    {
+        if(DataContext is not MainViewModel vm)return;
+        try{var files=await StorageProvider.OpenFilePickerAsync(new(){Title="Frühere private Diagnoseakte zum Vergleich",AllowMultiple=false,FileTypeFilter=[InventoryJson]});if(files.Count==0)return;vm.CompareDossier(DiagnosticDossier.Load(files[0].TryGetLocalPath()??throw new InvalidOperationException("Lokale Datei erforderlich.")));}
+        catch(Exception ex){vm.DossierFileStatus("Vergleich fehlgeschlagen: "+ex.Message);}
+    }
 }

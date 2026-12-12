@@ -29,3 +29,8 @@ snapshot.json
 **/logs/
 *.db.*.tmp
 *.db.*.tmp-*
+
+# Private case files (default UI name also matches AutoDiag-*.json)
+*.autodiag-case.json
+dossier-ci.json
+dossier-ci.html
