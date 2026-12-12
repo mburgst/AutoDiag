@@ -17,3 +17,15 @@ Audi Q5 8R 2010 2.0 TDI 170 PS quattro (Nutzerangabe). Motorcode, Getriebe, Teil
 - Standard Mode 03 experiment uses the existing fixed 7E0/7E8 channel, explicit confirmation, separate worker; no OEM scan or clears. Verify actual GD101 delivery of reassembled payload and RxStatus before use.
 - Workshop plans are original guidance based on documented module roles, no copied OEM data tables. Manual signal matrix uses abstract, normalized states, not ECU byte or bit definitions. A clutch test may be nonapplicable, and +/- may not be independent signals.
 - Offline UDS 0x19/02 response structure and availability mask: https://uds.readthedocs.io/en/stable/pages/knowledge_base/service.html ; ECU ID names: https://mk4-wiki.denkdose.de/artikel/can-bus/protokolle/uds/sid_22 . No UDS requests sent to the vehicle. DTCs retained in 24-bit hex without a confirmed format; F187/F188/F189 raw payload plus printable ASCII preview only.
+
+## v0.4.0 — UDS read boundary
+
+Public requirement references (interface facts only, no implementation copied):
+- UDS read request and response structure, DTC mask and negative response: https://uds.readthedocs.io/en/stable/pages/knowledge_base/service.html
+- Standard identity DID meanings: https://uds.readthedocs.io/en/v5.0.0/pages/knowledge_base/did.html
+- J2534 04.04 receive indications and send/filter semantics: https://quantexlab.de/de/develop/j2534/pt_readmsg.html , https://quantexlab.de/de/develop/j2534/pt_writemsg.html , https://quantexlab.de/de/develop/j2534/pt_start_msgfilt.html
+- Q5 logical module candidate roles: https://wiki.ross-tech.com/wiki/index.php/Audi_Q5_%288R%29
+
+The new engine experiment uses the existing 11-bit 500 kbit/s candidate pair 7E0/7E8, confirms a structurally valid Mode 01 PID 00 reply in the same channel, and sends exactly one named UDS read (F187/F188/F189 or 19/02 with mask FF). This does not establish that the respondent is the VAG module 01 or supports UDS; no request is sent to any other route. The driver owns ISO-TP segmentation and flow control. No session changes, tester-present, security access, arbitrary DIDs, or address probes. No automatic retry. UDS wait budget 4 s, at most eight pending responses; worker deadline 25 s. Timing values are local conservative experiment limits, not claims about the ECU's P2/P2* parameters. On timeout, unsupported service, framing error or missing reply, stop and retain the evidence. J2534 04.04 specifies ExtraDataIndex equals DataSize without extra data; strict checking may reject a vendor-specific driver behavior. Verify on bench before changing it. No hardware verification yet.
+
+KWP2000 and VW TP2.0 still need an independent protocol requirements review and real ECU route evidence; neither is implemented. No guessed physical mapping for logical VAG addresses 01, 03, 16, 19. The module catalog is a candidate list only.

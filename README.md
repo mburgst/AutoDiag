@@ -1,4 +1,4 @@
-# AutoDiag 0.3.0 — lokale Fahrzeugdiagnose-Workbench
+# AutoDiag 0.4.0 — lokale Fahrzeugdiagnose-Workbench
 
 **Entwicklungsprototyp, Quellcode. Kein verifizierter Build, kein Hardwaretest.** Vorgesehen für Audi Q5 8R (2010), 2.0 TDI, GODIAG GD101, .NET 10 und Avalonia. Kein Cloud-Dienst und kein Abo erforderlich. Alle Tempomat-, Steuergeräte- und Fehlerspeicheranzeigen bleiben Simulation. Neu: experimentelle Standard-OBD-Momentaufnahme, Mode-03-DTC-Abfrage und Adapterprobe inklusive Versorgungsspannung, am GD101 noch nicht getestet. Die OEM-Tempomatdiagnose bleibt Simulation bzw. manuelle Auswertung.
 
@@ -74,8 +74,24 @@ dotnet run --project src/AutoDiag.Cli -- dtc-decode '43 02 04 20 01 33'
 
 Neu: `obd-faults <driver-id> --confirm-stationary` liest experimentell bestätigte abgasbezogene Standard-DTCs vom selben festen 7E0/7E8-Pfad. Erst nach erfolgreicher GD101-Probe, verifiziertem Mode-01-Pfad, Treiberprüfung und ausdrücklicher Zustimmung im Stand (Motor aus, Zündung an). Keine zusätzlichen Adressen, keine Fehlerlöschung. Negative Antwort, Timeout, unerwartete Payload-Länge sind Fehler; **keine Aussage über Fehlerfreiheit**. Ein VAG-Komplettscan bzw. echte Tempomatabfrage ist weiterhin nicht implementiert.
 
-GitHub-Vorbereitung: Workflow für .NET 10 unter Windows/Linux, Contribution- und Security-Richtlinien, Issue-Vorlage, Ausschluss üblicher privater Dateien. Keine Lizenz festgelegt; siehe `LICENSE-DECISION.md`. Vor öffentlicher Freigabe Build und Tests ausführen, Lizenz bestätigen, Abhängigkeiten prüfen und alle privaten Dateien kontrollieren. Gitignore verhindert nicht jede versehentliche Veröffentlichung. Kein Repository angelegt, nichts hochgeladen. Die hier erstellte Version konnte nicht kompiliert werden (SDK fehlt, Netzwerkzugriff für Installation nicht verfügbar). CI ist nicht ausgeführt.
+GitHub-Vorbereitung: Workflow für .NET 10 unter Windows/Linux, Contribution- und Security-Richtlinien, Issue-Vorlage, Ausschluss üblicher privater Dateien. MIT-Lizenz festgelegt; siehe `LICENSE` und `docs/CLEAN-ROOM.md`. Vor öffentlicher Freigabe Build und Tests ausführen, Provenienz und Abhängigkeiten prüfen und alle privaten Dateien kontrollieren. Gitignore verhindert nicht jede versehentliche Veröffentlichung. Kein Repository angelegt, nichts hochgeladen. Die hier erstellte Version konnte nicht kompiliert werden (SDK fehlt, Netzwerkzugriff für Installation nicht verfügbar). CI ist nicht ausgeführt.
 
 Die GUI erlaubt jetzt auch die beiden experimentellen Standard-OBD-Abfragen im Hardware-Tab. Sie verlangt eine erfolgreiche Probe desselben ausgewählten Treibers mit Versorgung im konservativen Bereich, anschließend einen vollständigen Mode-01-Snapshot mit mindestens einem gültigen Wert, erst dann Mode 03. Jede Abfrage benötigt eine neue Bestätigung. Treiber-/Worker-Wechsel oder Fehler invalidieren die Freigabe. GUI-Freigaben sind nur Ablaufhilfen, keine hardwareseitigen Sicherheitsnachweise. CLI-Aufrufe erfordern dieselbe manuelle Prüfsequenz. Bei jedem Fehler abbrechen und Ursache prüfen.
 
 Vorbereitung der OEM-Auswertung: `uds-dtc-decode '59 02 0F 12 34 56 09'` interpretiert offline synthetische UDS-DTC-Datensätze inklusive unterstützter Statusbits. `uds-identity-decode '62 F1 89 30 30 31 32'` dekodiert offline ein synthetisches ECU-Softwarefeld. Keine UDS-Übertragung, keine bestätigte ECU-Adresse, keine OEM-DID-Datenbank. VIN/Seriennummern sind ausgeschlossen. Dies sind Parser-Bausteine für den späteren VAG-Scan, keine reale VAG-Unterstützung.
+
+
+## v0.4.0 — unabhängige UDS-Grundlage
+
+AutoDiag bleibt unter MIT vollständig frei, kostenlos und ohne Abonnement, Bezahlfunktionen, Benutzerkonto oder Cloud-Zwang. Die MIT-Lizenz erlaubt Dritten auch kommerzielle Nutzung/Weitergabe. Hardware und optionale externe Dienste sind nicht automatisch kostenlos. Kein Code, keine Datenbanken und keine UI-Assets anderer Diagnoseprogramme als Vorlage übernehmen. Siehe `docs/CLEAN-ROOM.md`; ein unabhängiges Audit ist noch nicht erfolgt.
+
+Neu: zehn logische Q5-Steuergerätekandidaten (nicht gescannt), UDS-Workbench mit vier fest definierten lesenden Anfragen, synthetische Szenarien und manuelle Antwortdekodierung. GUI bleibt bei UDS offline. Positive, negative, ausstehende, nicht zugehörige und verkürzte Antworten getrennt; Rohdaten und Herkunft in JSON.
+
+```powershell
+dotnet run --project src/AutoDiag.Cli -- modules
+dotnet run --project src/AutoDiag.Cli -- uds-demo part positive
+dotnet run --project src/AutoDiag.Cli -- uds-demo faults unsupported
+dotnet run --project src/AutoDiag.Cli -- uds-offline version "62 F1 89 30 30 31 32"
+```
+
+`engine-uds DRIVER OP --confirm-stationary --confirm-engine-route` is an experimental CLI-only path (OP `part`, `software`, `version`, `faults`). Do not execute before successful local build/checks, verified GD101 driver and adapter probe, verified standard Mode 01 communication and explicit operator approval. Vehicle stationary, engine off, ignition on. It sends a Mode 01 PID 00 preflight and, only if its structure is valid, one named UDS request through the fixed 7E0/7E8 engine candidate route. No address discovery, no ECU session changes or security, no retries. A successful response is not proof of logical VAG module 01. No ECU-specific GRA DIDs, KWP2000, TP2.0 or gateway scanning yet. A negative/no response is never proof of a fault-free ECU. Strict J2534 framing may expose driver incompatibility. See `docs/PROTOCOLS.md` and `docs/VALIDATION-v0.4.md`.

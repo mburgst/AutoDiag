@@ -22,7 +22,7 @@ public sealed partial class MainViewModel:INotifyPropertyChanged
     private int _scenarioIndex=1;public int ScenarioIndex{get=>_scenarioIndex;set{if(value<0||value>3||value==_scenarioIndex)return;_scenarioIndex=value;Notify();Reset();}}
     private CruiseSession _session=new(Scenario.ResumeFault);
     public string[] Scenarios {get;}=["Alle Signale OK (Demo)","RESUME ohne Reaktion (Demo)","Bremssignal dauerhaft aktiv (Demo)","Keine Daten (Demo)"];
-    public IReadOnlyList<Module> Modules=>Demo.Modules;
+    public IReadOnlyList<ModuleCandidate> Modules=>VehicleCatalog.Q5;
     public IReadOnlyList<Fault> Faults=>Demo.Faults(_session.Scenario);
     public string FaultSummary=>Faults.Count==0?"Keine künstlichen Fehlercodes in diesem Szenario.":$"{Faults.Count} synthetische Hinweise";
     public int Progress=>_session.Results.Count(x=>x.Observation!=Observation.NotTested);
@@ -47,7 +47,7 @@ public sealed partial class MainViewModel:INotifyPropertyChanged
         DriversCommand=new ActionCommand(_=>{try{DriverList=Drivers.Discover();SelectedDriver=null;ConfirmHardware=false;DriverStatus=!OperatingSystem.IsWindows()?"Treibererkennung nur unter Windows.":$"{DriverList.Count} registrierte J2534-Einträge (nicht zwingend angeschlossen).";}catch(Exception ex){DriverList=[];SelectedDriver=null;DriverStatus=ex.Message;}});
         SaveCommand=new ActionCommand(_=>{try{ReportJson.Save(_session.Report(),ReportPath);RefreshReport();ReportStatus="Demo-Bericht gespeichert: "+ReportPath;}catch(Exception ex){ReportStatus="Fehler: "+ex.Message;}});
         LoadCommand=new ActionCommand(_=>{try{ReportText=ReportJson.Serialize(ReportJson.Load(ReportPath));ReportStatus="Replay: importierter Demo-Bericht, aktuelle Sitzung unverändert.";}catch(Exception ex){ReportStatus="Fehler: "+ex.Message;}});
-        RefreshReportCommand=new ActionCommand(_=>RefreshReport());RefreshReport();InitializeWorkbench();InitializeDiagnostics();InitializeHardwareDiagnostics();
+        RefreshReportCommand=new ActionCommand(_=>RefreshReport());RefreshReport();InitializeWorkbench();InitializeDiagnostics();InitializeHardwareDiagnostics();InitializeUds();
     }
     private void Reset(){_session=new((Scenario)ScenarioIndex);Update();}
     private void Update(){foreach(var n in new[]{nameof(Progress),nameof(ProgressText),nameof(CurrentInstruction),nameof(Rows),nameof(Findings),nameof(Faults),nameof(FaultSummary),nameof(AssessmentText)})Notify(n);RefreshReport();}

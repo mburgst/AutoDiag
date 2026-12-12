@@ -15,3 +15,10 @@
 - Build, CI, tests and hardware not executed here; static checks only.
 - GUI: experimentelle Mode 01/03-Abfragen mit sequenzieller, sitzungsbezogener Freigabe und expliziter Bestätigung, Snapshot-Import in die Live-Daten. Treiberwahl nicht mehr automatisch.
 - Offline UDS parsers for 0x19/02 status flags and F187/F188/F189 identity payloads (no transport, no VIN).
+
+## 0.4.0 — independent implementation, read-only UDS foundation
+- MIT license selected; permanently free upstream policy, no paywalls, cloud dependencies or mandatory accounts. Clean-room contribution and provenance rules; release audit pending.
+- Q5 module candidate catalog with ten logical addresses, all unverified; replaces the simulated module list in the desktop tab. CLI `modules`.
+- Typed UDS request allowlist: part number, software number, software version, DTC status mask. Positive, negative, pending, unrelated and malformed reply classifications with raw evidence. No arbitrary request interface.
+- Offline UDS workbench in Avalonia, CLI `uds-demo`, `uds-offline`, separate experimental `engine-uds` with in-channel PID 00 preflight. Existing transport handles pending within a bounded budget; strict J2534 envelope validation. No VAG gateway routing.
+- Offline test cases for all named UDS operations and response classifications, envelope checks, candidate catalog. Tests added, not run; no SDK or hardware available.

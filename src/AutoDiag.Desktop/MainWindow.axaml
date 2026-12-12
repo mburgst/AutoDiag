@@ -16,23 +16,23 @@
     </Border>
     <Grid Grid.Row="1" ColumnDefinitions="205,*">
       <Border Grid.Column="0" BorderBrush="{DynamicResource SystemControlForegroundBaseLowBrush}" BorderThickness="0,0,1,0" Padding="12,20">
-        <StackPanel Spacing="8">
+        <ScrollViewer VerticalScrollBarVisibility="Auto"><StackPanel Spacing="8">
           <TextBlock Text="DIAGNOSE" Classes="muted" FontSize="11" Margin="10,0,0,8"/>
           <Button Classes="nav" Content="01  Übersicht" Command="{Binding NavigateCommand}" CommandParameter="0"/>
           <Button Classes="nav" Content="02  Steuergeräte" Command="{Binding NavigateCommand}" CommandParameter="1"/>
           <Button Classes="nav" Content="03  Tempomat" Command="{Binding NavigateCommand}" CommandParameter="2"/>
           <Button Classes="nav" Content="04  Fehlerspeicher" Command="{Binding NavigateCommand}" CommandParameter="3"/>
-          <Button Classes="nav" Content="08  Diagnoseassistent" Command="{Binding NavigateCommand}" CommandParameter="7"/><Button Classes="nav" Content="09  Signalvergleich" Command="{Binding NavigateCommand}" CommandParameter="8"/><Button Classes="nav" Content="07  Live-Daten" Command="{Binding NavigateCommand}" CommandParameter="6"/><Separator Margin="0,12"/>
+          <Button Classes="nav" Content="08  Diagnoseassistent" Command="{Binding NavigateCommand}" CommandParameter="7"/><Button Classes="nav" Content="09  Signalvergleich" Command="{Binding NavigateCommand}" CommandParameter="8"/><Button Classes="nav" Content="07  Live-Daten" Command="{Binding NavigateCommand}" CommandParameter="6"/><Button Classes="nav" Content="10  UDS / OEM" Command="{Binding NavigateCommand}" CommandParameter="9"/><Separator Margin="0,12"/>
           <TextBlock Text="SYSTEM" Classes="muted" FontSize="11" Margin="10,0,0,8"/>
           <Button Classes="nav" Content="05  J2534 / Hardware" Command="{Binding NavigateCommand}" CommandParameter="4"/>
           <Button Classes="nav" Content="06  Bericht / Replay" Command="{Binding NavigateCommand}" CommandParameter="5"/>
           <TextBlock Margin="10,24,0,0" Text="Audi Q5 8R" FontWeight="SemiBold"/><TextBlock Margin="10,0,0,0" Text="2.0 TDI · 2010" Classes="muted"/>
-        </StackPanel>
+        </StackPanel></ScrollViewer>
       </Border>
       <TabControl Grid.Column="1" SelectedIndex="{Binding Page, Mode=TwoWay}" Margin="18,8,18,14">
         <TabItem Header="Übersicht">
           <ScrollViewer><StackPanel Spacing="16" Margin="6,18,6,6">
-            <TextBlock Classes="h1" Text="Diagnoseübersicht"/><TextBlock Classes="muted" Text="Entwicklungsstand 0.3.0 · lokale Workbench"/>
+            <TextBlock Classes="h1" Text="Diagnoseübersicht"/><TextBlock Classes="muted" Text="Entwicklungsstand 0.4.0 · lokale Workbench"/>
             <Grid ColumnDefinitions="*,*,*">
               <Border Classes="panel" Margin="0,0,8,0"><StackPanel Spacing="8"><TextBlock Classes="muted" Text="Fahrzeugprofil"/><TextBlock Classes="h2" Text="Audi Q5 8R"/><TextBlock Text="2.0 TDI · 2010"/></StackPanel></Border>
               <Border Grid.Column="1" Classes="panel" Margin="0,0,8,0"><StackPanel Spacing="8"><TextBlock Classes="muted" Text="Datenquelle"/><TextBlock Classes="h2" Text="Simulation"/><TextBlock Text="Keine echten Messwerte"/></StackPanel></Border>
@@ -42,7 +42,7 @@
             <Border Classes="panel"><StackPanel Spacing="8"><TextBlock Classes="h2" Text="Hardware-Status"/><TextBlock TextWrapping="Wrap" Text="GODIAG GD101: Registry-Erkennung vorbereitet. Die Hardwareprobe läuft in einem isolierten Worker. Experimentelle Standard-OBD-Abfragen sind über die CLI verfügbar."/><Button Content="Treiber anzeigen" Command="{Binding NavigateCommand}" CommandParameter="4" HorizontalAlignment="Left"/></StackPanel></Border>
           </StackPanel></ScrollViewer>
         </TabItem>
-        <TabItem Header="Steuergeräte"><ScrollViewer><StackPanel Margin="6,18,6,6" Spacing="12"><TextBlock Classes="h1" Text="Steuergeräte"/><TextBlock Classes="muted" Text="Beispieladressen · kein realer Scan"/><ItemsControl ItemsSource="{Binding Modules}"><ItemsControl.ItemTemplate><DataTemplate><Border Classes="panel" Margin="0,0,0,8"><Grid ColumnDefinitions="65,*,Auto"><TextBlock Text="{Binding Address}" FontWeight="Bold"/><TextBlock Grid.Column="1" Text="{Binding Name}"/><TextBlock Grid.Column="2" Text="{Binding Status}" Classes="muted"/></Grid></Border></DataTemplate></ItemsControl.ItemTemplate></ItemsControl></StackPanel></ScrollViewer></TabItem>
+        <TabItem Header="Steuergeräte"><ScrollViewer><StackPanel Margin="6,18,6,6" Spacing="12"><TextBlock Classes="h1" Text="Steuergeräte"/><TextBlock Classes="muted" Text="Q5-Kandidaten · logische Adressen · kein realer Scan"/><ItemsControl ItemsSource="{Binding Modules}"><ItemsControl.ItemTemplate><DataTemplate><Border Classes="panel" Margin="0,0,0,8"><Grid ColumnDefinitions="65,*,Auto"><TextBlock Text="{Binding Address}" FontWeight="Bold"/><StackPanel Grid.Column="1" Spacing="3"><TextBlock Text="{Binding Name}"/><TextBlock Classes="muted" Text="{Binding Purpose}" TextWrapping="Wrap"/></StackPanel><TextBlock Grid.Column="2" Text="{Binding Status}" Classes="muted"/></Grid></Border></DataTemplate></ItemsControl.ItemTemplate></ItemsControl></StackPanel></ScrollViewer></TabItem>
         <TabItem Header="Tempomat"><ScrollViewer><StackPanel Spacing="12" Margin="6,18,6,6">
           <TextBlock Classes="h1" Text="Geführte Tempomatdiagnose"/><TextBlock Classes="muted" Text="Synthetische Messwerte · Fahrzeug steht · keine Aussage über den realen Zustand" TextWrapping="Wrap"/>
           <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8"><ComboBox ItemsSource="{Binding Scenarios}" SelectedIndex="{Binding ScenarioIndex, Mode=TwoWay}" HorizontalAlignment="Stretch"/><Button Grid.Column="1" Content="Neu starten" Command="{Binding ResetCommand}"/><Button Grid.Column="2" Content="Alle Demo-Tests" Command="{Binding AllCommand}"/></Grid>
@@ -73,8 +73,21 @@
           <WrapPanel><Button Margin="0,0,8,6" Content="Auswerten" Command="{Binding SignalAnalyzeCommand}"/><Button Margin="0,0,8,6" Content="Leere Vorlage" Command="{Binding SignalResetCommand}"/></WrapPanel>
           <Border Classes="panel"><TextBlock Text="{Binding SignalResult}" TextWrapping="Wrap"/></Border><TextBox Text="{Binding HtmlPath,Mode=TwoWay}" Watermark="HTML-Dateipfad"/><Button Content="Auswertung als HTML speichern" Command="{Binding SignalHtmlCommand}"/>
         </StackPanel></ScrollViewer></TabItem>
+        <TabItem Header="UDS"><ScrollViewer><StackPanel Margin="6,18,6,6" Spacing="12">
+          <TextBlock Classes="h1" Text="UDS · Protokoll-Workbench"/>
+          <TextBlock Text="Offline und Simulation. Keine Verbindung zum Fahrzeug. Die Motorroute und VAG-spezifische Adressen sind nicht verifiziert." TextWrapping="Wrap"/>
+          <Border Classes="panel"><StackPanel Spacing="8"><TextBlock Classes="h2" Text="Lesende Anfrage"/>
+            <ComboBox ItemsSource="{Binding UdsOperations}" SelectedIndex="{Binding UdsOperationIndex,Mode=TwoWay}" HorizontalAlignment="Stretch"/>
+            <TextBlock Text="Anfrage (UDS-Nutzdaten)" Classes="muted"/><TextBlock Text="{Binding UdsRequestHex}" FontFamily="Consolas"/>
+            <ComboBox ItemsSource="{Binding UdsScenarios}" SelectedIndex="{Binding UdsScenarioIndex,Mode=TwoWay}" HorizontalAlignment="Stretch"/>
+            <Button Content="Synthetische Antwort auswerten" Command="{Binding UdsDemoCommand}"/>
+            <Separator/><TextBox Text="{Binding UdsHex,Mode=TwoWay}" Watermark="UDS-Payload ohne CAN-/ISO-TP-Header" AcceptsReturn="True" TextWrapping="Wrap"/>
+            <Button Content="Manuelle Antwort auswerten" Command="{Binding UdsOfflineCommand}"/>
+          </StackPanel></Border>
+          <TextBox Text="{Binding UdsResult,Mode=OneWay}" IsReadOnly="True" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="280" FontFamily="Consolas"/>
+        </StackPanel></ScrollViewer></TabItem>
       </TabControl>
     </Grid>
-    <Border Grid.Row="2" Background="#17283D" Padding="16,9"><Grid ColumnDefinitions="*,Auto"><TextBlock Foreground="#D4E1F1" Text="{Binding Footer}"/><TextBlock Grid.Column="1" Foreground="#A8BBD3" Text="READ-ONLY DESIGN  /  v0.3.0"/></Grid></Border>
+    <Border Grid.Row="2" Background="#17283D" Padding="16,9"><Grid ColumnDefinitions="*,Auto"><TextBlock Foreground="#D4E1F1" Text="{Binding Footer}"/><TextBlock Grid.Column="1" Foreground="#A8BBD3" Text="READ-ONLY DESIGN  /  v0.4.0"/></Grid></Border>
   </Grid>
 </Window>

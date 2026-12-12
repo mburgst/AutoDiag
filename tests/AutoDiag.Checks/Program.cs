@@ -48,4 +48,21 @@ Reject(()=>UdsEvidence.Dtcs("59 02 FF 12 34"),"Truncated UDS DTC rejected");
 Reject(()=>UdsEvidence.Dtcs("7F 19 78"),"UDS negative response rejected");
 Assert(UdsEvidence.Identity("62 F1 89 30 30 31 32").PrintableAscii=="0012","Offline ECU identity ASCII preview");
 Reject(()=>UdsEvidence.Identity("62 F1 90 30"),"VIN identifier excluded");
-Console.WriteLine("All v0.3 checks passed.");
+Assert(VehicleCatalog.Q5.Count==10&&VehicleCatalog.Q5.All(m=>m.CanRoute is null&&m.Status=="Nicht geprüft"),"Catalog does not imply installed modules or physical CAN routing");
+Assert(UdsRead.Request(UdsReadOperation.PartNumber).SequenceEqual(new byte[]{0x22,0xF1,0x87}),"Named UDS part request");
+Assert(UdsRead.Request(UdsReadOperation.FaultStatus).SequenceEqual(new byte[]{0x19,0x02,0xFF}),"Named UDS fault mask request");
+foreach(var op in Enum.GetValues<UdsReadOperation>()) {
+    Assert(UdsRead.Demo(op,"positive").Reply.Kind==UdsReplyKind.Positive,"UDS positive "+op);
+    var denied=UdsRead.Demo(op,"unsupported");Assert(denied.Reply.Kind==UdsReplyKind.Negative&&denied.Faults is null&&denied.Identity is null&&denied.Source=="simulation","UDS denial stays distinct "+op);
+    Assert(UdsRead.Demo(op,"pending").Reply.Kind==UdsReplyKind.Pending,"UDS pending "+op);
+    Assert(UdsRead.Demo(op,"truncated").Reply.Kind==UdsReplyKind.Invalid,"UDS truncated "+op);
+}
+Assert(UdsRead.Offline(UdsReadOperation.PartNumber,"62 F1 88 30").Reply.Kind==UdsReplyKind.Unrelated,"Wrong DID not accepted");
+Assert(UdsRead.Offline(UdsReadOperation.FaultStatus,"59 02 0F").Faults?.Records.Count==0,"Positive empty mask response distinguished from missing");
+Assert(UdsRead.Offline(UdsReadOperation.FaultStatus,"7F 22 78").Reply.Kind==UdsReplyKind.Unrelated,"Wrong service pending ignored");
+Assert(UdsRead.Offline(UdsReadOperation.FaultStatus,"59 02 FF 12").Reply.Kind==UdsReplyKind.Invalid,"Partial DTC record rejected");
+Assert(EngineEnvelope.Extract(6,0,8,8,new byte[]{0,0,7,0xE8,0x62,0xF1,0x87,0x41})!.SequenceEqual(new byte[]{0x62,0xF1,0x87,0x41}),"ISO15765 normal receive envelope");
+Assert(EngineEnvelope.Extract(6,2,8,8,new byte[]{0,0,7,0xE8,0x62,0xF1,0x87,0x41}) is null,"Start indication ignored");
+Assert(EngineEnvelope.Extract(6,0,8,8,new byte[]{0,0,7,0xE9,0x62,0xF1,0x87,0x41}) is null,"Other responder ignored");
+Reject(()=>EngineEnvelope.Extract(6,0,8,0,new byte[]{0,0,7,0xE8,0x62,0xF1,0x87,0x41}),"Ambiguous ExtraDataIndex rejected");
+Console.WriteLine("All v0.4 checks passed.");

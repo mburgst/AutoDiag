@@ -4,7 +4,8 @@ using AutoDiag.Core;
 namespace AutoDiag.J2534;
 
 // Experimental SAE J1979 Mode 01 and confirmed DTC Mode 03, 11-bit ISO15765, 500 kbit/s.
-// No raw command surface, other services, address scan, or automatic fallback.
+// v0.4 also permits a single typed UDS identity or DTC-status request after PID 00.
+// No raw command surface, address scan, session change or automatic fallback.
 public static class StandardObd
 {
     private const uint Iso15765=6, Pad=0x40;
@@ -24,7 +25,8 @@ public static class StandardObd
     public static int NativeMessageSize=>Marshal.SizeOf<Msg>();
     public static TelemetryRecording ReadSnapshot(string driverId)=> (TelemetryRecording)Read(driverId,false);
     public static ObdFaultReport ReadFaults(string driverId)=> (ObdFaultReport)Read(driverId,true);
-    private static object Read(string driverId,bool faultsOnly)
+    public static UdsReadResult ReadEngineUds(string driverId,UdsReadOperation operation)=> (UdsReadResult)Read(driverId,false,operation);
+    private static object Read(string driverId,bool faultsOnly,UdsReadOperation? uds=null)
     {
         if(!OperatingSystem.IsWindows())throw new PlatformNotSupportedException("Windows erforderlich.");
         var d=Drivers.Discover().SingleOrDefault(x=>x.Id==driverId)??throw new ArgumentException("Treiber nicht gefunden.");
@@ -46,20 +48,41 @@ public static class StandardObd
                     try{
                         var mask=Msg.Create(255,255,255,255);var pattern=Msg.Create(0,0,7,0xE8);var flow=Msg.Create(0,0,7,0xE0);
                         Check(filter(channel,3,ref mask,ref pattern,ref flow,out _),"StartMsgFilter");
+                        // One outstanding request, physical engine candidate only. No raw public API.
+                        byte[]? Exchange(byte[] payload,Func<byte[],UdsReplyKind> classify,int budgetMs){
+                            var data=new byte[4+payload.Length];data[2]=7;data[3]=0xE0;payload.CopyTo(data,4);
+                            var request=Msg.Create(data);uint n=1;Check(write(channel,ref request,ref n,300),"WriteMsgs (allowlisted read)");if(n!=1)throw new IOException("Keine Nachricht gesendet.");
+                            var timer=Stopwatch.StartNew();int pending=0;while(timer.ElapsedMilliseconds<budgetMs){
+                                var response=Msg.Create();n=1;int rc=read(channel,ref response,ref n,100);
+                                if(rc!=0&&rc!=0x09&&rc!=0x10)Check(rc,"ReadMsgs");
+                                if(rc!=0||n==0)continue;
+                                if(n!=1)continue;
+                                var bytes=EngineEnvelope.Extract(response.ProtocolId,response.RxStatus,response.DataSize,response.ExtraDataIndex,response.Data);
+                                if(bytes is null)continue;
+                                var kind=classify(bytes);
+                                if(kind==UdsReplyKind.Unrelated)continue;
+                                if(kind==UdsReplyKind.Pending){if(++pending>8)throw new TimeoutException("Zu viele Pending-Antworten; keine Wiederholung.");continue;}
+                                return bytes;
+                            }return null;
+                        }
                         byte[]? Query(byte? pid){
                             if((pid is null)!=faultsOnly)throw new InvalidOperationException("Falscher Abfragemodus.");
                             var service=(byte)(pid is null?3:1);
-                            var request=pid is byte p?Msg.Create(0,0,7,0xE0,1,p):Msg.Create(0,0,7,0xE0,3);uint n=1;Check(write(channel,ref request,ref n,300),"WriteMsgs (nur Mode 01 / 03)");if(n!=1)throw new IOException("Keine Nachricht gesendet.");
-                            var timer=Stopwatch.StartNew();while(timer.ElapsedMilliseconds<800){
-                                var response=Msg.Create();n=1;int rc=read(channel,ref response,ref n,100);
-                                if(rc!=0&&rc!=0x09&&rc!=0x10)Check(rc,"ReadMsgs");
-                                if(n==0||rc==0x10)continue;
-                                if(n!=1||response.ProtocolId!=Iso15765||response.RxStatus!=0||response.DataSize<6||response.DataSize>4128)continue;
-                                var data=response.Data;if(data[0]!=0||data[1]!=0||data[2]!=7||data[3]!=0xE8)continue;
-                                int end=(int)response.DataSize;if(response.ExtraDataIndex>=6&&response.ExtraDataIndex<response.DataSize)end=(int)response.ExtraDataIndex;
-                                var bytes=data[4..end];if(bytes.Length>=2&&bytes[0]==service+0x40&&(pid is null||bytes[1]==pid.Value))return bytes;
-                                if(bytes.Length>=3&&bytes[0]==0x7F&&bytes[1]==service)throw new IOException($"ECU lehnt Mode {service:X2} ab (NRC 0x{bytes[2]:X2}).");
-                            }return null;
+                            var payload=pid is byte p?new byte[]{1,p}:new byte[]{3};
+                            var bytes=Exchange(payload,b=>{
+                                if(b.Length==3&&b[0]==0x7F&&b[1]==service)return b[2]==0x78?UdsReplyKind.Pending:UdsReplyKind.Negative;
+                                if(b[0]==service+0x40&& (pid is null||(b.Length>=2&&b[1]==pid.Value)))return UdsReplyKind.Positive;
+                                return UdsReplyKind.Unrelated;
+                            },800);
+                            if(bytes is {Length:3}&&bytes[0]==0x7F)throw new IOException($"ECU lehnt Mode {service:X2} ab (NRC 0x{bytes[2]:X2}).");
+                            return bytes;
+                        }
+                        if(uds is UdsReadOperation operation){
+                            var bitmap=Query(0)??throw new TimeoutException("Motorroute nicht bestätigt (PID 00). Keine UDS-Anfrage gesendet.");
+                            _=ObdMode01.Supports(0,bitmap,1); // validates exact bitmap shape
+                            var bytes=Exchange(UdsRead.Request(operation),b=>UdsRead.Classify(operation,b).Kind,4000)
+                                ??throw new TimeoutException("Keine finale UDS-Antwort; keine Aussage über Fehlerfreiheit. Keine Wiederholung.");
+                            return UdsRead.Interpret(operation,bytes,"uds-engine-experimental","11-bit CAN 7E0/7E8; VAG-Zuordnung unbestätigt");
                         }
                         if(faultsOnly){var payload=Query(null)??throw new TimeoutException("Keine positive Mode-03-Antwort; keine Aussage über Fehlerfreiheit.");return ObdFaults.Parse(payload,"obd-mode03-experimental","7E8");}
                         var pages=new Dictionary<byte,byte[]>();var p0=Query(0)??throw new TimeoutException("Keine Antwort auf standardisierte Mode-01-PID-00-Abfrage. Kein weiterer Versuch.");pages[0]=p0;

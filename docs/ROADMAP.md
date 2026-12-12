@@ -17,3 +17,9 @@
 ## 0.4 — other diagnostics
 - Extend v0.2 simulated plotting and recording to validated continuous live readings, SQLite, HTML export, and actual-time replay. Cooling/temperature, battery, engine sensors; extend only with verified data definitions.
 - For any future road-data recording: configure while stationary; driver must not operate software while driving; separate approved passive workflow, not implemented in this version.
+
+## 0.4.0 checkpoint (source only)
+- Delivered: MIT/Clean-room policy, typed UDS allowlist and evidence classification, offline UDS GUI/CLI, candidate module catalog, experimental fixed-engine-route UDS read and preflight, stricter J2534 envelope handling. No verified live VAG diagnosis.
+- Next hardware-independent tasks: explicit transport interface and mock timing harness, ECU-definition registry with source/version/quality, offline trace import and replay, independent KWP2000 and TP2.0 requirements. Keep route bindings disabled until proven.
+- First real hardware gate: compile and run checks; validate installed GD101 DLL architecture, version, power and ISO15765 envelope on a parked vehicle after explicit approval. Confirm motor code, gearbox, ECU identity and gateway protocol; then implement actual GRA signal definitions. Do not equate 7E0/7E8 with VAG logical 01 without evidence.
+- Later: SQLite/local history, richer plots and reports, adaptive plans; public release only after build, UI and hardware checks, license/provenance/dependency and privacy audit.
