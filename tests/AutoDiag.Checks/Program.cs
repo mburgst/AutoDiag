@@ -863,3 +863,36 @@ Reject(()=>ReferenceScans.Parse(ReportJson.Serialize(ref22).Replace("+00:00","")
 Reject(()=>ReferenceScans.Parse(ReportJson.Serialize(ref22).Replace("\"source\": \"simulation\"","\"source\": \"simulation\", \"canRoute\": \"7E0\"")),"Unknown route field rejected");
 Reject(()=>ModuleInventory.Parse(ReportJson.Serialize(inv).Replace("\"source\": \"simulation\"","\"source\": \"simulation\", \"source\": \"manual-unverified\"")),"Duplicate inventory field rejected");
 Reject(()=>ModuleInventory.Parse(ReportJson.Serialize(inv).Replace("+00:00","")),"Inventory requires offset");
+
+// v0.9.23 — standard OBD evidence and symptom-specific documentation plans, offline only.
+var obd23=StandardObdReview.Analyze("4101810FC848","43010571","47010571","4A00");
+Assert(obd23.Source=="offline-unverified"&&obd23.Readiness is {IgnitionType:"compression",MilRequested:true,ReportedDtcCount:1},"Readiness header diesel/MIL/count");
+Assert(obd23.Readiness!.Monitors.Single(x=>x.Id=="boost").State=="incomplete"&&obd23.Readiness.Monitors.Single(x=>x.Id=="pm").State=="incomplete"&&obd23.Readiness.Monitors.Single(x=>x.Id=="egr-vvt").State=="complete","Diesel monitor layout");
+Assert(obd23.Membership.Single() is {Code:"P0571",Confirmed:true,Pending:true,Permanent:false},"Separate DTC groups, explicit empty permanent list");
+Assert(StandardObdReview.Analyze(null,"43010571",null,"7F0A31").Membership.Single() is {Confirmed:true,Pending:null,Permanent:null},"Missing and rejected group memberships unknown");
+Assert(StandardObdReview.Analyze(null,"4300","47010571",null).Membership.Single() is {Confirmed:false,Pending:true,Permanent:null},"Positive empty vs missing groups");
+Assert(StandardObdReview.DecodeGroup("07","7F0778").State=="pending-response","NRC pending not a pending DTC list");
+Assert(StandardObdReview.DecodeGroup("07","4300").State=="invalid-response","Wrong service rejected");
+Assert(StandardObdReview.DecodeGroup("0A","4A010000").State=="invalid-response","Zero DTC rejected");
+Assert(StandardObdReview.DecodeGroup("03","43020571").State=="invalid-response","Truncated DTC rejected");
+Assert(StandardObdReview.DecodeGroup("03","430205710571").State=="invalid-response","Duplicate DTC rejected");
+Assert(StandardObdReview.DecodeGroup("03","43zz").State=="invalid-response","Invalid hex handled");
+Assert(StandardObdReview.Analyze("7F0131",null,null,null).ReadinessState=="negative-response","Negative readiness distinct");
+Assert(StandardObdReview.Analyze("7F0178",null,null,null).ReadinessState=="pending-response","Pending readiness distinct");
+Reject(()=>StandardObdReview.DecodeReadiness("4101000F00"),"Truncated readiness rejected");
+Assert(StandardObdReview.DecodeReadiness("410100010100").Monitors.Single(x=>x.Id=="catalyst").State=="complete","Spark monitor layout");
+Assert(StandardObdReview.DecodeReadiness("410100000001").Monitors.Single(x=>x.Id=="catalyst").State=="inconsistent-bits","Unsupported plus incomplete flag surfaced");
+Assert(StandardObdReview.DecodeReadiness("410100080400").Notes.Any(n=>n.Contains("Reservierte")),"Reserved diesel bit kept opaque");
+Assert(StandardObdReview.Analyze("4101810FC848","4300",null,null).Notes.Any(n=>n.Contains("weichen ab")),"DTC count discrepancy warned");
+var plan23=ReferenceScanPlan.Build(ref22,"cruise");
+Assert(plan23.Source=="simulation"&&plan23.Items.Take(4).Select(x=>x.Address).SequenceEqual(new[]{"19","16","01","03"}),"Cruise documentation focus");
+Assert(plan23.Items.Count==10&&plan23.Items.Single(x=>x.Address=="44").State=="unknown","Missing candidates not absent");
+Assert(ReferenceScanPlan.Build(cand22,"cruise").Items.Single(x=>x.Address=="16").State=="reference-no-response","No response distinguished");
+Assert(ReferenceScanPlan.Build(cand22,"cruise").Items.Single(x=>x.Address=="03").State=="reference-negative","Negative response distinguished");
+Assert(ReferenceScanPlan.Build(ref22 with{Modules=[new("16","responded","reported-absent")]},"cruise").Items.Single(x=>x.Address=="16").State=="contradiction","Contradictory gateway evidence retained");
+Reject(()=>ReferenceScanPlan.Build(ref22,"other"),"Unknown focus rejected");
+
+Assert(obd23.Checks.Single() is {Code:"P0571",Evidence:"confirmed-reported"},"Confirmed code retains provenance in check");
+Assert(StandardObdReview.Analyze(null,"4300","47010562",null).Checks.Single() is {Evidence:"pending-reported",Area:"Bordnetz"},"Pending code adds qualified domain check");
+Assert(StandardObdReview.Analyze(null,"4300","4700","4A010571").Checks.Single().NextCheck.Contains("historische"),"Permanent-only check acknowledges historical possibility");
+Assert(StandardObdReview.Analyze(null,null,null,null).Checks.Count==0,"Missing groups do not create checks");

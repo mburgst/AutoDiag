@@ -71,7 +71,7 @@ public static class FaultCases
         return new("autodiag.fault-case-report.v1",input.Source,current.CapturedAt,current.Responder,current.Outcome,codes,input.Previous?.CapturedAt,delta,groups,hints,
             ["Nur Standard-OBD Mode 03 und offline Mode 02; kein vollständiger VAG-Scan.","Fahrzeug, Antwortgeber, Zeitstempel und Freeze-Frame-Gruppierung sind manuell zugeordnet, nicht unabhängig bestätigt.","Ein Code-Treffer zwischen Mode 02 und 03 beweist weder Gleichzeitigkeit noch Ursache. Freeze Frame ist kein Live-Messwert.","Nicht erneut gemeldet bedeutet nicht repariert; fehlende Antwort bedeutet unbekannt.","Prüfhinweise sind keine Teilefreigabe. Bericht vor Weitergabe überprüfen."]);
     }
-    private static FaultHint Hint(string code)=>code switch
+    internal static FaultHint Hint(string code)=>code switch
     {
         "P0571"=>new(code,"Tempomat / Bremssignal","Im Stand die Bremslichtfunktion und die dokumentierten Pedalsignale prüfen; danach die GRA-Freigabebedingungen vergleichen."),
         "P0562"=>new(code,"Bordnetz","Versorgungsspannung und Masseverbindungen unter dokumentierten Bedingungen vergleichen; Zeitpunkt des Fehlers beachten."),

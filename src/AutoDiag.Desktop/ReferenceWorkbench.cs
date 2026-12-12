@@ -10,6 +10,12 @@ public sealed partial class MainViewModel
     private string _referenceScanStatus="Noch kein Vergleich. Nur lokale, manuell zugeordnete Beobachtungen.";
     private IReadOnlyList<ReferenceRowView> _referenceRows=[];
     private ReferenceComparison? _referenceResult;
+    public IReadOnlyList<string> ReferencePlanTopics => ReferenceScanPlan.Topics;
+    private string _referencePlanTopic="cruise";
+    private string _referencePlanText="Noch kein Dokumentationsplan.";
+    public string ReferencePlanTopic {get=>_referencePlanTopic;set{_referencePlanTopic=value;Notify();ReferencePlanText="Diagnosefokus geändert; neu auswerten.";}}
+    public string ReferencePlanText {get=>_referencePlanText;private set{_referencePlanText=value;Notify();}}
+    public ICommand ReferencePlanCommand {get;private set;}=null!;
     public ReferenceComparison? CurrentReferenceResult => _referenceResult;
     public string ReferenceScanInput {get=>_referenceScanInput;set{if(_referenceScanInput==value)return;_referenceScanInput=value??"";Notify();InvalidateReference();}}
     public string CandidateScanInput {get=>_candidateScanInput;set{if(_candidateScanInput==value)return;_candidateScanInput=value??"";Notify();InvalidateReference();}}
@@ -19,11 +25,15 @@ public sealed partial class MainViewModel
     public ICommand ReferenceDemoCommand {get;private set;}=null!;
     public ICommand ReferenceResetCommand {get;private set;}=null!;
     private void InitializeReferenceScans(){
+        ReferencePlanCommand=new ActionCommand(_=>{
+            try{var plan=ReferenceScanPlan.Build(ReferenceScans.Parse(ReferenceScanInput),ReferencePlanTopic);ReferencePlanText=$"{plan.Source} · {plan.ReferenceTime:O}\n{plan.Limitation}\n\n"+string.Join("\n\n",plan.Items.Select(x=>$"{x.Address} · {x.Module}\n{x.State} — {x.Reason}\n{x.NextCheck}"));}
+            catch(Exception ex){ReferencePlanText="Kein gültiger Plan: "+ex.Message;}
+        });
         ReferenceCompareCommand=new ActionCommand(_=>CompareReferenceScans());
         ReferenceDemoCommand=new ActionCommand(_=>{ReferenceScanInput=ReportJson.Serialize(ReferenceScans.Demo(false));CandidateScanInput=ReportJson.Serialize(ReferenceScans.Demo(true));CompareReferenceScans();});
         ReferenceResetCommand=new ActionCommand(_=>{ReferenceScanInput=ReportJson.Serialize(ReferenceScans.Template("carport"));CandidateScanInput=ReportJson.Serialize(ReferenceScans.Template("autodiag"));InvalidateReference();});
     }
-    private void InvalidateReference(){_referenceResult=null;ReferenceRows=[];ReferenceScanStatus="Eingabe geändert; bitte erneut vergleichen.";}
+    private void InvalidateReference(){ReferencePlanText="Eingabe geändert; bitte Plan neu auswerten.";_referenceResult=null;ReferenceRows=[];ReferenceScanStatus="Eingabe geändert; bitte erneut vergleichen.";}
     private void CompareReferenceScans(){
         InvalidateReference();
         try{

@@ -129,3 +129,6 @@ Delivered: manual signal completeness plan and revision-bound transfer; prevent 
 
 ### v0.9.22 — reference comparison and offline validation (source only)
 Delivered: manual normalized reference capture/compare, offline UI/CLI, strict parser and staged inventory export, independent-tool test procedure, separate offline build and test script. No new native queries. Next P0: run local .NET build, Checks, UI smoke and first GD101 checks. Obtain actual Q5 module identities and verified route/measurement definitions; implement real stationary GRA acquisition only after those checks. Further offline work: acquisition provenance in individual dossier observations, recovery chooser and retention, dependency/license audit. CarPort optional; no copied code/data or required license.
+
+### v0.9.23 — selective diagnostic workflows (source only)
+Delivered: symptom-specific reference documentation plan, offline Readiness/MIL decoder (compression/spark), separate confirmed/pending/permanent DTC membership and qualified next-check hints; integrated into existing views and offline CI. No native changes. Keep feature selection aligned with adaptive diagnosis; do not clone commercial scanners. Next: build and actual checks first; verified GD101 routing and stationary GRA acquisition, acquisition provenance, focused workflow consolidation. See SELECTIVE-DIAGNOSIS.md.

@@ -53,6 +53,7 @@
             <TextBox Text="{Binding CandidateScanInput,Mode=TwoWay}" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="100" MaxHeight="220" FontFamily="Consolas"/>
             <WrapPanel Orientation="Horizontal"><Button Margin="0,0,8,6" Content="Vergleichen" Command="{Binding ReferenceCompareCommand}"/><Button Margin="0,0,8,6" Content="Synthetisches Beispiel" Command="{Binding ReferenceDemoCommand}"/><Button Margin="0,0,8,6" Content="Leere Vorlagen" Command="{Binding ReferenceResetCommand}"/><Button Margin="0,0,8,6" Content="Vergleich privat speichern…" Click="SaveReferenceComparison_Click"/></WrapPanel>
             <TextBlock Text="{Binding ReferenceScanStatus}" TextWrapping="Wrap"/>
+            <Expander Header="Symptombezogener Dokumentationsplan" IsExpanded="False"><StackPanel Spacing="8"><ComboBox ItemsSource="{Binding ReferencePlanTopics}" SelectedItem="{Binding ReferencePlanTopic,Mode=TwoWay}"/><Button Content="Prüfplan aus Referenz erstellen" Command="{Binding ReferencePlanCommand}"/><TextBox Text="{Binding ReferencePlanText,Mode=OneWay}" IsReadOnly="True" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="160" MaxHeight="360"/></StackPanel></Expander>
             <ItemsControl ItemsSource="{Binding ReferenceRows}"><ItemsControl.ItemTemplate><DataTemplate>
               <Border Classes="panel" Margin="0,0,0,6"><StackPanel Spacing="5"><TextBlock Text="{Binding Heading}" Classes="h2" TextWrapping="Wrap"/><TextBlock Text="{Binding Details}" TextWrapping="Wrap"/><TextBlock Text="{Binding NextCheck}" Classes="muted" TextWrapping="Wrap"/></StackPanel></Border>
             </DataTemplate></ItemsControl.ItemTemplate></ItemsControl>
@@ -188,7 +189,16 @@
           <TextBox Text="{Binding AgentResult,Mode=OneWay}" IsReadOnly="True" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="280" FontFamily="Consolas"/>
         </StackPanel></ScrollViewer></TabItem>
         <TabItem Header="{Binding NavProtocols}"><ScrollViewer><StackPanel Margin="6,18,6,6" Spacing="12">
-          <TextBlock Classes="h1" Text="KWP2000 · TP2.0 · Freeze Frame"/>
+          <TextBlock Classes="h1" Text="Protokolle · Standard-OBD · Freeze Frame"/>
+          <Expander Header="Standard-OBD: Monitorstatus und Fehlergruppen (offline)" IsExpanded="False"><StackPanel Spacing="8" Margin="0,8,0,0">
+            <TextBlock Text="Nur vollständige ISO-TP-Anwendungsnutzdaten ohne CAN-ID und Padding; gleicher Antwortgeber, vergleichbarer Zeitpunkt. Leere Eingabe = nicht erfasst. Kein Senden, keine AU-Bewertung." TextWrapping="Wrap"/>
+            <TextBox Text="{Binding StandardReadiness,Mode=TwoWay}" Watermark="PID 01: 41 01 …"/>
+            <TextBox Text="{Binding StandardConfirmed,Mode=TwoWay}" Watermark="Mode 03: 43 …"/>
+            <TextBox Text="{Binding StandardPending,Mode=TwoWay}" Watermark="Mode 07: 47 …"/>
+            <TextBox Text="{Binding StandardPermanent,Mode=TwoWay}" Watermark="Mode 0A: 4A …"/>
+            <Button Content="Offline auswerten" Command="{Binding StandardReviewCommand}"/>
+            <TextBox Text="{Binding StandardReviewText,Mode=OneWay}" IsReadOnly="True" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="200" MaxHeight="440"/>
+          </StackPanel></Expander>
           <TextBlock Text="Nur Offline-Auswertung. Keine ECU-Abfragen, keine Kanalöffnung. KWP/Mode 02: genau eine Anwendungsantwort. TP2.0: Datenframes einer Richtung ab Nachrichtenbeginn, eine Hex-Zeile pro Frame; keine ACKs oder CAN-IDs." TextWrapping="Wrap"/>
           <Border Classes="panel"><StackPanel Spacing="8">
             <ComboBox ItemsSource="{Binding LegacyModes}" SelectedIndex="{Binding LegacyMode,Mode=TwoWay}" HorizontalAlignment="Stretch"/>
