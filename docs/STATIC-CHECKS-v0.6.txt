@@ -1,0 +1,3 @@
+PASS: 10 XML/XAML/project files, 11 project references, 44 GUI command references, 11 navigation pages, JSON and YAML parsing, native transport and MIT license unchanged.
+PASS: SQLite schema version, integrity, parameterized insert, sorting, persistence, foreign keys, checks, restricted deletion and entry deletion.
+Scope: Python SQLite only; no C# provider, GUI or vehicle tested.

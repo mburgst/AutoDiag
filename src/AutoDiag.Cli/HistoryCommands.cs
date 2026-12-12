@@ -1,0 +1,33 @@
+using AutoDiag.Core;
+using AutoDiag.History;
+using System.Globalization;
+
+internal static class HistoryCommands
+{
+    public static object Run(string[] args)
+    {
+        // Optional DB override is explicit and applies only to history commands.
+        var a=args.ToList();var index=a.IndexOf("--db");string db=HistoryStore.DefaultPath;
+        if(index>=0){if(index+1>=a.Count)throw new ArgumentException("--db PATH");db=a[index+1];a.RemoveRange(index,2);}
+        DateTimeOffset? captured=null;var captureIndex=a.IndexOf("--captured");if(captureIndex>=0){if(a.Count<2||a[1]!="import"||captureIndex+1>=a.Count)throw new ArgumentException("--captured ISO nur bei history import");captured=HistoryStore.ParseCapture(a[captureIndex+1]);a.RemoveRange(captureIndex,2);}
+        var store=new HistoryStore(db);
+        void Count(int n){if(a.Count!=n)throw new ArgumentException("history help zeigt die Syntax.");}
+        int? Km(int i)=>a.Count>i?int.Parse(a[i],CultureInfo.InvariantCulture):null;
+        if(a.Count<2||a[1]=="help")return new{commands=new[]{"history path","history vehicles","history add-vehicle LABEL MODEL ENGINE YEAR TRANSMISSION","history list VEHICLE_ID","history import VEHICLE_ID KIND FILE TITLE [KM] [--captured ISO]","history maintenance VEHICLE_ID TITLE NOTE [KM]","history show ENTRY_ID","history compare BEFORE AFTER [METRIC]","history export ENTRY_ID FILE","history share ENTRY_ID FILE","history delete ENTRY_ID --confirm","history delete-vehicle VEHICLE_ID --confirm"},option="--db PATH",limitation="Importierte OBD-Daten sind unbestätigt; keine Fahrzeugabfrage."};
+        switch(a[1]){
+            case "path":Count(2);return new{path=store.DatabasePath};
+            case "vehicles":Count(2);return store.Vehicles();
+            case "add-vehicle":Count(7);return store.AddVehicle(a[2],a[3],a[4],int.Parse(a[5],CultureInfo.InvariantCulture),a[6]);
+            case "list":Count(3);return store.Entries(a[2]);
+            case "import":if(a.Count is not (6 or 7))throw new ArgumentException("history import VEHICLE_ID KIND FILE TITLE [KM] [--captured ISO]");return store.Import(a[2],a[3],a[4],a[5],Km(6),captured);
+            case "maintenance":if(a.Count is not (5 or 6))throw new ArgumentException("history maintenance VEHICLE_ID TITLE NOTE [KM]");return store.Maintenance(a[2],a[4],a[3],Km(5));
+            case "show":Count(3);return store.Get(a[2]);
+            case "compare":if(a.Count is not (4 or 5))throw new ArgumentException("history compare BEFORE AFTER [METRIC]");return store.Compare(a[2],a[3],a.Count==5?a[4]:"coolant");
+            case "export":Count(4);HistoryStore.WriteNew(a[3],store.Get(a[2]).Payload);return new{path=a[3],privacy="private-raw-data"};
+            case "share":Count(4);HistoryStore.WriteNew(a[3],ReportJson.Serialize(store.ShareSummary(a[2])));return new{path=a[3],privacy="allowlisted-summary-review-before-sharing"};
+            case "delete":Count(4);if(a[3]!="--confirm")throw new ArgumentException("--confirm erforderlich");return new{deleted=store.DeleteEntry(a[2])};
+            case "delete-vehicle":Count(4);if(a[3]!="--confirm")throw new ArgumentException("--confirm erforderlich");return new{deleted=store.DeleteVehicle(a[2])};
+            default:throw new ArgumentException("Unbekannter Historienbefehl.");
+        }
+    }
+}

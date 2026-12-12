@@ -75,7 +75,12 @@ public static class ReportJson
     public static void Save(DiagnosticReport report,string path)=>File.WriteAllText(path,Serialize(report));
     public static DiagnosticReport Load(string path)
     {
-        var report=JsonSerializer.Deserialize<DiagnosticReport>(File.ReadAllText(path),Options) ?? throw new InvalidDataException("Leerer Bericht.");
+        if(new FileInfo(path).Length>16*1024*1024)throw new InvalidDataException("Bericht zu groß.");
+        return Parse(File.ReadAllText(path));
+    }
+    public static DiagnosticReport Parse(string json)
+    {
+        var report=JsonSerializer.Deserialize<DiagnosticReport>(json,Options) ?? throw new InvalidDataException("Leerer Bericht.");
         if(report.Schema!="autodiag.report.v1" || report.Source!=Demo.Source || report.Vehicle!=Demo.Vehicle || !Enum.IsDefined(report.Scenario) || report.Results is null || report.Findings is null || report.Results.Count!=CruiseSession.Steps.Count || report.Results.Any(x=>x is null) || report.Results.Select(x=>x.Id).Distinct().Count()!=CruiseSession.Steps.Count) throw new InvalidDataException("Nur vollständige Demo-Berichte der Version 1 werden unterstützt.");
         foreach(var x in report.Results){var step=CruiseSession.Steps.SingleOrDefault(s=>s.Id==x.Id);var expected=x.CapturedAt is null?Observation.NotTested:x.Before is null||x.During is null?Observation.Missing:x.Before!=x.During?Observation.Changed:Observation.NoChange;if(step is null||step.Label!=x.Label||expected!=x.Observation||(x.CapturedAt is null&&(x.Before is not null||x.During is not null)))throw new InvalidDataException("Inkonsistenter Prüfschritt.");}
         return report;

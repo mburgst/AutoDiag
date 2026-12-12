@@ -1,4 +1,5 @@
 using AutoDiag.Core;
+using AutoDiag.History;
 using AutoDiag.J2534;
 void Assert(bool condition,string message){if(!condition)throw new Exception(message);Console.WriteLine("PASS: "+message);}
 CruiseSession Full(Scenario s){var x=new CruiseSession(s);foreach(var step in CruiseSession.Steps)x.Capture(step.Id);return x;}
@@ -96,4 +97,46 @@ Assert(TelemetryComparison.Describe(missingFrames,"coolant") is {Available:1,Las
 var preset=new PlotPreset("autodiag.plot-preset.v1","coolant","rpm",60);
 var presetFile=Path.GetTempFileName();try{PlotPresets.Save(preset,presetFile);Assert(PlotPresets.Load(presetFile)==preset,"Plot preset roundtrip");}finally{File.Delete(presetFile);}
 Reject(()=>PlotPresets.Validate(preset with{Primary="unknown"}),"Unknown preset metric rejected");
-Console.WriteLine("All v0.5 checks passed.");
+var historyDir=Path.Combine(Path.GetTempPath(),"autodiag-checks-"+Guid.NewGuid().ToString("N"));
+Directory.CreateDirectory(historyDir);
+try{
+    var db=Path.Combine(historyDir,"history.db");var hs=new HistoryStore(db);
+    var q=hs.AddVehicle("PRIVATE-OWNER", "Audi Q5 8R", "2.0 TDI",2010,"Unknown");
+    var other=hs.AddVehicle("Other", "Vehicle", "Unknown",2005,"Unknown");
+    Assert(new HistoryStore(db).Vehicles().Count==2,"SQLite persistent profiles");
+    var t1=Telemetry.MakeDemo(120,true);var t2=Telemetry.MakeDemo(120,false);
+    t2=t2 with{Frames=t2.Frames.Select((f,i)=>f with{CapturedAt=t1.Frames[0].CapturedAt.AddDays(1).AddSeconds(i)}).ToArray()};
+    var a=hs.Add(q.Id,"telemetry",ReportJson.Serialize(t1),"PRIVATE-NOTE",218000);
+    var b=hs.Add(q.Id,"telemetry",ReportJson.Serialize(t2),"After",218100);
+    var x=hs.Add(other.Id,"telemetry",ReportJson.Serialize(t2),"Other");
+    Assert(new HistoryStore(db).Entries(q.Id).Select(i=>i.Id).SequenceEqual(new[]{b.Id,a.Id}),"History chronology and profile separation");
+    Assert(hs.Get(a.Id).Item==a,"History entry persistence");
+    Assert(hs.Compare(a.Id,b.Id).Kind=="telemetry","Before/after telemetry comparison");
+    Reject(()=>hs.Compare(b.Id,a.Id),"Reversed chronology rejected");
+    Reject(()=>hs.Compare(a.Id,x.Id),"Cross-profile comparison rejected");
+    var realish=t2 with{Source="obd-mode01-experimental",Frames=t2.Frames.Select(f=>f with{Values=f.Values.Select(v=>v with{Quality="ok"}).ToArray()}).ToArray()};
+    var c=hs.Add(q.Id,"telemetry",ReportJson.Serialize(realish),"Synthetic test of import boundary");
+    Assert(c.Source=="unverified-obd-mode01","Imported OBD source remains unverified");
+    Reject(()=>hs.Compare(a.Id,c.Id),"Simulation never compared to OBD import");
+    var note=hs.Maintenance(q.Id,"PRIVATE-NOTE","Thermostat",218050);
+    Reject(()=>hs.ShareSummary(note.Id),"Private maintenance excluded from support summary");
+    var summary=ReportJson.Serialize(hs.ShareSummary(a.Id));
+    Assert(!summary.Contains("PRIVATE")&&!summary.Contains(q.Id)&&!summary.Contains(a.Id)&&!summary.Contains("218000")&&!summary.Contains("capturedAt"),"Support summary excludes identifiers, notes, mileage, timestamps");
+    var f1=ObdFaults.Parse(new byte[]{0x43,1,1,0x33},"obd-mode03-experimental","7E8");
+    var f2=ObdFaults.Parse(new byte[]{0x43,0},"obd-mode03-experimental","7E8");
+    var when=DateTimeOffset.UtcNow.AddDays(-1);
+    Reject(()=>hs.Add(q.Id,"faults",ReportJson.Serialize(f1),"Missing time"),"Fault import requires capture timestamp");
+    var d1=hs.Add(q.Id,"faults",ReportJson.Serialize(f1),"Before",captured:when);
+    var d2=hs.Add(q.Id,"faults",ReportJson.Serialize(f2),"After",captured:when.AddHours(1));
+    Assert(ReportJson.Serialize(hs.Compare(d1.Id,d2.Id)).Contains("notReportedInLaterResponse"),"Positive DTC responses compare without repair assertion");
+    Reject(()=>hs.Add(q.Id,"faults",ReportJson.Serialize(f2 with{Status="timeout"}),"Failed",captured:when),"Failed DTC request never stored as empty list");
+    Reject(()=>hs.Add(q.Id,"faults",ReportJson.Serialize(f1 with{Codes=[]}),"Inconsistent",captured:when),"DTC payload mismatch rejected");
+    Assert(HistoryStore.ParseCapture("2026-12-12T10:00:00+01:00").Offset==TimeSpan.FromHours(1),"Offset parsed");
+    Reject(()=>HistoryStore.ParseCapture("2026-12-12T10:00:00"),"Timestamp without timezone rejected");
+    var export=Path.Combine(historyDir,"export.json");HistoryStore.WriteNew(export,hs.Get(a.Id).Payload);
+    Assert(hs.Import(other.Id,"telemetry",export,"Imported").Source=="simulation","Private payload export/import retains source");
+    try{HistoryStore.WriteNew(export,"replacement");throw new Exception("Overwrite accepted");}catch(IOException){Console.WriteLine("PASS: Export never overwrites");}
+    try{hs.DeleteVehicle(q.Id);throw new Exception("Profile with entries deleted");}catch(Microsoft.Data.Sqlite.SqliteException){Console.WriteLine("PASS: Profile deletion restricted");}
+    Assert(hs.DeleteEntry(note.Id)&&!hs.Entries(q.Id).Any(i=>i.Id==note.Id),"Explicit entry deletion");
+}finally{Directory.Delete(historyDir,true);}
+Console.WriteLine("All v0.6 checks passed.");

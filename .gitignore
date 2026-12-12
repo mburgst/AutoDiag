@@ -19,3 +19,7 @@ AutoDiag-*.html
 snapshot.json
 *.user.json
 .env
+# Local SQLite rollback journal and history exports
+*.db-journal
+*.sqlite
+*.sqlite-*

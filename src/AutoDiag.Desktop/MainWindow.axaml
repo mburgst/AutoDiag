@@ -23,6 +23,7 @@
           <Button Classes="nav" Content="03  Tempomat" Command="{Binding NavigateCommand}" CommandParameter="2"/>
           <Button Classes="nav" Content="04  Fehlerspeicher" Command="{Binding NavigateCommand}" CommandParameter="3"/>
           <Button Classes="nav" Content="08  Diagnoseassistent" Command="{Binding NavigateCommand}" CommandParameter="7"/><Button Classes="nav" Content="09  Signalvergleich" Command="{Binding NavigateCommand}" CommandParameter="8"/><Button Classes="nav" Content="07  Live-Daten" Command="{Binding NavigateCommand}" CommandParameter="6"/><Button Classes="nav" Content="10  UDS / OEM" Command="{Binding NavigateCommand}" CommandParameter="9"/><Separator Margin="0,12"/>
+          <Button Classes="nav" Content="11  Fahrzeughistorie" Command="{Binding NavigateCommand}" CommandParameter="10"/>
           <TextBlock Text="SYSTEM" Classes="muted" FontSize="11" Margin="10,0,0,8"/>
           <Button Classes="nav" Content="05  J2534 / Hardware" Command="{Binding NavigateCommand}" CommandParameter="4"/>
           <Button Classes="nav" Content="06  Bericht / Replay" Command="{Binding NavigateCommand}" CommandParameter="5"/>
@@ -32,7 +33,7 @@
       <TabControl Grid.Column="1" SelectedIndex="{Binding Page, Mode=TwoWay}" Margin="18,8,18,14">
         <TabItem Header="Übersicht">
           <ScrollViewer><StackPanel Spacing="16" Margin="6,18,6,6">
-            <TextBlock Classes="h1" Text="Diagnoseübersicht"/><TextBlock Classes="muted" Text="Entwicklungsstand 0.5.0 · lokale Workbench"/>
+            <TextBlock Classes="h1" Text="Diagnoseübersicht"/><TextBlock Classes="muted" Text="Entwicklungsstand 0.6.0 · lokale Workbench"/>
             <Grid ColumnDefinitions="*,*,*">
               <Border Classes="panel" Margin="0,0,8,0"><StackPanel Spacing="8"><TextBlock Classes="muted" Text="Fahrzeugprofil"/><TextBlock Classes="h2" Text="Audi Q5 8R"/><TextBlock Text="2.0 TDI · 2010"/></StackPanel></Border>
               <Border Grid.Column="1" Classes="panel" Margin="0,0,8,0"><StackPanel Spacing="8"><TextBlock Classes="muted" Text="Datenquelle"/><TextBlock Classes="h2" Text="Simulation"/><TextBlock Text="Keine echten Messwerte"/></StackPanel></Border>
@@ -92,8 +93,39 @@
           </StackPanel></Border>
           <TextBox Text="{Binding UdsResult,Mode=OneWay}" IsReadOnly="True" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="280" FontFamily="Consolas"/>
         <Border Classes="panel"><StackPanel Spacing="8"><TextBlock Classes="h2" Text="Lokale Messwertdefinitionen und UDS-Traces"/><TextBlock Text="Dateien nur offline validieren. ECU-Fingerprint, Herkunft und Skalierung sind Pflicht; keine OEM-Adresse wird für Live-Anfragen freigegeben." TextWrapping="Wrap"/><TextBox Text="{Binding DefinitionPath,Mode=TwoWay}" Watermark="Definitions-JSON"/><Button Content="Definitionskatalog prüfen" Command="{Binding DefinitionInspectCommand}"/><TextBox Text="{Binding TracePath,Mode=TwoWay}" Watermark="UDS-Trace-JSON"/><Button Content="Trace auswerten" Command="{Binding TraceInspectCommand}"/><TextBox Text="{Binding OfflineResult,Mode=OneWay}" IsReadOnly="True" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="160"/></StackPanel></Border></StackPanel></ScrollViewer></TabItem>
+        <TabItem Header="Historie"><ScrollViewer><StackPanel Margin="6,18,6,6" Spacing="12">
+          <TextBlock Classes="h1" Text="Fahrzeughistorie"/>
+          <TextBlock Text="Lokale SQLite-Datenbank. Fahrzeugzuordnung manuell; simulierte und unbestätigte OBD-Daten bleiben gekennzeichnet." TextWrapping="Wrap"/>
+          <TextBlock Text="{Binding HistoryDatabasePath}" Classes="muted" TextWrapping="Wrap"/>
+          <Border Classes="panel"><StackPanel Spacing="8"><TextBlock Classes="h2" Text="Fahrzeugprofile"/>
+            <Button Content="Profile / Historie laden" Command="{Binding HistoryRefreshCommand}"/>
+            <ComboBox ItemsSource="{Binding HistoryVehicles}" SelectedItem="{Binding HistoryVehicle,Mode=TwoWay}" HorizontalAlignment="Stretch"><ComboBox.ItemTemplate><DataTemplate><TextBlock Text="{Binding Display}"/></DataTemplate></ComboBox.ItemTemplate></ComboBox>
+            <TextBox Text="{Binding VehicleLabel,Mode=TwoWay}" Watermark="Profilname"/><TextBox Text="{Binding VehicleModel,Mode=TwoWay}" Watermark="Modell"/>
+            <TextBox Text="{Binding VehicleEngine,Mode=TwoWay}" Watermark="Motor"/><TextBox Text="{Binding VehicleYear,Mode=TwoWay}" Watermark="Modelljahr"/><TextBox Text="{Binding VehicleTransmission,Mode=TwoWay}" Watermark="Getriebe"/>
+            <Button Content="Neues Profil anlegen" Command="{Binding HistoryAddVehicleCommand}"/>
+          </StackPanel></Border>
+          <Border Classes="panel"><StackPanel Spacing="8"><TextBlock Classes="h2" Text="Sitzung oder Wartung erfassen"/>
+            <TextBox Text="{Binding HistoryTitle,Mode=TwoWay}" Watermark="Titel, z. B. vor Thermostatwechsel"/><TextBox Text="{Binding HistoryMileage,Mode=TwoWay}" Watermark="Kilometerstand (optional)"/>
+            <WrapPanel><Button Margin="0,0,8,6" Content="Aktuelle Messwerte archivieren" Command="{Binding HistorySaveTelemetryCommand}"/><Button Margin="0,0,8,6" Content="Tempomat-Demo archivieren" Command="{Binding HistorySaveCruiseCommand}"/></WrapPanel>
+            <Button Content="Letzte gültige Mode-03-Antwort archivieren" Command="{Binding HistorySaveFaultCommand}"/>
+            <TextBox Text="{Binding HistoryCaptured,Mode=TwoWay}" Watermark="Mode-03-Import: Erfassungszeit ISO mit Zeitzone"/>
+            <TextBox Text="{Binding HistoryInputPath,Mode=TwoWay}" Watermark="JSON-Datei (Telemetry, Cruise oder Mode 03)"/>
+            <ComboBox ItemsSource="{Binding HistoryKinds}" SelectedItem="{Binding HistoryKind,Mode=TwoWay}"/><Button Content="Datei importieren" Command="{Binding HistoryImportCommand}"/>
+            <TextBox Text="{Binding MaintenanceText,Mode=TwoWay}" Watermark="Wartungsnotiz, z. B. Thermostat ersetzt"/><Button Content="Wartung notieren (heute)" Command="{Binding HistoryMaintenanceCommand}"/>
+          </StackPanel></Border>
+          <Border Classes="panel"><StackPanel Spacing="8"><TextBlock Classes="h2" Text="Chronologie / Vorher-Nachher"/>
+            <TextBlock Text="Frühere oder einzelne Sitzung"/><ComboBox ItemsSource="{Binding HistoryEntries}" SelectedItem="{Binding HistoryEntry,Mode=TwoWay}" HorizontalAlignment="Stretch"><ComboBox.ItemTemplate><DataTemplate><TextBlock Text="{Binding Display}"/></DataTemplate></ComboBox.ItemTemplate></ComboBox>
+            <Button Content="Details anzeigen" Command="{Binding HistoryShowCommand}"/><TextBlock Text="Spätere Sitzung (gleicher Typ und Quelle)"/>
+            <ComboBox ItemsSource="{Binding HistoryEntries}" SelectedItem="{Binding HistoryAfter,Mode=TwoWay}" HorizontalAlignment="Stretch"><ComboBox.ItemTemplate><DataTemplate><TextBlock Text="{Binding Display}"/></DataTemplate></ComboBox.ItemTemplate></ComboBox>
+            <ComboBox ItemsSource="{Binding HistoryMetrics}" SelectedItem="{Binding HistoryMetric,Mode=TwoWay}"/><Button Content="Sitzungen vergleichen" Command="{Binding HistoryCompareCommand}"/>
+            <TextBox Text="{Binding HistoryOutputPath,Mode=TwoWay}" Watermark="Neue Exportdatei"/>
+            <WrapPanel><Button Margin="0,0,8,6" Content="Privater Rohdatenexport" Command="{Binding HistoryExportCommand}"/><Button Margin="0,0,8,6" Content="Datensparsame Support-Zusammenfassung" Command="{Binding HistoryShareCommand}"/></WrapPanel>
+            <CheckBox Content="Ausgewählte Sitzung endgültig aus der Historie löschen" IsChecked="{Binding ConfirmHistoryDelete,Mode=TwoWay}"/><Button Content="Sitzung löschen" Command="{Binding HistoryDeleteCommand}"/>
+          </StackPanel></Border>
+          <TextBox Text="{Binding HistoryResult,Mode=OneWay}" IsReadOnly="True" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="180"/>
+        </StackPanel></ScrollViewer></TabItem>
       </TabControl>
     </Grid>
-    <Border Grid.Row="2" Background="#17283D" Padding="16,9"><Grid ColumnDefinitions="*,Auto"><TextBlock Foreground="#D4E1F1" Text="{Binding Footer}"/><TextBlock Grid.Column="1" Foreground="#A8BBD3" Text="READ-ONLY DESIGN  /  v0.5.0"/></Grid></Border>
+    <Border Grid.Row="2" Background="#17283D" Padding="16,9"><Grid ColumnDefinitions="*,Auto"><TextBlock Foreground="#D4E1F1" Text="{Binding Footer}"/><TextBlock Grid.Column="1" Foreground="#A8BBD3" Text="READ-ONLY DESIGN  /  v0.6.0"/></Grid></Border>
   </Grid>
 </Window>

@@ -1,6 +1,10 @@
-# AutoDiag 0.5.0 — lokale Fahrzeugdiagnose-Workbench
+# AutoDiag 0.6.0 — lokale Fahrzeugdiagnose-Workbench
 
 **Entwicklungsprototyp, Quellcode. Kein verifizierter Build, kein Hardwaretest.** Vorgesehen für Audi Q5 8R (2010), 2.0 TDI, GODIAG GD101, .NET 10 und Avalonia. Kein Cloud-Dienst und kein Abo erforderlich. Die OEM-Tempomatdiagnose bleibt Simulation bzw. manuelle Auswertung. Die Steuergeräteliste enthält unbestätigte Kandidaten, keinen Scan. Standard-OBD-Momentaufnahme, Mode-03-DTC-Abfrage, Adapterprobe und der begrenzte CLI-UDS-Read sind experimentell und am GD101 nicht getestet.
+
+## Neu in 0.6: Fahrzeughistorie
+
+Lokale SQLite-Datenbank, manuelle Fahrzeugprofile (Q5-Vorgaben), Archiv für Telemetrie, Tempomat-Demos und positive Standard-OBD-Fehlerspeicherantworten, Wartungsnotizen, Vorher-/Nachher-Vergleich, private Einzelexporte und datensparsame Support-Zusammenfassungen. Die Historie hat keine Hardwarezugriffe. Sie führt keine echte Tempomatdiagnose durch. Datenbank unverschlüsselt, kein Cloud-Zwang. `history help` zeigt die JSON-CLI. Siehe [Historie und Datenschutz](docs/HISTORY.md) für Beispiele und Einschränkungen.
 
 ## Build / Start (Windows 11)
 
@@ -12,7 +16,7 @@ dotnet --info
 .\start.ps1
 ```
 
-Oder Solution `AutoDiag.slnx` in Rider / Visual Studio öffnen. Checks sind ein paketfreier Test-Runner, kein xUnit. `AGENTS.md` gibt Codex verbindliche Projektregeln. In dieser Erstellungsumgebung ist kein .NET SDK vorhanden; Quellcode und XML wurden statisch geprüft, Regressionstests wurden geschrieben, aber nicht ausgeführt.
+Oder Solution `AutoDiag.slnx` in Rider / Visual Studio öffnen. Checks sind ein eigener Test-Runner (kein xUnit); ab 0.6 wird auch der SQLite-Provider benötigt. `AGENTS.md` gibt Codex verbindliche Projektregeln. In dieser Erstellungsumgebung ist kein .NET SDK vorhanden; Quellcode und XML wurden statisch geprüft, Regressionstests wurden geschrieben, aber nicht ausgeführt.
 
 ## Neu: Messwerte und Replay
 

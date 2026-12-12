@@ -28,3 +28,9 @@
 - Added deterministic typed offline UDS trace contract, bounded pending handling and deadline, CLI/GUI trace inspection. No native transport changes.
 - Added dual synchronized charts, window selection, statistics/coverage/age, three Q5-oriented presets and local custom view presets. CLI same-recording comparison, numeric difference only for matching units.
 - Added offline regression cases and CI invocations. No build, test execution or vehicle validation in this environment.
+
+## 0.6.0 — local history
+- New independent History project, SQLite schema v1, manual vehicle profiles, explicit archive of telemetry/demo cruise/valid Mode-03 responses, manual maintenance notes.
+- Historical comparisons require chronological entries of same profile, source and kind; missing data is not zero, unconfirmed vehicle assignment explicit. Fault difference uses only positive internally consistent payloads with known capture timestamp.
+- New history tab and JSON CLI, individual private payload export/import and strictly reduced support summary. Local-only storage, no paid/cloud dependencies, no overwrite of new history export files. No secure deletion or encryption guarantee.
+- Added regression cases and dependency-audit CI step. Native diagnostic transport unchanged; tests and build pending.
