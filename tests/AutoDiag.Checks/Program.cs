@@ -930,3 +930,37 @@ Assert(MeasurementDefinitions.Parse(defJson24).Signals.Count==2,"Strict definiti
 Reject(()=>MeasurementDefinitions.Parse(defJson24.Replace("\"signed\": false,","")),"Missing signed field rejected");
 Reject(()=>MeasurementDefinitions.Parse(defJson24.Replace("\"signed\": false,","\"signed\": false, \"signed\": true,")),"Duplicate signed field rejected");
 Reject(()=>MeasurementDefinitions.Parse(defJson24.Replace("\"signed\": false,","\"signed\": false, \"canRoute\": \"7E0\",")),"Unknown definition field rejected");
+
+// v0.9.25: bounded dispatch planning, trigger windows, and electrical evidence guidance.
+var planner25=new RecorderPlanner([new("rpm",250,0),new("voltage",1000,1)],1);
+Assert(planner25.Tick(0).Selected.SequenceEqual(new[]{"rpm"}),"Recorder initial priority breaks due-time tie");
+Assert(planner25.Tick(250).Selected.SequenceEqual(new[]{"voltage"}),"Recorder older deferred slot gets service");
+var delayed25=planner25.Tick(1250);
+Assert(delayed25.Selected.Count==1&&delayed25.SkippedSlots==4,"Recorder delayed tick skips old slots rather than bursts");
+Reject(()=>planner25.Tick(1250),"Recorder duplicate timestamp rejected");
+Reject(()=>new RecorderPlanner([new("rpm",250,0),new("rpm",500,1)],1),"Recorder duplicate metric rejected");
+Reject(()=>new RecorderPlanner([new("rpm",100,0)],1),"Recorder invalid interval rejected");
+Assert(RecorderPlanner.Demo("battery").Ticks.All(t=>t.Selected.Count<=2&&t.Selected.Distinct().Count()==t.Selected.Count),"Recorder virtual budget and unique selection");
+var start25=new DateTimeOffset(2000,1,1,0,0,0,TimeSpan.Zero);
+TelemetryRecording Voltage25(double?[] values,int[]? times=null){
+    var f=values.Select((v,i)=>new TelemetryFrame(start25.AddSeconds(times?[i]??i),ObdMode01.Pids.Select(p=>new Measurement(p.Key,p.Label,p.Unit,p.Key=="voltage"?v:null,p.Key=="voltage"&&v.HasValue?"external-unverified":"external-missing")).ToArray())).ToArray();
+    return new("autodiag.telemetry.v1",ExternalMeasurements.Source,Demo.Vehicle,f);
+}
+var trigger25=new TriggerSettings("voltage","below",12.5,0.2,2,2,2);
+var trace25=Voltage25([14,14,12,12.4,12.6,12.3,13,12,13,14]);
+var crossings25=TriggerCapture.Review(trace25,trigger25);
+Assert(crossings25.TriggerCount==2&&crossings25.Windows.Select(x=>x.TriggerFrame).SequenceEqual(new[]{2,7}),"Trigger hysteresis prevents repeated crossings");
+Assert(crossings25.Windows[0] is {FirstFrame:0,LastFrame:4,FullBefore:true,FullAfter:true},"Trigger full pre/post observation");
+Assert(TriggerCapture.Review(Voltage25([14,12]),trigger25).Windows.Single() is {FullBefore:false,FullAfter:false},"Trigger truncated window remains explicit");
+Assert(TriggerCapture.Review(Voltage25([12,12,14]),trigger25).TriggerCount==0,"Initial below-threshold sample is not crossing");
+Assert(TriggerCapture.Review(Voltage25([14,null,12]),trigger25).TriggerCount==0,"Trigger not inferred across missing value");
+Assert(TriggerCapture.Review(Voltage25([14,12],[0,10]),trigger25).TriggerCount==0,"Trigger not inferred across large time gap");
+Assert(TriggerCapture.Review(Voltage25([14,14,12,12],[0,1,1,2]),trigger25).TriggerCount==0,"Trigger rejects duplicate-time ambiguity");
+Assert(TriggerCapture.Review(Voltage25([12,13]),trigger25 with{Direction="above"}).TriggerCount==1,"Rising trigger supported");
+Assert(TriggerCapture.Review(Voltage25(Enumerable.Range(0,250).Select(i=>(double?)(i%2==0?14:12)).ToArray()),trigger25) is {TriggerCount:125,OmittedWindows:25},"Trigger result bounded without hiding count");
+Reject(()=>TriggerCapture.Review(trace25,trigger25 with{Threshold=double.NaN}),"Trigger nonfinite threshold rejected");
+Reject(()=>TriggerCapture.Review(trace25,trigger25 with{MaximumGapSeconds=0}),"Trigger invalid gap rejected");
+var electrical25=ElectricalReview.Review(DiagnosticDossier.Demo());
+Assert(electrical25.Checks.Any(x=>x.Module=="16")&&electrical25.Checks.Any(x=>x.Module=="01")&&electrical25.Source=="simulation","Electrical plan retains case source and module context");
+Assert(ElectricalReview.Review(VirtualTelemetryLab.Dossier("voltage-dips")).Checks.Any(x=>x.Id=="voltage"&&x.Action.Contains("Klemmenspannung")),"Electrical plan distinguishes ECU and terminal voltage");
+Assert(MeasurementAcquisitionPlan.CaseHtml(DiagnosticDossier.Demo()).Contains("Elektrische Prüfhilfe"),"Case report includes electrical guidance");

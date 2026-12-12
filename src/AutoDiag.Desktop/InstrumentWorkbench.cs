@@ -42,5 +42,5 @@ public sealed partial class MainViewModel
             Notify(nameof(SeriesRows));Notify(nameof(SeriesStatus));
         });
     }
-    private void InvalidateSeries(){InvalidateCorrelation();_seriesReview=null;_seriesStatus="Zeitreihenanalyse offen; nach Änderung erneut ausführen.";Notify(nameof(SeriesRows));Notify(nameof(SeriesStatus));}
+    private void InvalidateSeries(){InvalidateCorrelation();InvalidateTriggers();_seriesReview=null;_seriesStatus="Zeitreihenanalyse offen; nach Änderung erneut ausführen.";Notify(nameof(SeriesRows));Notify(nameof(SeriesStatus));}
 }

@@ -138,3 +138,8 @@ Delivered: symptom-specific reference documentation plan, offline Readiness/MIL 
 - Derived dossier measurement plan, source and last known frame timestamp, missing/partial/unsupported/definition-required states, exact offline ECU profile grouping. Strict definition JSON import and shared evaluation for GUI/CLI; no new native calls.
 - P0: run `validate-offline.ps1` with .NET 10 SDK before real hardware; validate UI and GD101 driver/adapter, then independent Q5 reference observations and exact OEM mappings.
 - Further selective work: reconcile explicitly documented non-supported OEM observations without treating them as false, integrate verified identities and capture provenance, then bounded recording and protocol development with hardware evidence. No 1.0 until validated.
+
+### v0.9.25 — targeted recorder and electrical diagnosis preparation (source only)
+- Delivered: multi-rate virtual scheduler, offline trigger windows and marker integration, electrical guidance from acquisition plan, CLI and preflight checks. No extra native queries, no live continuous recording.
+- P0: run real build/tests and UI smoke; then actual GD101 adapter verification and documented routes/identities for Q5 GRA. Do not accumulate more unverified native features.
+- Next selective work: integrate repeatable, documented stationary measurement capture with per-observation source/timestamps and support states after hardware evidence; trigger export and measured scheduler performance; usability and license/SBOM review.

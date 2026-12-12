@@ -21,6 +21,7 @@ jobs:
         with:
           dotnet-version: '10.0.x'
       - run: python tools/check_correlation_reference.py
+      - run: python tools/check_recorder_trigger_reference.py
       - run: python tools/verify_source.py
       - run: dotnet restore AutoDiag.slnx
       - run: dotnet build AutoDiag.slnx --configuration Release --no-restore
@@ -69,6 +70,9 @@ jobs:
       - run: dotnet run --project src/AutoDiag.Cli --configuration Release --no-build -- dossier review examples/dossier-demo.json
       - run: dotnet run --project src/AutoDiag.Cli --configuration Release --no-build -- guided-signals examples/dossier-demo.json
       - run: dotnet run --project src/AutoDiag.Cli --configuration Release --no-build -- acquisition-plan examples/dossier-demo.json
+      - run: dotnet run --project src/AutoDiag.Cli --configuration Release --no-build -- recorder-plan battery
+      - run: dotnet run --project src/AutoDiag.Cli --configuration Release --no-build -- trigger-review examples/trigger-voltage-demo.json voltage below 12.5 0.2 2 2 2
+      - run: dotnet run --project src/AutoDiag.Cli --configuration Release --no-build -- electrical-plan examples/dossier-demo.json
       - run: dotnet run --project src/AutoDiag.Cli --configuration Release --no-build -- definition-profiles examples/definitions-demo.json DEMO DEMO-A 0001 synthetic
       - run: dotnet run --project src/AutoDiag.Cli --configuration Release --no-build -- dossier merge-digital examples/dossier-demo.json examples/digital-resume-demo.json dossier-ci.json
       - run: dotnet run --project src/AutoDiag.Cli --configuration Release --no-build -- dossier html dossier-ci.json dossier-ci.html

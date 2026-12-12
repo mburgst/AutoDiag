@@ -1,0 +1,617 @@
+{
+  "schema": "autodiag.telemetry.v1",
+  "source": "simulation",
+  "vehicle": "Synthetisches Bordnetz-Beispiel",
+  "frames": [
+    {
+      "capturedAt": "2000-01-01T00:00:00+00:00",
+      "values": [
+        {
+          "id": "load",
+          "label": "Motorlast",
+          "unit": "%",
+          "value": 35,
+          "quality": "synthetic"
+        },
+        {
+          "id": "coolant",
+          "label": "Kühlmittel",
+          "unit": "°C",
+          "value": 70,
+          "quality": "synthetic"
+        },
+        {
+          "id": "map",
+          "label": "Saugrohrdruck absolut",
+          "unit": "kPa",
+          "value": 120,
+          "quality": "synthetic"
+        },
+        {
+          "id": "rpm",
+          "label": "Drehzahl",
+          "unit": "1/min",
+          "value": 1600,
+          "quality": "synthetic"
+        },
+        {
+          "id": "speed",
+          "label": "Geschwindigkeit",
+          "unit": "km/h",
+          "value": 0,
+          "quality": "synthetic"
+        },
+        {
+          "id": "iat",
+          "label": "Ansaugluft",
+          "unit": "°C",
+          "value": 20,
+          "quality": "synthetic"
+        },
+        {
+          "id": "maf",
+          "label": "Luftmasse",
+          "unit": "g/s",
+          "value": 20,
+          "quality": "synthetic"
+        },
+        {
+          "id": "voltage",
+          "label": "Steuergerätespannung",
+          "unit": "V",
+          "value": 14,
+          "quality": "synthetic"
+        }
+      ]
+    },
+    {
+      "capturedAt": "2000-01-01T00:00:01+00:00",
+      "values": [
+        {
+          "id": "load",
+          "label": "Motorlast",
+          "unit": "%",
+          "value": 35,
+          "quality": "synthetic"
+        },
+        {
+          "id": "coolant",
+          "label": "Kühlmittel",
+          "unit": "°C",
+          "value": 70,
+          "quality": "synthetic"
+        },
+        {
+          "id": "map",
+          "label": "Saugrohrdruck absolut",
+          "unit": "kPa",
+          "value": 120,
+          "quality": "synthetic"
+        },
+        {
+          "id": "rpm",
+          "label": "Drehzahl",
+          "unit": "1/min",
+          "value": 1600,
+          "quality": "synthetic"
+        },
+        {
+          "id": "speed",
+          "label": "Geschwindigkeit",
+          "unit": "km/h",
+          "value": 0,
+          "quality": "synthetic"
+        },
+        {
+          "id": "iat",
+          "label": "Ansaugluft",
+          "unit": "°C",
+          "value": 20,
+          "quality": "synthetic"
+        },
+        {
+          "id": "maf",
+          "label": "Luftmasse",
+          "unit": "g/s",
+          "value": 20,
+          "quality": "synthetic"
+        },
+        {
+          "id": "voltage",
+          "label": "Steuergerätespannung",
+          "unit": "V",
+          "value": 14,
+          "quality": "synthetic"
+        }
+      ]
+    },
+    {
+      "capturedAt": "2000-01-01T00:00:02+00:00",
+      "values": [
+        {
+          "id": "load",
+          "label": "Motorlast",
+          "unit": "%",
+          "value": 35,
+          "quality": "synthetic"
+        },
+        {
+          "id": "coolant",
+          "label": "Kühlmittel",
+          "unit": "°C",
+          "value": 70,
+          "quality": "synthetic"
+        },
+        {
+          "id": "map",
+          "label": "Saugrohrdruck absolut",
+          "unit": "kPa",
+          "value": 120,
+          "quality": "synthetic"
+        },
+        {
+          "id": "rpm",
+          "label": "Drehzahl",
+          "unit": "1/min",
+          "value": 1600,
+          "quality": "synthetic"
+        },
+        {
+          "id": "speed",
+          "label": "Geschwindigkeit",
+          "unit": "km/h",
+          "value": 0,
+          "quality": "synthetic"
+        },
+        {
+          "id": "iat",
+          "label": "Ansaugluft",
+          "unit": "°C",
+          "value": 20,
+          "quality": "synthetic"
+        },
+        {
+          "id": "maf",
+          "label": "Luftmasse",
+          "unit": "g/s",
+          "value": 20,
+          "quality": "synthetic"
+        },
+        {
+          "id": "voltage",
+          "label": "Steuergerätespannung",
+          "unit": "V",
+          "value": 12,
+          "quality": "synthetic"
+        }
+      ]
+    },
+    {
+      "capturedAt": "2000-01-01T00:00:03+00:00",
+      "values": [
+        {
+          "id": "load",
+          "label": "Motorlast",
+          "unit": "%",
+          "value": 35,
+          "quality": "synthetic"
+        },
+        {
+          "id": "coolant",
+          "label": "Kühlmittel",
+          "unit": "°C",
+          "value": 70,
+          "quality": "synthetic"
+        },
+        {
+          "id": "map",
+          "label": "Saugrohrdruck absolut",
+          "unit": "kPa",
+          "value": 120,
+          "quality": "synthetic"
+        },
+        {
+          "id": "rpm",
+          "label": "Drehzahl",
+          "unit": "1/min",
+          "value": 1600,
+          "quality": "synthetic"
+        },
+        {
+          "id": "speed",
+          "label": "Geschwindigkeit",
+          "unit": "km/h",
+          "value": 0,
+          "quality": "synthetic"
+        },
+        {
+          "id": "iat",
+          "label": "Ansaugluft",
+          "unit": "°C",
+          "value": 20,
+          "quality": "synthetic"
+        },
+        {
+          "id": "maf",
+          "label": "Luftmasse",
+          "unit": "g/s",
+          "value": 20,
+          "quality": "synthetic"
+        },
+        {
+          "id": "voltage",
+          "label": "Steuergerätespannung",
+          "unit": "V",
+          "value": 12.4,
+          "quality": "synthetic"
+        }
+      ]
+    },
+    {
+      "capturedAt": "2000-01-01T00:00:04+00:00",
+      "values": [
+        {
+          "id": "load",
+          "label": "Motorlast",
+          "unit": "%",
+          "value": 35,
+          "quality": "synthetic"
+        },
+        {
+          "id": "coolant",
+          "label": "Kühlmittel",
+          "unit": "°C",
+          "value": 70,
+          "quality": "synthetic"
+        },
+        {
+          "id": "map",
+          "label": "Saugrohrdruck absolut",
+          "unit": "kPa",
+          "value": 120,
+          "quality": "synthetic"
+        },
+        {
+          "id": "rpm",
+          "label": "Drehzahl",
+          "unit": "1/min",
+          "value": 1600,
+          "quality": "synthetic"
+        },
+        {
+          "id": "speed",
+          "label": "Geschwindigkeit",
+          "unit": "km/h",
+          "value": 0,
+          "quality": "synthetic"
+        },
+        {
+          "id": "iat",
+          "label": "Ansaugluft",
+          "unit": "°C",
+          "value": 20,
+          "quality": "synthetic"
+        },
+        {
+          "id": "maf",
+          "label": "Luftmasse",
+          "unit": "g/s",
+          "value": 20,
+          "quality": "synthetic"
+        },
+        {
+          "id": "voltage",
+          "label": "Steuergerätespannung",
+          "unit": "V",
+          "value": 12.6,
+          "quality": "synthetic"
+        }
+      ]
+    },
+    {
+      "capturedAt": "2000-01-01T00:00:05+00:00",
+      "values": [
+        {
+          "id": "load",
+          "label": "Motorlast",
+          "unit": "%",
+          "value": 35,
+          "quality": "synthetic"
+        },
+        {
+          "id": "coolant",
+          "label": "Kühlmittel",
+          "unit": "°C",
+          "value": 70,
+          "quality": "synthetic"
+        },
+        {
+          "id": "map",
+          "label": "Saugrohrdruck absolut",
+          "unit": "kPa",
+          "value": 120,
+          "quality": "synthetic"
+        },
+        {
+          "id": "rpm",
+          "label": "Drehzahl",
+          "unit": "1/min",
+          "value": 1600,
+          "quality": "synthetic"
+        },
+        {
+          "id": "speed",
+          "label": "Geschwindigkeit",
+          "unit": "km/h",
+          "value": 0,
+          "quality": "synthetic"
+        },
+        {
+          "id": "iat",
+          "label": "Ansaugluft",
+          "unit": "°C",
+          "value": 20,
+          "quality": "synthetic"
+        },
+        {
+          "id": "maf",
+          "label": "Luftmasse",
+          "unit": "g/s",
+          "value": 20,
+          "quality": "synthetic"
+        },
+        {
+          "id": "voltage",
+          "label": "Steuergerätespannung",
+          "unit": "V",
+          "value": 12.3,
+          "quality": "synthetic"
+        }
+      ]
+    },
+    {
+      "capturedAt": "2000-01-01T00:00:06+00:00",
+      "values": [
+        {
+          "id": "load",
+          "label": "Motorlast",
+          "unit": "%",
+          "value": 35,
+          "quality": "synthetic"
+        },
+        {
+          "id": "coolant",
+          "label": "Kühlmittel",
+          "unit": "°C",
+          "value": 70,
+          "quality": "synthetic"
+        },
+        {
+          "id": "map",
+          "label": "Saugrohrdruck absolut",
+          "unit": "kPa",
+          "value": 120,
+          "quality": "synthetic"
+        },
+        {
+          "id": "rpm",
+          "label": "Drehzahl",
+          "unit": "1/min",
+          "value": 1600,
+          "quality": "synthetic"
+        },
+        {
+          "id": "speed",
+          "label": "Geschwindigkeit",
+          "unit": "km/h",
+          "value": 0,
+          "quality": "synthetic"
+        },
+        {
+          "id": "iat",
+          "label": "Ansaugluft",
+          "unit": "°C",
+          "value": 20,
+          "quality": "synthetic"
+        },
+        {
+          "id": "maf",
+          "label": "Luftmasse",
+          "unit": "g/s",
+          "value": 20,
+          "quality": "synthetic"
+        },
+        {
+          "id": "voltage",
+          "label": "Steuergerätespannung",
+          "unit": "V",
+          "value": 13,
+          "quality": "synthetic"
+        }
+      ]
+    },
+    {
+      "capturedAt": "2000-01-01T00:00:07+00:00",
+      "values": [
+        {
+          "id": "load",
+          "label": "Motorlast",
+          "unit": "%",
+          "value": 35,
+          "quality": "synthetic"
+        },
+        {
+          "id": "coolant",
+          "label": "Kühlmittel",
+          "unit": "°C",
+          "value": 70,
+          "quality": "synthetic"
+        },
+        {
+          "id": "map",
+          "label": "Saugrohrdruck absolut",
+          "unit": "kPa",
+          "value": 120,
+          "quality": "synthetic"
+        },
+        {
+          "id": "rpm",
+          "label": "Drehzahl",
+          "unit": "1/min",
+          "value": 1600,
+          "quality": "synthetic"
+        },
+        {
+          "id": "speed",
+          "label": "Geschwindigkeit",
+          "unit": "km/h",
+          "value": 0,
+          "quality": "synthetic"
+        },
+        {
+          "id": "iat",
+          "label": "Ansaugluft",
+          "unit": "°C",
+          "value": 20,
+          "quality": "synthetic"
+        },
+        {
+          "id": "maf",
+          "label": "Luftmasse",
+          "unit": "g/s",
+          "value": 20,
+          "quality": "synthetic"
+        },
+        {
+          "id": "voltage",
+          "label": "Steuergerätespannung",
+          "unit": "V",
+          "value": 12,
+          "quality": "synthetic"
+        }
+      ]
+    },
+    {
+      "capturedAt": "2000-01-01T00:00:08+00:00",
+      "values": [
+        {
+          "id": "load",
+          "label": "Motorlast",
+          "unit": "%",
+          "value": 35,
+          "quality": "synthetic"
+        },
+        {
+          "id": "coolant",
+          "label": "Kühlmittel",
+          "unit": "°C",
+          "value": 70,
+          "quality": "synthetic"
+        },
+        {
+          "id": "map",
+          "label": "Saugrohrdruck absolut",
+          "unit": "kPa",
+          "value": 120,
+          "quality": "synthetic"
+        },
+        {
+          "id": "rpm",
+          "label": "Drehzahl",
+          "unit": "1/min",
+          "value": 1600,
+          "quality": "synthetic"
+        },
+        {
+          "id": "speed",
+          "label": "Geschwindigkeit",
+          "unit": "km/h",
+          "value": 0,
+          "quality": "synthetic"
+        },
+        {
+          "id": "iat",
+          "label": "Ansaugluft",
+          "unit": "°C",
+          "value": 20,
+          "quality": "synthetic"
+        },
+        {
+          "id": "maf",
+          "label": "Luftmasse",
+          "unit": "g/s",
+          "value": 20,
+          "quality": "synthetic"
+        },
+        {
+          "id": "voltage",
+          "label": "Steuergerätespannung",
+          "unit": "V",
+          "value": 13,
+          "quality": "synthetic"
+        }
+      ]
+    },
+    {
+      "capturedAt": "2000-01-01T00:00:09+00:00",
+      "values": [
+        {
+          "id": "load",
+          "label": "Motorlast",
+          "unit": "%",
+          "value": 35,
+          "quality": "synthetic"
+        },
+        {
+          "id": "coolant",
+          "label": "Kühlmittel",
+          "unit": "°C",
+          "value": 70,
+          "quality": "synthetic"
+        },
+        {
+          "id": "map",
+          "label": "Saugrohrdruck absolut",
+          "unit": "kPa",
+          "value": 120,
+          "quality": "synthetic"
+        },
+        {
+          "id": "rpm",
+          "label": "Drehzahl",
+          "unit": "1/min",
+          "value": 1600,
+          "quality": "synthetic"
+        },
+        {
+          "id": "speed",
+          "label": "Geschwindigkeit",
+          "unit": "km/h",
+          "value": 0,
+          "quality": "synthetic"
+        },
+        {
+          "id": "iat",
+          "label": "Ansaugluft",
+          "unit": "°C",
+          "value": 20,
+          "quality": "synthetic"
+        },
+        {
+          "id": "maf",
+          "label": "Luftmasse",
+          "unit": "g/s",
+          "value": 20,
+          "quality": "synthetic"
+        },
+        {
+          "id": "voltage",
+          "label": "Steuergerätespannung",
+          "unit": "V",
+          "value": 14,
+          "quality": "synthetic"
+        }
+      ]
+    }
+  ]
+}
