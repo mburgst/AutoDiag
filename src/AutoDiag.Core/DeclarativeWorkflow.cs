@@ -82,10 +82,11 @@ public static class DeclarativeWorkflow
         catch(DecoderFallbackException ex){throw new InvalidDataException("Workflow-Datei ist kein gültiges UTF-8.",ex);}
     }
     public static WorkflowReview Review(WorkflowPackage package,DossierInput input)=>FromCase(package,DiagnosticDossier.Review(input));
-    public static WorkflowReview FromCase(WorkflowPackage package,DossierReview review)
+    public static WorkflowReview FromCase(WorkflowPackage package,DossierReview review)=>FromCase(package,review.Topic,review.Source,review.Primary,review.EvidenceRevision);
+    internal static WorkflowReview FromCase(WorkflowPackage package,string topic,string source,AgentReport primary,string revision)
     {
-        Validate(package);Need(package.Topic==review.Topic,"Workflow und Diagnoseakte haben unterschiedliche Themen.");
-        var facts=review.Primary.Evidence.ToDictionary(e=>e.Id,StringComparer.Ordinal);
+        Validate(package);Need(package.Topic==topic,"Workflow und Diagnoseakte haben unterschiedliche Themen.");
+        var facts=primary.Evidence.ToDictionary(e=>e.Id,StringComparer.Ordinal);
         var results=new List<WorkflowStageResult>();var index=new Dictionary<string,WorkflowStageResult>(StringComparer.Ordinal);
         foreach(var s in package.Stages)
         {
@@ -103,7 +104,7 @@ public static class DeclarativeWorkflow
             results.Add(result);index.Add(s.Id,result);
         }
         var next=results.Where(x=>x.Status=="applicable").OrderBy(x=>x.Priority).ThenBy(x=>x.Id,StringComparer.Ordinal).FirstOrDefault();
-        return new("autodiag.workflow-review.v1",package.Id,package.Version,Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(ReportJson.Serialize(package)))),review.EvidenceRevision,review.Source,review.Primary.Source,review.Topic,results,next,
+        return new("autodiag.workflow-review.v1",package.Id,package.Version,Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(ReportJson.Serialize(package)))),revision,source,primary.Source,topic,results,next,
             ["Nur Offline-Regeln: anwendbar bedeutet passende dokumentierte Beobachtungen, nicht abgeschlossene Prüfung.","Voraussetzungen sind Evidenz-Gates, keine Ausführungsberechtigungen. Keine ECU-Abfrage.","Priorität stammt aus dem Paket; keine Fehlerwahrscheinlichkeit. Paketlizenz und Herkunft sind Selbstangaben, Prüfsumme ist keine Signatur.","Unbekannte Beobachtungen werden nicht als negative Befunde behandelt. Keine Reparaturdiagnose."]);
     }
     public static WorkflowPackage CruiseDefault()=>new("autodiag.workflow.v1","q5-cruise-evidence","1.0","MIT","cruise","AutoDiag: eigenständig formulierte heuristische Prüfhinweise, keine bestätigten Audi-Messwertdefinitionen.",[

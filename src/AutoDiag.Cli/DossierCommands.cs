@@ -1,5 +1,4 @@
 using AutoDiag.Core;
-using System.Text;
 
 namespace AutoDiag.Cli;
 internal static class DossierCommands
@@ -8,14 +7,10 @@ internal static class DossierCommands
     {
         object Save(string path,DossierInput input)
         {
-            _=DiagnosticDossier.Review(input);
-            var json=ReportJson.Serialize(input);
-            if(Encoding.UTF8.GetByteCount(json)>DiagnosticDossier.MaxBytes)throw new InvalidDataException("Akte zu groß.");
-            // No in-place overwrite: an older case file remains available.
-            using var stream=new FileStream(path,FileMode.CreateNew,FileAccess.Write);using var writer=new StreamWriter(stream,new UTF8Encoding(false));writer.Write(json);
+            DiagnosticDossier.SaveNew(path,input);
             return new {source=input.Source,path,privacy="private-review-before-sharing"};
         }
-        if(args.Length<2||args[1]=="help")return new {commands=new[]{"demo","review FILE","diff BEFORE AFTER","cruise CSV GEARBOX NEW_FILE","telemetry TOPIC FILE CONTEXT NEW_FILE","attach-faults CASE FAULTS NEW_FILE","attach-events CASE PACKAGE NEW_FILE","merge-digital CASE DIGITAL NEW_FILE","note CASE REVISION STEP_ID DISPOSITION TEXT NEW_FILE","html CASE NEW_HTML"},mode="offline-only"};
+        if(args.Length<2||args[1]=="help")return new {commands=new[]{"demo","review FILE","diff BEFORE AFTER","cruise CSV GEARBOX NEW_FILE","telemetry TOPIC FILE CONTEXT NEW_FILE","attach-faults CASE FAULTS NEW_FILE","attach-events CASE PACKAGE NEW_FILE","attach-workflow CASE PACKAGE NEW_FILE","remove-workflow CASE NEW_FILE","archive-signals CASE EARLIER LABEL NEW_FILE","signal-archive CASE","merge-digital CASE DIGITAL NEW_FILE","note CASE REVISION STEP_ID DISPOSITION TEXT NEW_FILE","html CASE NEW_HTML"},mode="offline-only"};
         switch(args[1])
         {
             case "demo" when args.Length==2:return DiagnosticDossier.Demo();
@@ -26,13 +21,17 @@ internal static class DossierCommands
             case "telemetry" when args.Length==6:return Save(args[5],DiagnosticDossier.NewTelemetry(args[2],Telemetry.Load(args[3]),args[4]));
             case "attach-faults" when args.Length==5:return Save(args[4],DiagnosticDossier.Load(args[2]) with{Faults=FaultCases.Load(args[3])});
             case "attach-events" when args.Length==5:return Save(args[4],DiagnosticDossier.Load(args[2]) with{EventPackage=OfflineDiagnosticPackages.Load(args[3])});
+            case "attach-workflow" when args.Length==5:return Save(args[4],DiagnosticDossier.Load(args[2]) with{Workflow=DeclarativeWorkflow.Load(args[3])});
+            case "remove-workflow" when args.Length==4:return Save(args[3],DiagnosticDossier.Load(args[2]) with{Workflow=null});
+            case "archive-signals" when args.Length==6:return Save(args[5],SignalObservationArchive.Attach(DiagnosticDossier.Load(args[2]),DiagnosticDossier.Load(args[3]),args[4]));
+            case "signal-archive" when args.Length==3:return DiagnosticDossier.Review(DiagnosticDossier.Load(args[2])).SignalArchive??throw new InvalidDataException("Kein Signalarchiv vorhanden.");
             case "merge-digital" when args.Length==5:return Save(args[4],DiagnosticDossier.MergeDigital(DiagnosticDossier.Load(args[2]),DigitalSignals.Load(args[3])));
             case "note" when args.Length==8:return Save(args[7],DiagnosticDossier.Annotate(DiagnosticDossier.Load(args[2]),args[3],args[4],args[5],args[6]));
             case "html" when args.Length==4:
                 var report=DiagnosticDossier.Review(DiagnosticDossier.Load(args[2]));
-                using(var stream=new FileStream(args[3],FileMode.CreateNew,FileAccess.Write))using(var writer=new StreamWriter(stream,new UTF8Encoding(false)))writer.Write(WorkshopHtml.Render("AutoDiag · Diagnoseakte",report.Source,DiagnosticDossier.Summary(report)));
+                DiagnosticDossier.SaveNewText(args[3],WorkshopHtml.Render("AutoDiag · Diagnoseakte",report.Source,DiagnosticDossier.Summary(report)));
                 return new {source=report.Source,path=args[3],privacy="private-review-before-sharing"};
-            default:throw new ArgumentException("dossier help | demo | review FILE | diff BEFORE AFTER | cruise CSV GEARBOX NEW_FILE | telemetry TOPIC FILE CONTEXT NEW_FILE | attach-faults CASE FAULTS NEW_FILE | attach-events CASE PACKAGE NEW_FILE | merge-digital CASE DIGITAL NEW_FILE | note CASE REVISION STEP_ID reviewed|blocked|deferred TEXT NEW_FILE | html CASE NEW_HTML");
+            default:throw new ArgumentException("dossier help | demo | review FILE | diff BEFORE AFTER | cruise CSV GEARBOX NEW_FILE | telemetry TOPIC FILE CONTEXT NEW_FILE | attach-faults CASE FAULTS NEW_FILE | attach-events CASE PACKAGE NEW_FILE | attach-workflow CASE PACKAGE NEW_FILE | remove-workflow CASE NEW_FILE | archive-signals CASE EARLIER LABEL NEW_FILE | signal-archive CASE | merge-digital CASE DIGITAL NEW_FILE | note CASE REVISION STEP_ID reviewed|blocked|deferred TEXT NEW_FILE | html CASE NEW_HTML");
         }
     }
 }

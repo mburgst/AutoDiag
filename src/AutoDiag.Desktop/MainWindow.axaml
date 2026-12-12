@@ -1,4 +1,5 @@
 <Window xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:local="using:AutoDiag.Desktop" x:Class="AutoDiag.Desktop.MainWindow" x:CompileBindings="False" Title="{Binding ShellTitle}" WindowStartupLocation="CenterScreen" Width="1180" Height="790" MinWidth="900" MinHeight="650">
+  <Window.KeyBindings><KeyBinding Gesture="Ctrl+K" Command="{Binding ToggleLauncherCommand}"/></Window.KeyBindings>
   <Window.Styles>
     <Style Selector="TextBlock.h1"><Setter Property="FontSize" Value="26"/><Setter Property="FontWeight" Value="SemiBold"/></Style>
     <Style Selector="TextBlock.h2"><Setter Property="FontSize" Value="18"/><Setter Property="FontWeight" Value="SemiBold"/></Style>
@@ -11,7 +12,7 @@
       <Grid ColumnDefinitions="*,Auto,Auto,Auto">
         <StackPanel><TextBlock Text="AutoDiag" FontSize="25" FontWeight="Bold" Foreground="#F3F7FD"/><TextBlock Text="{Binding ShellSubtitle}" FontSize="11" Foreground="#A8BBD3"/></StackPanel>
         <Border Grid.Column="1" Background="#523C1C" Padding="12,7" CornerRadius="6" VerticalAlignment="Center" Margin="0,0,14,0"><TextBlock Text="{Binding ShellSafety}" Foreground="#FFD68B" FontWeight="SemiBold"/></Border>
-        <Button Grid.Column="2" Content="{Binding NavigationButton}" Command="{Binding ToggleLauncherCommand}" VerticalAlignment="Center" Margin="0,0,8,0"/><Button Grid.Column="3" Content="{Binding ShellTheme}" Command="{Binding ThemeCommand}" VerticalAlignment="Center"/>
+        <Button Grid.Column="2" Content="{Binding NavigationButton}" ToolTip.Tip="Ctrl+K" Command="{Binding ToggleLauncherCommand}" VerticalAlignment="Center" Margin="0,0,8,0"/><Button Grid.Column="3" Content="{Binding ShellTheme}" Command="{Binding ThemeCommand}" VerticalAlignment="Center"/>
       </Grid>
     </Border>
     <Grid Grid.Row="1" RowDefinitions="Auto,*">
@@ -298,7 +299,7 @@
           <TextBlock Text="Private, adaptive Fallakte. Jede Übernahme ist ausdrücklich manuell; kein bestätigter Fahrzeugbezug oder automatischer Hardwarezugriff." TextWrapping="Wrap"/>
           <Border Classes="panel"><StackPanel Spacing="8">
             <TextBlock Classes="h2" Text="Akte beginnen / öffnen"/>
-            <TextBlock Text="Neue Akte oder Öffnen ersetzt die aktuelle, ungespeicherte Akte. Zuerst bei Bedarf speichern. Getriebe, Thema und Kontext stammen aus Adaptive Diagnose." TextWrapping="Wrap"/>
+            <TextBlock Text="Neue Akte oder Öffnen ersetzt die aktuelle, ungespeicherte Akte. Zuerst bei Bedarf unter neuem Dateinamen speichern. Vorhandene Akten werden nicht überschrieben. Getriebe, Thema und Kontext stammen aus Adaptive Diagnose." TextWrapping="Wrap"/>
             <WrapPanel><Button Content="Neue Tempomatakte aus Signalmatrix" Command="{Binding DossierCruiseCommand}" Margin="0,0,8,6"/><Button Content="Neue Akte aus Live-Daten" Command="{Binding DossierTelemetryCommand}" Margin="0,0,8,6"/><Button Content="Neue Akte aus Messwert-Workbench" Command="{Binding DossierWorkspaceCommand}" Margin="0,0,8,6"/><Button Content="Demo" Command="{Binding DossierDemoCommand}" Margin="0,0,8,6"/><Button Content="Öffnen" Click="OpenDossier_Click" Margin="0,0,8,6"/><Button Content="Speichern" Click="SaveDossier_Click" IsEnabled="{Binding DossierReady}" Margin="0,0,8,6"/><Button Content="HTML-Bericht" Click="SaveDossierHtml_Click" IsEnabled="{Binding DossierReady}"/></WrapPanel>
             <TextBlock Text="Daten bewusst zuordnen. Digitale Phasenübernahme ersetzt den betreffenden Prüfschritt; Signalmatrix aktualisieren entfernt die digitalen Zuordnungen. Ältere Notizen werden bei neuer Evidenz nicht angerechnet." TextWrapping="Wrap"/>
             <WrapPanel IsEnabled="{Binding DossierReady}"><Button Content="Signalmatrix aktualisieren" Command="{Binding DossierRefreshSignalsCommand}" Margin="0,0,8,6"/><Button Content="Digitale Phasen übernehmen" Command="{Binding DossierDigitalCommand}" Margin="0,0,8,6"/><Button Content="Werkstattbefund zuordnen" Command="{Binding DossierFaultCommand}"/></WrapPanel>
@@ -316,9 +317,16 @@
           </StackPanel></Border>
           <Border Classes="panel" IsEnabled="{Binding DossierReady}"><StackPanel Spacing="8">
             <TextBlock Classes="h2" Text="Deklarativer Diagnoseablauf"/>
-            <TextBlock Classes="muted" Text="Nur lokale Hinweise. Voraussetzungen sind Evidenz-Gates, keine abgeschlossenen Prüfungen. Externes Paket bleibt nur für diese Anwendungssitzung geladen und ist nicht Teil der Akte." TextWrapping="Wrap"/>
-            <WrapPanel><Button Content="Workflow-Paket öffnen" Click="OpenWorkflow_Click" Margin="0,0,8,6"/><Button Content="Standard wiederherstellen" Click="ResetWorkflow_Click"/></WrapPanel>
+            <TextBlock Classes="muted" Text="Nur lokale Hinweise. Voraussetzungen sind Evidenz-Gates, keine abgeschlossenen Prüfungen. Das Paket wird in dieser Akte gespeichert; passende Schritte erscheinen im Prüfjournal." TextWrapping="Wrap"/>
+            <WrapPanel><Button Content="Workflow-Paket öffnen" Click="OpenWorkflow_Click" Margin="0,0,8,6"/><Button Content="Standard übernehmen" Click="ResetWorkflow_Click" Margin="0,0,8,6"/><Button Content="Paket entfernen" Click="RemoveWorkflow_Click"/></WrapPanel>
             <TextBlock Text="{Binding WorkflowSummary}" TextWrapping="Wrap"/>
+          </StackPanel></Border>
+          <Border Classes="panel" IsVisible="{Binding CanArchiveSignals}"><StackPanel Spacing="8">
+            <TextBlock Classes="h2" Text="Wiederholte Signalprüfungen"/>
+            <TextBlock Classes="muted" Text="Aktuelle Matrix vor der nächsten Prüfung archivieren oder eine frühere Akte manuell zuordnen. Fahrzeug, Zeitpunkt und Unabhängigkeit sind nicht verifiziert." TextWrapping="Wrap"/>
+            <TextBox Text="{Binding ArchiveLabel,Mode=TwoWay}" MaxLength="100" Watermark="Eindeutige Bezeichnung, z. B. Prüfung A"/>
+            <WrapPanel><Button Content="Aktuelle Matrix archivieren" Command="{Binding ArchiveCurrentCommand}" Margin="0,0,8,6"/><Button Content="Frühere Akte zuordnen" Click="ArchiveDossier_Click"/></WrapPanel>
+            <TextBlock Text="{Binding SignalArchiveSummary}" TextWrapping="Wrap"/>
           </StackPanel></Border>
           <Border Classes="panel" IsEnabled="{Binding DossierReady}"><StackPanel Spacing="8"><TextBlock Classes="h2" Text="Prüfjournal"/>
             <ComboBox ItemsSource="{Binding DossierSteps}" SelectedItem="{Binding DossierSelected,Mode=TwoWay}" HorizontalAlignment="Stretch"><ComboBox.ItemTemplate><DataTemplate><StackPanel><TextBlock Text="{Binding Id}"/><TextBlock Classes="muted" Text="{Binding ReviewState}"/></StackPanel></DataTemplate></ComboBox.ItemTemplate></ComboBox>

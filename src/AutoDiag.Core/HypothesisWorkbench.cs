@@ -62,6 +62,11 @@ public static class HypothesisWorkbench
             Add("battery","Batteriezustand",[Link("voltage","context"),Link("rpm","context")],"Fachgerechter Batterie- und Startsystemtest; Steuergerätespannung ist keine Klemmenspannung.");
             Add("charging","Ladesystem / Spannungsversorgung",[Link("voltage","context"),Link("context","context")],"Betriebszustand und unabhängige Spannungsmessung prüfen lassen.");
         }
+        if(dossier.SignalArchive is {} archive)
+            foreach(var row in archive.Signals.Where(r=>r.Classification=="different-observations"))
+                Add("repeat-"+row.Id,"Wiederholbarkeit / Signalzuordnung: "+row.Id,
+                    [new("archive/"+row.Id,row.Classification,$"{row.Known} bekannte, {row.Missing} fehlende Beobachtungen. Unterschiedliche normalisierte Werte; keine bestätigte gemeinsame Messbedingung.","supports")],
+                    "Bedienhandlung, Signaldefinition und Betriebsbedingungen bei wiederholter Standprüfung vergleichen; kein Nachweis eines intermittierenden Defekts.");
         // A DTC supports investigating a topic, not a component diagnosis or a same-time signal claim.
         if(dossier.RelatedFaults is {} related)
         {

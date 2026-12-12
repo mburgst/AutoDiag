@@ -72,8 +72,14 @@ jobs:
       - run: dotnet run --project src/AutoDiag.Cli --configuration Release --no-build -- hypotheses examples/dossier-demo.json
       - run: dotnet run --project src/AutoDiag.Cli --configuration Release --no-build -- investigation examples/dossier-demo.json
       - run: dotnet run --project src/AutoDiag.Cli --configuration Release --no-build -- workflow-validate examples/q5-cruise-workflow.json
+      - run: dotnet run --project src/AutoDiag.Cli --configuration Release --no-build -- workflow-validate examples/q5-coolant-workflow.json
+      - run: dotnet run --project src/AutoDiag.Cli --configuration Release --no-build -- workflow-validate examples/q5-battery-workflow.json
       - run: dotnet run --project src/AutoDiag.Cli --configuration Release --no-build -- workflow-review examples/q5-cruise-workflow.json examples/dossier-demo.json
       - run: dotnet run --project src/AutoDiag.Cli --configuration Release --no-build -- repeat-signals examples/dossier-demo.json examples/dossier-demo.json
+      - run: dotnet run --project src/AutoDiag.Cli --configuration Release --no-build -- dossier attach-workflow examples/dossier-demo.json examples/q5-cruise-workflow.json workflow-dossier-ci.json
+      - run: dotnet run --project src/AutoDiag.Cli --configuration Release --no-build -- dossier archive-signals workflow-dossier-ci.json examples/dossier-demo.json run-A archive-dossier-ci.json
+      - run: dotnet run --project src/AutoDiag.Cli --configuration Release --no-build -- dossier signal-archive archive-dossier-ci.json
+      - run: dotnet run --project src/AutoDiag.Cli --configuration Release --no-build -- dossier html archive-dossier-ci.json archive-dossier-ci.html
       - run: dotnet run --project src/AutoDiag.Cli --configuration Release --no-build -- csv-preview examples/external-csv-demo.csv semicolon
       - run: dotnet run --project src/AutoDiag.Cli --configuration Release --no-build -- csv-import examples/external-csv-demo.csv examples/external-csv-mapping.json external-ci.json
       - run: dotnet run --project src/AutoDiag.Cli --configuration Release --no-build -- telemetry-review external-ci.json

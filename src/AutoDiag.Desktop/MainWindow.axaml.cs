@@ -181,6 +181,16 @@ public partial class MainWindow:Window
         }catch(Exception ex){vm.DossierFileStatus("Workflow nicht übernommen: "+ex.Message);}
     }
     private void ResetWorkflow_Click(object? sender,RoutedEventArgs e){if(DataContext is MainViewModel vm)vm.ResetWorkflow();}
+    private void RemoveWorkflow_Click(object? sender,RoutedEventArgs e){if(DataContext is MainViewModel vm)vm.RemoveWorkflow();}
+    private async void ArchiveDossier_Click(object? sender,RoutedEventArgs e)
+    {
+        if(DataContext is not MainViewModel vm)return;
+        try{
+            var files=await StorageProvider.OpenFilePickerAsync(new(){Title="Frühere private Tempomatakte zuordnen",AllowMultiple=false,FileTypeFilter=[InventoryJson]});
+            if(files.Count==0)return;
+            vm.ArchiveSignals(DiagnosticDossier.Load(files[0].TryGetLocalPath()??throw new InvalidOperationException("Lokale Datei erforderlich.")));
+        }catch(Exception ex){vm.DossierFileStatus("Archiv nicht geändert: "+ex.Message);}
+    }
     private async void OpenDossier_Click(object? sender,RoutedEventArgs e)
     {
         if(DataContext is not MainViewModel vm)return;
@@ -193,9 +203,13 @@ public partial class MainWindow:Window
     {
         if(DataContext is not MainViewModel vm)return;
         try{
-            var content=html?vm.DossierHtml():ReportJson.Serialize(vm.ExportDossier());
-            var file=await StorageProvider.SaveFilePickerAsync(new(){Title="Private Diagnoseakte speichern",SuggestedFileName=html?"AutoDiag-Akte.html":"AutoDiag-Akte.json",DefaultExtension=html?"html":"json",FileTypeChoices=[html?new FilePickerFileType("HTML-Bericht"){Patterns=["*.html"]}:InventoryJson],ShowOverwritePrompt=true});
-            if(file is null)return;using var stream=await file.OpenWriteAsync();if(stream.CanSeek){stream.Position=0;stream.SetLength(0);}using var writer=new StreamWriter(stream);await writer.WriteAsync(content);await writer.FlushAsync();vm.DossierFileStatus("Private Datei gespeichert. Vor Weitergabe prüfen.");
+            var input=vm.ExportDossier();
+            var content=html?vm.DossierHtml():null;
+            var file=await StorageProvider.SaveFilePickerAsync(new(){Title="Private Diagnoseakte als neue Datei speichern",SuggestedFileName=html?"AutoDiag-Akte.html":"AutoDiag-Akte.json",DefaultExtension=html?"html":"json",FileTypeChoices=[html?new FilePickerFileType("HTML-Bericht"){Patterns=["*.html"]}:InventoryJson],ShowOverwritePrompt=true});
+            if(file is null)return;
+            var path=file.TryGetLocalPath()??throw new InvalidOperationException("Lokale Datei erforderlich.");
+            await Task.Run(()=>{if(html)DiagnosticDossier.SaveNewText(path,content!);else DiagnosticDossier.SaveNew(path,input);});
+            vm.DossierFileStatus("Neue private Datei gespeichert. Vor Weitergabe prüfen.");
         }catch(Exception ex){vm.DossierFileStatus("Speichern fehlgeschlagen: "+ex.Message);}
     }
     private async void CompareDossier_Click(object? sender,RoutedEventArgs e)

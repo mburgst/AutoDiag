@@ -11,7 +11,9 @@ public sealed record DossierInput(
     [property:JsonRequired] string Topic, [property:JsonRequired] string Symptom,
     [property:JsonRequired] string Context, string? Signals = null, TelemetryRecording? Telemetry = null,
     FaultCaseInput? Faults = null, IReadOnlyList<DossierNote>? Notes = null, IReadOnlyList<DigitalCapture>? DigitalCaptures = null,
-    [property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] OfflineDiagnosticPackage? EventPackage = null);
+    [property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] OfflineDiagnosticPackage? EventPackage = null,
+    [property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] WorkflowPackage? Workflow = null,
+    [property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] IReadOnlyList<ArchivedSignalMatrix>? SignalArchive = null);
 public sealed record DossierNote([property:JsonRequired] string EvidenceRevision, [property:JsonRequired] string StepId,
     [property:JsonRequired] string Disposition, [property:JsonRequired] string Text);
 public sealed record DossierStep(string Id, string Group, int Priority, string Reason, string Action,
@@ -19,7 +21,8 @@ public sealed record DossierStep(string Id, string Group, int Priority, string R
 public sealed record DossierReview(string Schema, string Source, string Topic, string Symptom, string EvidenceRevision,
     AgentReport Primary, FaultCaseReport? RelatedFaults, IReadOnlyList<DossierStep> Steps,
     DossierStep? Recommended, DossierStep? NextUnreviewed, int StaleNotes, IReadOnlyList<DossierNote> OlderNotes,
-    IReadOnlyList<DigitalReview> DigitalEvidence, IReadOnlyList<string> Limits, OfflineEventReview? EventEvidence = null);
+    IReadOnlyList<DigitalReview> DigitalEvidence, IReadOnlyList<string> Limits, OfflineEventReview? EventEvidence = null,
+    WorkflowReview? Workflow = null, SignalArchiveReview? SignalArchive = null);
 
 public static class DiagnosticDossier
 {
@@ -34,6 +37,7 @@ public static class DiagnosticDossier
         CheckDuplicates(doc.RootElement);
         var input = doc.RootElement.Deserialize<DossierInput>(Strict) ?? throw new InvalidDataException("Leere Diagnoseakte.");
         // Reuse stricter timestamp/required-field checks for the nested fault input.
+        if (input.Workflow is not null) _ = DeclarativeWorkflow.Parse(doc.RootElement.GetProperty("workflow").GetRawText());
         if (input.EventPackage is not null) _ = OfflineDiagnosticPackages.Parse(doc.RootElement.GetProperty("eventPackage").GetRawText());
         if (input.Faults is not null) _ = FaultCases.Parse(doc.RootElement.GetProperty("faults").GetRawText());
         if (input.Telemetry is not null)
@@ -60,8 +64,33 @@ public static class DiagnosticDossier
         // Fixed-size read also bounds a file that grows after opening.
         var bytes = new byte[checked((int)stream.Length)+1];
         int count = stream.ReadAtLeast(bytes, bytes.Length, throwOnEndOfStream:false);
-        Require(count < bytes.Length && count <= MaxBytes, "Diagnoseakte zu groß oder während des Lesens verändert.");
+        Require(count == bytes.Length-1 && count <= MaxBytes, "Diagnoseakte zu groß oder während des Lesens verändert.");
         return Parse(new UTF8Encoding(false,true).GetString(bytes, 0, count).TrimStart('\uFEFF'));
+    }
+    // Stage a complete UTF-8 document beside the destination, then publish without overwriting.
+    public static void SaveNew(string path,DossierInput input)
+    {
+        _=Review(input);
+        var json=ReportJson.Serialize(input);
+        Require(Encoding.UTF8.GetByteCount(json)<=MaxBytes,"Diagnoseakte zu groß.");
+        SaveNewText(path,json);
+    }
+    public static void SaveNewText(string path,string content)
+    {
+        var target=Path.GetFullPath(path);
+        var temp=Path.Combine(Path.GetDirectoryName(target)!,".autodiag-"+Guid.NewGuid().ToString("N")+".tmp");
+        bool created=false;
+        try
+        {
+            using(var stream=new FileStream(temp,FileMode.CreateNew,FileAccess.Write,FileShare.None))
+            {
+                created=true;
+                using(var writer=new StreamWriter(stream,new UTF8Encoding(false,true),1024,leaveOpen:true))writer.Write(content);
+                stream.Flush(flushToDisk:true);
+            }
+            File.Move(temp,target,overwrite:false);
+        }
+        finally {if(created&&File.Exists(temp))File.Delete(temp);}
     }
     public static DossierInput NewCruise(string signals, string gearbox, string symptom = "Tempomat funktioniert nicht") =>
         new("autodiag.dossier.v1", "manual-unverified", "cruise", symptom, gearbox, Signals:signals);
@@ -87,6 +116,7 @@ public static class DiagnosticDossier
             Require((input.Telemetry!.Source == "simulation") == sim, "Simulation und reale/importierte Daten dürfen nicht vermischt werden.");
             primary = AdaptiveDiagnosis.TelemetryReview(input.Topic, input.Telemetry, input.Context);
         }
+        var archive=SignalObservationArchive.FromCase(input,primary);
         var captures=input.DigitalCaptures??[];
         Require(captures.Count<=10 && captures.All(c=>c is not null),"Ungültige digitale Evidenz.");
         Require(captures.Select(c=>c.Step).Distinct(StringComparer.Ordinal).Count()==captures.Count,"Doppelte digitale Evidenz.");
@@ -142,11 +172,22 @@ public static class DiagnosticDossier
         if(eventEvidence is not null)
             foreach(var r in eventEvidence.Rules.Where(r=>r.EventCount>0))
                 Add("event/"+r.RuleId,"measurement-events",70,$"{r.EventCount} heuristische Ereignisse: {r.Title}",r.NextCheck,["event/"+r.RuleId]);
+        if(archive is not null)
+            foreach(var row in archive.Signals.Where(r=>r.Classification=="different-observations"))
+                Add("archive/"+row.Id,"repeat-observations",35,"Unterschiedliche archivierte Beobachtungen: "+row.Id,
+                    "Messwertdefinition, Bedienbedingungen und Signalverlauf bei wiederholter Standprüfung vergleichen.",["archive/"+row.Id,"primary/"+row.Id]);
+        WorkflowReview? workflow=null;
+        if(input.Workflow is not null)
+        {
+            workflow=DeclarativeWorkflow.FromCase(input.Workflow, input.Topic,input.Source,primary,revision);
+            foreach(var stage in workflow.Stages.Where(s=>s.Status=="applicable"))
+                Add("workflow/"+stage.Id,"workflow",stage.Priority,"Workflow: "+stage.Title,stage.Action,stage.Observations.Select(o=>"primary/"+o.EvidenceId).ToArray());
+        }
         Require(currentNotes.Keys.All(k=>steps.Any(s=>s.Id==k)),"Prüfeintrag verweist auf unbekannten aktuellen Schritt.");
         var ordered=steps.OrderBy(x=>x.Priority).ThenBy(x=>x.Id,StringComparer.Ordinal).ToArray();
         return new("autodiag.dossier-review.v1",input.Source,input.Topic,input.Symptom,revision,primary,faults,ordered,
             ordered.FirstOrDefault(),ordered.FirstOrDefault(x=>x.ReviewState=="unreviewed"),notes.Count-currentNotes.Count,notes.Where(n=>n.EvidenceRevision!=revision).ToArray(),digital,
-            ["Befunde sind manuell derselben Akte zugeordnet; Fahrzeugidentität und Gleichzeitigkeit nicht bestätigt.","Priorität ist Prüfreihenfolge, keine Wahrscheinlichkeit. Notizen ändern weder Befund noch Empfehlung. 'Geprüft' bedeutet nur dokumentiert, nicht bestanden oder repariert.","Änderungen an Evidenz setzen die Prüffortschrittszuordnung zurück. Historische Notizen bleiben erhalten.","Keine automatische Fahrzeugabfrage, kein Teiletausch aus dieser Akte. Private Daten vor Weitergabe prüfen.","Digitale Phasenübernahme normalisiert nur drei markierte Stichproben; die zuletzt übernommene Aufzeichnung pro Prüfschritt bleibt in der Akte erhalten."],eventEvidence);
+            ["Befunde sind manuell derselben Akte zugeordnet; Fahrzeugidentität und Gleichzeitigkeit nicht bestätigt.","Priorität ist Prüfreihenfolge, keine Wahrscheinlichkeit. Notizen ändern weder Befund noch Empfehlung. 'Geprüft' bedeutet nur dokumentiert, nicht bestanden oder repariert.","Änderungen an Evidenz setzen die Prüffortschrittszuordnung zurück. Historische Notizen bleiben erhalten.","Keine automatische Fahrzeugabfrage, kein Teiletausch aus dieser Akte. Private Daten vor Weitergabe prüfen.","Digitale Phasenübernahme normalisiert nur drei markierte Stichproben; die zuletzt übernommene Aufzeichnung pro Prüfschritt bleibt in der Akte erhalten."],eventEvidence,workflow,archive);
     }
     private static IReadOnlyList<SignalEvidence> CaptureRows(DigitalCapture capture)
     {
@@ -189,6 +230,8 @@ public static class DiagnosticDossier
             foreach(var r in events.Rules)b.AppendLine($"{r.RuleId}: {r.EventCount} Ereignisse, {r.MatchingFrames}/{r.EligibleFrames} passende Rahmen, {r.UnknownFrames} unbekannt. {r.Rationale}");
             b.AppendLine(events.Limitation);
         }
+        if(review.Workflow is {} workflow)b.AppendLine(DeclarativeWorkflow.Summary(workflow));
+        if(review.SignalArchive is {} archive)b.AppendLine(SignalObservationArchive.Summary(archive));
         foreach(var d in review.DigitalEvidence)b.AppendLine($"Digital: {d.Step} | {d.Source} | {d.Samples} Stichproben | {d.DurationMilliseconds} ms | {d.PhaseFinding?.Result}");
         foreach(var n in review.OlderNotes)b.AppendLine($"Ältere Revision {n.EvidenceRevision[..12]} · {n.StepId} · {n.Disposition}: {n.Text}");
         foreach(var l in review.Primary.Limits.Concat(review.Limits).Distinct(StringComparer.Ordinal))b.AppendLine("• "+l);return b.ToString();

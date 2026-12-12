@@ -1,6 +1,10 @@
-# AutoDiag 0.9.17 — lokale Fahrzeugdiagnose-Workbench
+# AutoDiag 0.9.18 — lokale Fahrzeugdiagnose-Workbench
 
 **Entwicklungsprototyp, Quellcode. Kein verifizierter Build, kein Hardwaretest.** Vorgesehen für Audi Q5 8R (2010), 2.0 TDI, GODIAG GD101, .NET 10 und Avalonia. Kein Cloud-Dienst und kein Abo erforderlich. Die OEM-Tempomatdiagnose bleibt Simulation bzw. manuelle Auswertung. Die Steuergeräteliste enthält unbestätigte Kandidaten, keinen Scan. Standard-OBD-Momentaufnahme, Mode-03-DTC-Abfrage, Adapterprobe und der begrenzte CLI-UDS-Read sind experimentell und am GD101 nicht getestet.
+
+## Neu in 0.9.18: Persistente Evidenz und Diagnoseabläufe
+
+Workflow-Pakete gehören zur jeweiligen Diagnoseakte und anwendbare Phasen erscheinen im Prüfjournal. Ein Archiv wiederholter normalisierter Tempomatprüfungen hält veränderte, unveränderte und fehlende Beobachtungen auseinander, ohne aktuelle Primärevidenz zu ersetzen. Zusätzliche Prüfhinweise und Hypothesen, zwei weitere Beispiel-Workflows (Kühlsystem/Bordnetz), Ctrl+K-Funktionssuche und nicht überschreibende, gestufte Akten-/HTML-Speicherung. [Dokumentation](docs/PERSISTENT-EVIDENCE.md).
 
 ## Neu in 0.9.17: Korrelation, Funktionssuche und virtuelles Messlabor
 

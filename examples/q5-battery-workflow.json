@@ -1,0 +1,49 @@
+{
+  "schema": "autodiag.workflow.v1",
+  "id": "q5-battery-evidence",
+  "version": "1.0",
+  "license": "MIT",
+  "topic": "battery",
+  "provenance": "AutoDiag: eigenständig formulierte heuristische Offline-Prüfhinweise, keine bestätigten Audi-Spezifikationen.",
+  "stages": [
+    {
+      "id": "collect-voltage",
+      "title": "Spannungswert ergänzen",
+      "action": "Spannungsquelle und vorhandene Messwerte prüfen.",
+      "priority": 10,
+      "requires": [],
+      "conditions": [
+        {
+          "evidenceId": "voltage",
+          "state": "Missing"
+        }
+      ]
+    },
+    {
+      "id": "context",
+      "title": "Betriebsbedingungen dokumentieren",
+      "action": "Motorlauf, Ruhezeit, Temperatur und Verbraucher dokumentieren.",
+      "priority": 15,
+      "requires": [],
+      "conditions": [
+        {
+          "evidenceId": "context",
+          "state": "Missing"
+        }
+      ]
+    },
+    {
+      "id": "crosscheck",
+      "title": "Spannungsquelle vergleichen",
+      "action": "Fachgerecht gemessene Klemmenspannung und Betriebszustand vergleichen; keine Batteriediagnose allein aus ECU-Spannung.",
+      "priority": 60,
+      "requires": [],
+      "conditions": [
+        {
+          "evidenceId": "voltage",
+          "state": "Observed"
+        }
+      ]
+    }
+  ]
+}

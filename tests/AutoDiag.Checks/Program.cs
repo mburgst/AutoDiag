@@ -697,3 +697,48 @@ Reject(()=>Telemetry.Parse(strictTelemetry.Insert(strictTelemetry.IndexOf('{')+1
 Reject(()=>Telemetry.Parse(strictTelemetry.Replace("+00:00","")),"Timezone-free telemetry timestamp rejected");
 Reject(()=>Telemetry.Parse(strictTelemetry.Insert(strictTelemetry.IndexOf('{')+1,"\"unknown\":true,")),"Unknown telemetry property rejected");
 Reject(()=>Telemetry.Parse("{}"),"Empty telemetry rejected");
+
+// v0.9.18: persisted workflows, repeat observation archive, safe case publication.
+var persistBase=flowRepeatBefore;
+var persistRevision=DiagnosticDossier.Review(persistBase).EvidenceRevision;
+var persistCase=persistBase with{Workflow=flowPkg};
+var persistReport=DiagnosticDossier.Review(persistCase);
+Assert(persistReport.Workflow is not null&&persistReport.Workflow.EvidenceRevision==persistReport.EvidenceRevision&&persistReport.EvidenceRevision!=persistRevision,"Workflow participates in case revision");
+Assert(persistReport.Steps.Any(s=>s.Id=="workflow/transfer"),"Applicable workflow stage becomes journal step");
+var persistNote=DiagnosticDossier.Annotate(persistCase,persistReport.EvidenceRevision,"workflow/transfer","reviewed","test");
+Assert(DiagnosticDossier.Review(persistNote).Steps.Single(s=>s.Id=="workflow/transfer").ReviewState=="reviewed","Workflow step annotated");
+var persistRoundtrip=DiagnosticDossier.Parse(ReportJson.Serialize(persistNote));
+Assert(DiagnosticDossier.Review(persistRoundtrip).EvidenceRevision==persistReport.EvidenceRevision,"Workflow and journal round trip");
+var persistRemoved=DiagnosticDossier.Review(persistRoundtrip with{Workflow=null});
+Assert(persistRemoved.Workflow is null&&persistRemoved.StaleNotes==1&&!persistRemoved.Steps.Any(s=>s.Group=="workflow"),"Removing package preserves older note, removes its steps");
+Assert(DiagnosticDossier.Review(persistBase).Workflow is null,"No implicit workflow attached to a legacy case");
+Reject(()=>DiagnosticDossier.Review(VirtualTelemetryLab.Dossier("coolant-flat") with{Workflow=flowPkg}),"Case rejects wrong workflow topic");
+var persistArchive=SignalObservationArchive.Attach(flowRepeatAfter,flowRepeatBefore,"A");
+var persistArchivedReview=DiagnosticDossier.Review(persistArchive);
+Assert(persistArchivedReview.SignalArchive!.Signals.Single(s=>s.Id=="resume.01").Classification=="different-observations","Archive identifies changed known observations");
+Assert(persistArchivedReview.SignalArchive.Signals.Single(s=>s.Id=="resume.16").Classification=="same-known","Archive identifies stable observations");
+Assert(persistArchivedReview.SignalArchive.Signals.Single(s=>s.Id=="clutch.01").Classification=="not-applicable","Archive respects gearbox context");
+Assert(persistArchivedReview.Primary.Evidence.SequenceEqual(DiagnosticDossier.Review(flowRepeatAfter).Primary.Evidence),"Archive does not change current primary evidence");
+Assert(persistArchivedReview.Steps.Any(s=>s.Id=="archive/resume.01"),"Archive discrepancy supplies follow-up step");
+var persistMissing=SignalObservationArchive.Attach(persistArchive,DiagnosticDossier.NewCruise(SignalMatrix.Template,"automatic"),"B");
+Assert(DiagnosticDossier.Review(persistMissing).SignalArchive!.Signals.Single(s=>s.Id=="resume.16").Classification=="same-known-incomplete","Missing observation does not become contradiction");
+Assert(DiagnosticDossier.Review(persistMissing).SignalArchive!.Signals.Single(s=>s.Id=="resume.01").Classification=="different-observations","Missing does not erase existing discrepancy");
+Assert(DiagnosticDossier.Review(DiagnosticDossier.Parse(ReportJson.Serialize(persistMissing))).SignalArchive!.ArchivedCount==2,"Archive round trip");
+Reject(()=>SignalObservationArchive.Attach(persistArchive,flowRepeatBefore,"a"),"Duplicate archive label rejected case-insensitively");
+Reject(()=>SignalObservationArchive.Attach(persistArchive,flowRepeatBefore,"Aktuell"),"Reserved archive label rejected");
+Reject(()=>SignalObservationArchive.Attach(persistArchive,flowRepeatBefore with{Context="unknown"},"C"),"Archive context mismatch rejected");
+Reject(()=>SignalObservationArchive.Attach(persistArchive,flowRepeatBefore with{Source="simulation"},"C"),"Archive source mismatch rejected");
+Reject(()=>DiagnosticDossier.Review(persistArchive with{SignalArchive=Enumerable.Range(0,33).Select(i=>new ArchivedSignalMatrix("run"+i,persistBase.Source,persistBase.Context,persistBase.Signals!)).ToArray()}),"Archive limit enforced");
+var persistDir=Directory.CreateTempSubdirectory("autodiag-case-");
+try
+{
+    var persistFile=Path.Combine(persistDir.FullName,"case.json");
+    DiagnosticDossier.SaveNew(persistFile,persistMissing);
+    var persistOriginal=File.ReadAllText(persistFile);
+    try{DiagnosticDossier.SaveNew(persistFile,persistBase);throw new Exception("Existing case overwritten");}catch(IOException){}
+    Assert(File.ReadAllText(persistFile)==persistOriginal&&persistDir.GetFiles().Length==1,"Safe case publication refuses overwrite and removes staging file");
+    Assert(DiagnosticDossier.Load(persistFile).SignalArchive!.Count==2,"Published case reloads");
+}
+finally{persistDir.Delete(true);}
+
+Assert(InvestigationPlan.Review(persistArchive).Pending.Single(x=>x.Step.Id=="archive/resume.01").Links.Any(l=>l.HypothesisId=="repeat-resume.01"&&l.SharedEvidenceIds.Contains("archive/resume.01")),"Archive discrepancy links to its own hypothesis, not a substituted current observation");

@@ -1,0 +1,49 @@
+{
+  "schema": "autodiag.workflow.v1",
+  "id": "q5-coolant-evidence",
+  "version": "1.0",
+  "license": "MIT",
+  "topic": "coolant",
+  "provenance": "AutoDiag: eigenständig formulierte heuristische Offline-Prüfhinweise, keine bestätigten Audi-Spezifikationen.",
+  "stages": [
+    {
+      "id": "collect-temperature",
+      "title": "Kühlmittelmesswert ergänzen",
+      "action": "Dokumentierte Messwerte ergänzen; Quelle prüfen.",
+      "priority": 10,
+      "requires": [],
+      "conditions": [
+        {
+          "evidenceId": "coolant",
+          "state": "Missing"
+        }
+      ]
+    },
+    {
+      "id": "context",
+      "title": "Betriebsbedingungen dokumentieren",
+      "action": "Standzeit, Umgebung, Last und Heizung dokumentieren.",
+      "priority": 15,
+      "requires": [],
+      "conditions": [
+        {
+          "evidenceId": "context",
+          "state": "Missing"
+        }
+      ]
+    },
+    {
+      "id": "compare",
+      "title": "Temperaturverlauf prüfen",
+      "action": "Vergleichbare Warmlaufaufzeichnungen und Sensorplausibilität prüfen; kein Thermostatnachweis.",
+      "priority": 60,
+      "requires": [],
+      "conditions": [
+        {
+          "evidenceId": "coolant-delta",
+          "state": "Observed"
+        }
+      ]
+    }
+  ]
+}
