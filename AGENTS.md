@@ -15,3 +15,9 @@ AutoDiag is a local .NET 10 / C# / Avalonia diagnostic workbench for Audi Q5 8R 
 2. When user connects GD101, list registry entries via `drivers`. Return driver name, architecture, API and path. Ask before running `probe ... --confirm` (the native call may hang); use matching CLI build. Capture JSON/errors.
 3. Based on results implement the next layer with mocked transport and tests first. No guessed protocol frames sent to the vehicle. Keep core independent of GUI and native library. Add source-linked vehicle definition files; do not hardcode unverified values.
 4. In all reports separate observed facts, plausible explanations, and recommended follow-up. Explain limitations. No diagnosis by synthetic scenario.
+
+## Version 0.2.0 — ersetzt ältere Aussagen zum Probe-Umfang
+- `probe` ist ein 25s überwachter separater Prozess; zusätzlich ausschließlich READ_VBATT. Die GUI nutzt denselben veröffentlichten CLI-Worker. Kein ECU-Kanal bei Probe.
+- `obd-snapshot` ist ein experimenteller, noch nicht validierter Mode-01-Leser. Vor dem ersten Einsatz Build und Checks ausführen, Treiberprobe erfolgreich durchführen, Herstellerdokumentation und ABI prüfen, dann ausdrückliche Zustimmung des Nutzers für genau einen Snapshot im Stand einholen. Keine anderen Services oder Adressen ergänzen ohne Belege. Interne Workerbefehle nie direkt verwenden. Keine parallelen Diagnosen. Bei Timeout oder Spannungs-/Kommunikationsfehler stoppen, keine automatischen Retries.
+- `telemetry`, `replay` und `assess` unterstützen offline Simulation, JSON/CSV und strukturierte Hypothesen. Import ist keine unabhängige Herkunftsverifikation. Reale Momentaufnahme bleibt vom simulierten Tempomatbericht getrennt. Das GUI-Diagramm ist nicht für Fahrversuche freigegeben.
+- `docs/PROTOCOLS.md` enthält Quellen und offene Fahrzeuginformationen. Keine erfundenen OEM-Messwertadressen. Die vorherige Roadmap wird durch den neuen Changelog und README ergänzt.

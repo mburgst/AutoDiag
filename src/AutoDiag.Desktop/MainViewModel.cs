@@ -14,7 +14,7 @@ public sealed class ActionCommand(Action<object?> action):ICommand
     public void Execute(object? parameter)=>action(parameter);
 }
 public record ResultRow(string Label,string Values,string Status,IBrush Color);
-public sealed class MainViewModel:INotifyPropertyChanged
+public sealed partial class MainViewModel:INotifyPropertyChanged
 {
     public event PropertyChangedEventHandler? PropertyChanged;
     private void Notify([CallerMemberName]string? name=null)=>PropertyChanged?.Invoke(this,new(name));
@@ -36,7 +36,7 @@ public sealed class MainViewModel:INotifyPropertyChanged
     private string _reportPath=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments),"AutoDiag-demo.json");public string ReportPath{get=>_reportPath;set{_reportPath=value;Notify();}}
     private string _reportText="";public string ReportText{get=>_reportText;private set{_reportText=value;Notify();}}
     private string _reportStatus="Aktuelle Simulation";public string ReportStatus{get=>_reportStatus;private set{_reportStatus=value;Notify();}}
-    public string Footer=>"Simulation aktiv · keine Fahrzeugkommunikation";
+    public string Footer=>"Tempomat: Simulation · Hardware und Aufzeichnungen getrennt";
     public ICommand NavigateCommand{get;} public ICommand ThemeCommand{get;} public ICommand ResetCommand{get;} public ICommand NextCommand{get;} public ICommand AllCommand{get;} public ICommand DriversCommand{get;} public ICommand SaveCommand{get;} public ICommand LoadCommand{get;} public ICommand RefreshReportCommand{get;}
     public MainViewModel()
     {
@@ -44,12 +44,12 @@ public sealed class MainViewModel:INotifyPropertyChanged
         ThemeCommand=new ActionCommand(_=>{if(Application.Current is {} app)app.RequestedThemeVariant=app.ActualThemeVariant==ThemeVariant.Dark?ThemeVariant.Light:ThemeVariant.Dark;});
         ResetCommand=new ActionCommand(_=>Reset());NextCommand=new ActionCommand(_=>{if(Progress<CruiseSession.Steps.Count)_session.Capture(CruiseSession.Steps[Progress].Id);Update();});
         AllCommand=new ActionCommand(_=>{foreach(var step in CruiseSession.Steps)_session.Capture(step.Id);Update();});
-        DriversCommand=new ActionCommand(_=>{try{DriverList=Drivers.Discover();DriverStatus=!OperatingSystem.IsWindows()?"Treibererkennung nur unter Windows.":$"{DriverList.Count} registrierte J2534-Einträge (nicht zwingend angeschlossen).";}catch(Exception ex){DriverList=[];DriverStatus=ex.Message;}});
+        DriversCommand=new ActionCommand(_=>{try{DriverList=Drivers.Discover();SelectedDriver=DriverList.FirstOrDefault(x=>x.FileExists && x.Api=="04.04");DriverStatus=!OperatingSystem.IsWindows()?"Treibererkennung nur unter Windows.":$"{DriverList.Count} registrierte J2534-Einträge (nicht zwingend angeschlossen).";}catch(Exception ex){DriverList=[];SelectedDriver=null;DriverStatus=ex.Message;}});
         SaveCommand=new ActionCommand(_=>{try{ReportJson.Save(_session.Report(),ReportPath);RefreshReport();ReportStatus="Demo-Bericht gespeichert: "+ReportPath;}catch(Exception ex){ReportStatus="Fehler: "+ex.Message;}});
         LoadCommand=new ActionCommand(_=>{try{ReportText=ReportJson.Serialize(ReportJson.Load(ReportPath));ReportStatus="Replay: importierter Demo-Bericht, aktuelle Sitzung unverändert.";}catch(Exception ex){ReportStatus="Fehler: "+ex.Message;}});
-        RefreshReportCommand=new ActionCommand(_=>RefreshReport());RefreshReport();
+        RefreshReportCommand=new ActionCommand(_=>RefreshReport());RefreshReport();InitializeWorkbench();
     }
     private void Reset(){_session=new((Scenario)ScenarioIndex);Update();}
-    private void Update(){foreach(var n in new[]{nameof(Progress),nameof(ProgressText),nameof(CurrentInstruction),nameof(Rows),nameof(Findings),nameof(Faults),nameof(FaultSummary)})Notify(n);RefreshReport();}
+    private void Update(){foreach(var n in new[]{nameof(Progress),nameof(ProgressText),nameof(CurrentInstruction),nameof(Rows),nameof(Findings),nameof(Faults),nameof(FaultSummary),nameof(AssessmentText)})Notify(n);RefreshReport();}
     private void RefreshReport(){ReportText=ReportJson.Serialize(_session.Report());ReportStatus="Aktuelle Simulation";}
 }

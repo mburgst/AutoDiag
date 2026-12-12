@@ -1,1 +1,1 @@
-<Project Sdk="Microsoft.NET.Sdk"></Project>
+<Project Sdk="Microsoft.NET.Sdk"><ItemGroup><ProjectReference Include="../AutoDiag.Core/AutoDiag.Core.csproj"/></ItemGroup></Project>

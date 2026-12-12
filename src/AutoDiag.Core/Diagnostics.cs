@@ -29,6 +29,7 @@ public sealed class SimulatedCruiseSource(Scenario scenario) : ICruiseSignalSour
 {
     public (bool?, bool?) Sample(string stepId) => scenario switch {
         Scenario.NoData => (null, null),
+        _ when stepId == "off" => (true,false),
         Scenario.ResumeFault when stepId == "resume" => (false,false),
         Scenario.BrakeStuck when stepId == "brake" => (true,true),
         _ => (false,true) };
@@ -75,7 +76,8 @@ public static class ReportJson
     public static DiagnosticReport Load(string path)
     {
         var report=JsonSerializer.Deserialize<DiagnosticReport>(File.ReadAllText(path),Options) ?? throw new InvalidDataException("Leerer Bericht.");
-        if(report.Schema!="autodiag.report.v1" || report.Source!=Demo.Source || report.Results is null || report.Findings is null) throw new InvalidDataException("Nur Demo-Berichte der Version 1 werden unterstützt.");
+        if(report.Schema!="autodiag.report.v1" || report.Source!=Demo.Source || report.Vehicle!=Demo.Vehicle || !Enum.IsDefined(report.Scenario) || report.Results is null || report.Findings is null || report.Results.Count!=CruiseSession.Steps.Count || report.Results.Any(x=>x is null) || report.Results.Select(x=>x.Id).Distinct().Count()!=CruiseSession.Steps.Count) throw new InvalidDataException("Nur vollständige Demo-Berichte der Version 1 werden unterstützt.");
+        foreach(var x in report.Results){var step=CruiseSession.Steps.SingleOrDefault(s=>s.Id==x.Id);var expected=x.CapturedAt is null?Observation.NotTested:x.Before is null||x.During is null?Observation.Missing:x.Before!=x.During?Observation.Changed:Observation.NoChange;if(step is null||step.Label!=x.Label||expected!=x.Observation||(x.CapturedAt is null&&(x.Before is not null||x.During is not null)))throw new InvalidDataException("Inkonsistenter Prüfschritt.");}
         return report;
     }
 }

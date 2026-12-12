@@ -3,7 +3,7 @@ using System.Text;
 using Microsoft.Win32;
 namespace AutoDiag.J2534;
 public record Driver(string Id, string Name, string Vendor, string RegistryView, string Api, string LibraryPath, bool FileExists, string Architecture);
-public record ProbeResult(string Source, string DriverId, string Firmware, string DllVersion, string ApiVersion, string Status);
+public record ProbeResult(string Source, string DriverId, string Firmware, string DllVersion, string ApiVersion, string Status, double? SupplyVoltage=null, string? VoltageStatus=null);
 public static class Drivers
 {
     public static IReadOnlyList<Driver> Discover()
@@ -42,7 +42,8 @@ public static class Drivers
     [UnmanagedFunctionPointer(CallingConvention.StdCall)] private delegate int Open(IntPtr name,out uint device);
     [UnmanagedFunctionPointer(CallingConvention.StdCall)] private delegate int Close(uint device);
     [UnmanagedFunctionPointer(CallingConvention.StdCall)] private delegate int ReadVersion(uint device,IntPtr firmware,IntPtr dll,IntPtr api);
-    // Deliberately no PassThruConnect, PassThruWriteMsgs, IOCTL, programming, or ECU access.
+    [UnmanagedFunctionPointer(CallingConvention.StdCall)] private delegate int Ioctl(uint device,uint command,IntPtr input,out uint value);
+    // Only READ_VBATT is permitted here; no CAN channel or ECU access.
     public static ProbeResult Probe(string id)
     {
         if(!OperatingSystem.IsWindows()) throw new PlatformNotSupportedException("J2534-Probe benötigt Windows.");
@@ -68,7 +69,13 @@ public static class Drivers
                         b=Marshal.AllocHGlobal(256);c=Marshal.AllocHGlobal(256);
                         foreach(var p in new[]{a,b,c}) Marshal.Copy(new byte[256],0,p,256);
                         Check(version(device,a,b,c),"PassThruReadVersion");
-                        return new("hardware-probe",id,Decode(a),Decode(b),Decode(c),"Adapterversion gelesen; keine ECU-Diagnose");
+                        double? volts=null; string voltageStatus="READ_VBATT nicht exportiert";
+                        if(NativeLibrary.TryGetExport(lib,"PassThruIoctl",out var pointer)){
+                            var ioctl=Marshal.GetDelegateForFunctionPointer<Ioctl>(pointer);
+                            var rc=ioctl(device,0x03,IntPtr.Zero,out var mv);
+                            if(rc==0 && mv<=40000){volts=mv/1000.0;voltageStatus="ok";}else voltageStatus=rc==0?"unplausibler Messwert":$"J2534-Status 0x{rc:X8}";
+                        }
+                        return new("hardware-probe",id,Decode(a),Decode(b),Decode(c),"Adapterversion gelesen; keine ECU-Diagnose",volts,voltageStatus);
                     } finally {Marshal.FreeHGlobal(a);if(b!=IntPtr.Zero) Marshal.FreeHGlobal(b);if(c!=IntPtr.Zero) Marshal.FreeHGlobal(c);}
                 } finally {Check(close(device),"PassThruClose");}
             } finally {NativeLibrary.Free(lib);}

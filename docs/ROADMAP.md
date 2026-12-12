@@ -5,8 +5,8 @@
 - Four demo cases, one-step and full-run CLI, simple static report replay.
 - Minimal J2534 04.04 version probe, explicit user confirmation, matching bitness.
 
-## 0.2 — bench validation
-- Compile and smoke-test on user's Windows 11; verify actual GD101 vendor DLL/API/bitness. Native worker, bounded execution, process shutdown and errors. Mock native API tests.
+## 0.2 — delivered as source; bench validation pending
+- Delivered: bounded worker, adapter voltage, experimental Mode-01 snapshot, telemetry UI, replay and CSV, structured hypothesis output. Pending: build, smoke-test, native API mocks, GD101 bench validation.
 - Define `IDiagnosticTransport` and read-service allowlist, separate protocol implementations and mock tests. Confirm actual Q5 engine code, ECU identifiers, transmission, installed modules.
 
 ## 0.3 — real stationary cruise diagnostic
@@ -15,5 +15,5 @@
 - Compare Lenksäule and motor ECU where available. Check inhibition conditions, not just individual switch transitions. Report possible causes and verification steps, never an automatic parts replacement.
 
 ## 0.4 — other diagnostics
-- Live values and time-series plotting, session recording/replay, SQLite, CSV/HTML exports. Cooling/temperature, battery, engine sensors; extend only with verified data definitions. Offline local analysis, JSON CLI interface for Codex.
+- Extend v0.2 simulated plotting and recording to validated continuous live readings, SQLite, HTML export, and actual-time replay. Cooling/temperature, battery, engine sensors; extend only with verified data definitions.
 - For any future road-data recording: configure while stationary; driver must not operate software while driving; separate approved passive workflow, not implemented in this version.

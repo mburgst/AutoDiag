@@ -1,0 +1,69 @@
+using System.Globalization;
+using System.Windows.Input;
+using System.Text.Json;
+using Avalonia.Threading;
+using AutoDiag.Core;
+using AutoDiag.J2534;
+namespace AutoDiag.Desktop;
+public sealed partial class MainViewModel
+{
+    private readonly DispatcherTimer _timer=new(){Interval=TimeSpan.FromSeconds(1)};
+    private TelemetryRecording? _recording;
+    private int _replayIndex;
+    private bool _replaying;
+    private string _telemetryStatus="Keine Aufzeichnung geladen.";
+    public string TelemetryStatus{get=>_telemetryStatus;private set{_telemetryStatus=value;Notify();}}
+    public string TelemetrySource=>_recording?.Source switch{"simulation"=>"SIMULATION · synthetische Messwerte","obd-mode01-experimental"=>"IMPORT · experimentelle OBD-Standardwerte · Herkunft nicht unabhängig geprüft",_=>"Keine Daten"};
+    public IReadOnlyList<TelemetryFrame> VisibleFrames=>_recording?.Frames.Take(_replaying?_replayIndex:_recording.Frames.Count).ToArray()??[];
+    public IReadOnlyList<Measurement> LatestValues=>VisibleFrames.LastOrDefault()?.Values??[];
+    public IReadOnlyList<ObdMode01.Pid> Metrics=>ObdMode01.Pids;
+    private int _metricIndex=1;public int MetricIndex{get=>_metricIndex;set{if(value<0||value>=Metrics.Count)return;_metricIndex=value;Notify();Notify(nameof(MetricKey));Notify(nameof(MetricSummary));}}
+    public string MetricKey=>Metrics[MetricIndex].Key;
+    public string MetricSummary{get{var list=VisibleFrames.Select(f=>f.Values.FirstOrDefault(v=>v.Id==MetricKey)?.Value).OfType<double>().ToArray();return list.Length==0?"Keine Messwerte":$"Min {list.Min():F1} · Max {list.Max():F1} · Letzt {list[^1]:F1} {Metrics[MetricIndex].Unit}";}}
+    public string FrameCount=>$"{VisibleFrames.Count} / {_recording?.Frames.Count??0} Messrahmen";
+    private bool _activeCold;
+    private bool _cold;public bool ColdDemo{get=>_cold;set{_cold=value;Notify();}}
+    private string _telemetryPath=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments),"AutoDiag-telemetry.json");public string TelemetryPath{get=>_telemetryPath;set{_telemetryPath=value;Notify();}}
+    public ICommand LiveStartCommand{get;private set;}=null!;public ICommand LiveStopCommand{get;private set;}=null!;public ICommand LiveSaveCommand{get;private set;}=null!;public ICommand LiveLoadCommand{get;private set;}=null!;public ICommand LiveReplayCommand{get;private set;}=null!;public ICommand LiveCsvCommand{get;private set;}=null!;
+    public string AssessmentText=>string.Join("\n\n",CruiseAnalysis.Evaluate(_session.Report()).Hypotheses.Select(x=>$"{x.Category}\nBeobachtung: {x.Evidence}\nNächster Schritt: {x.NextCheck}"));
+    private Driver? _selectedDriver;public Driver? SelectedDriver{get=>_selectedDriver;set{_selectedDriver=value;Notify();Notify(nameof(WorkerPath));}}
+    private string _workerRoot=FindWorkerRoot();public string WorkerRoot{get=>_workerRoot;set{_workerRoot=value;Notify();Notify(nameof(WorkerPath));}}
+    public string WorkerPath=>Path.Combine(WorkerRoot,"probe-"+(SelectedDriver?.Architecture??"x86"),"AutoDiag.Cli.exe");
+    private static string FindWorkerRoot(){DirectoryInfo? d=new DirectoryInfo(AppContext.BaseDirectory);while(d is not null){if(File.Exists(Path.Combine(d.FullName,"AutoDiag.slnx")))return Path.Combine(d.FullName,"artifacts");d=d.Parent;}return Path.Combine(AppContext.BaseDirectory,"artifacts");}
+    private bool _confirmHardware;public bool ConfirmHardware{get=>_confirmHardware;set{_confirmHardware=value;Notify();}}
+    private bool _hardwareBusy;public bool HardwareBusy{get=>_hardwareBusy;private set{_hardwareBusy=value;Notify();}}
+    private string _probeStatus="Noch keine Hardwareprobe ausgeführt.";public string ProbeStatus{get=>_probeStatus;private set{_probeStatus=value;Notify();}}
+    public ICommand ProbeCommand{get;private set;}=null!;
+    private void InitializeWorkbench(){
+        _timer.Tick+=(_,_)=>TickTelemetry();
+        LiveStartCommand=new ActionCommand(_=>{_timer.Stop();_replaying=false;_activeCold=ColdDemo;_recording=Telemetry.MakeDemo(1,_activeCold);TelemetryStatus="Demo-Aufzeichnung läuft (1 Hz).";UpdateTelemetry();_timer.Start();});
+        LiveStopCommand=new ActionCommand(_=>{_timer.Stop();TelemetryStatus="Aufzeichnung / Replay angehalten.";});
+        LiveSaveCommand=new ActionCommand(_=>FileAction(()=>{if(_recording is null)throw new InvalidOperationException("Keine Daten.");Telemetry.Save(_recording,TelemetryPath);return "JSON gespeichert: "+TelemetryPath;}));
+        LiveLoadCommand=new ActionCommand(_=>FileAction(()=>{_timer.Stop();var loaded=Telemetry.Load(TelemetryPath);_recording=loaded;_replaying=false;UpdateTelemetry();return "Import geladen; Quelle siehe Kennzeichnung.";}));
+        LiveCsvCommand=new ActionCommand(_=>FileAction(()=>{if(_recording is null)throw new InvalidOperationException("Keine Daten.");var csv=Path.ChangeExtension(TelemetryPath,".csv");Telemetry.Csv(_recording,csv);return "CSV gespeichert: "+csv;}));
+        LiveReplayCommand=new ActionCommand(_=>{if(_recording is null)return;_timer.Stop();_replaying=true;_replayIndex=1;UpdateTelemetry();TelemetryStatus="Replay · ein Messrahmen pro Sekunde (nicht Originalzeit).";_timer.Start();});
+        ProbeCommand=new ActionCommand(async _=>await RunProbe());
+    }
+    private void TickTelemetry(){
+        if(_recording is null){_timer.Stop();return;}
+        if(_replaying){if(_replayIndex>=_recording.Frames.Count){_timer.Stop();TelemetryStatus="Replay abgeschlossen.";return;}_replayIndex++;}
+        else{if(_recording.Source!="simulation"||_recording.Frames.Count>=Telemetry.MaxFrames){_timer.Stop();TelemetryStatus="Aufzeichnung beendet (Limit erreicht).";return;}
+            var next=Telemetry.DemoFrame(_recording.Frames.Count,_activeCold);if(next.CapturedAt<_recording.Frames[^1].CapturedAt)next=next with{CapturedAt=_recording.Frames[^1].CapturedAt};_recording=_recording with{Frames=_recording.Frames.Append(next).ToArray()};}
+        UpdateTelemetry();
+    }
+    private void FileAction(Func<string> action){try{TelemetryStatus=action();}catch(Exception ex){TelemetryStatus="Fehler: "+ex.Message;}}
+    private void UpdateTelemetry(){foreach(var n in new[]{nameof(TelemetrySource),nameof(VisibleFrames),nameof(LatestValues),nameof(MetricSummary),nameof(FrameCount)})Notify(n);}
+    private async Task RunProbe(){
+        if(HardwareBusy)return;
+        if(!ConfirmHardware||SelectedDriver is null){ProbeStatus="Treiber wählen und Hardwarezugriff ausdrücklich bestätigen.";return;}
+        var driver=SelectedDriver;var path=WorkerPath;ConfirmHardware=false;
+        if(!OperatingSystem.IsWindows()||!File.Exists(path)){ProbeStatus="Windows-Worker fehlt. publish-probe.ps1 für die passende Architektur ausführen.";return;}
+        HardwareBusy=true;ProbeStatus="Hardwareprobe läuft …";
+        try{var result=await ProbeWorker.RunAsync(path,["probe",driver.Id,"--confirm"],TimeSpan.FromSeconds(35));
+            if(result.ExitCode!=0)throw new InvalidOperationException(result.Error);
+            var p=JsonSerializer.Deserialize<ProbeResult>(result.Output,ReportJson.Options)??throw new InvalidDataException("Leere Probe-Antwort.");
+            if(p.Source!="hardware-probe"||p.DriverId!=driver.Id)throw new InvalidDataException("Falsche Worker-Antwort.");
+            ProbeStatus=$"Adapterantwort · keine ECU-Diagnose\nFirmware: {p.Firmware}\nDLL: {p.DllVersion} · API: {p.ApiVersion}\nOBD-Versorgung: {(p.SupplyVoltage is double v?v.ToString("F2",CultureInfo.CurrentCulture)+" V": "nicht verfügbar")} ({p.VoltageStatus})";
+        }catch(Exception ex){ProbeStatus="Hardwareprobe fehlgeschlagen: "+ex.Message;}finally{HardwareBusy=false;}
+    }
+}
