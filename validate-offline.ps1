@@ -27,5 +27,7 @@ Invoke-OfflineCheck 'definition-profiles' ($cli + @('definition-profiles','examp
 Invoke-OfflineCheck 'recorder-plan' ($cli + @('recorder-plan','battery'))
 Invoke-OfflineCheck 'trigger-review' ($cli + @('trigger-review','examples/trigger-voltage-demo.json','voltage','below','12.5','0.2','2','2','2'))
 Invoke-OfflineCheck 'electrical-plan' ($cli + @('electrical-plan','examples/dossier-demo.json'))
+Invoke-OfflineCheck 'session-review' ($cli + @('session-review','examples/dossier-demo.json'))
+Invoke-OfflineCheck 'module-history' ($cli + @('module-history','examples/reference-baseline-demo.json','examples/reference-history-demo.json'))
 Write-Host "Offline checks completed. Private logs: $logDir"
 Write-Host 'No adapter was opened. GUI smoke test and GD101 validation still required. Review logs before sharing.'

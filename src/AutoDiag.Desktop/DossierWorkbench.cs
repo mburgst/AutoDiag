@@ -9,6 +9,8 @@ public sealed partial class MainViewModel
     private AcquisitionReview? _acquisition;
     public string ElectricalSummary=>_acquisition is {} e?ElectricalReview.Summary(ElectricalReview.FromPlan(e)):"Keine Akte ausgewertet.";
     public string AcquisitionSummary=>_acquisition is {} a?MeasurementAcquisitionPlan.Summary(a):"Keine Akte ausgewertet.";
+    private DiagnosticSessionReview? _sessionReview;
+    public string SessionSummary=>_sessionReview is {} session?DiagnosticSession.Summary(session):"Keine Akte ausgewertet.";
     private DossierReview? _dossierReview;
     private HypothesisReview? _hypotheses;
     private InvestigationReview? _investigation;
@@ -45,7 +47,7 @@ public sealed partial class MainViewModel
     public string DossierStatus{get=>_dossierStatus;private set{_dossierStatus=value;Notify();}}
     public string DossierSummary=>_dossierReview is {} r?DiagnosticDossier.Summary(r):"Keine Akte ausgewertet.";
     public string DossierNext=>_dossierReview?.NextUnreviewed is {} s?s.Reason+"\n→ "+s.Action:"–";
-    public string DossierProgress=>_dossierReview is {} r?$"{r.Steps.Count(s=>s.ReviewState!="unreviewed")} / {r.Steps.Count} dokumentiert · {r.StaleNotes} ältere Notizen":"–";
+    public string DossierProgress=>_dossierReview is {} r?$"{r.Steps.Count(s=>s.ReviewState=="reviewed")} / {r.Steps.Count} dokumentiert · {r.Steps.Count(s=>s.ReviewState=="blocked")} blockiert · {r.Steps.Count(s=>s.ReviewState=="deferred")} zurückgestellt · {r.StaleNotes} ältere Notizen":"–";
     private string _dossierDiff="Kein Vergleich ausgewählt.";
     public string DossierDiff{get=>_dossierDiff;private set{_dossierDiff=value;Notify();}}
     public void CompareDossier(DossierInput before){DossierDiff="Keine gültige Auswertung.";DossierDiff=DossierComparison.Summary(DossierComparison.Compare(before,ExportDossier()));}
@@ -88,14 +90,15 @@ public sealed partial class MainViewModel
     {
         var (review,hypotheses,acquisition)=HypothesisWorkbench.EvaluateWithAcquisition(input); // commit only after successful validation
         var investigation=InvestigationPlan.FromCase(review,hypotheses);
-        _workflowReview=review.Workflow;
+        var session=DiagnosticSession.FromCase(review,acquisition);
+        _workflowReview=review.Workflow;_sessionReview=session;
         _acquisition=acquisition;_dossier=input;_dossierReview=review;_hypotheses=hypotheses;_investigation=investigation;DossierDiff="Akte geändert oder neu geöffnet; Vergleich erneut auswählen.";
-        foreach(var name in new[]{nameof(ElectricalSummary),nameof(AcquisitionSummary),nameof(DossierSummary),nameof(DossierNext),nameof(DossierProgress),nameof(DossierReady),nameof(DossierSteps),nameof(DossierHypotheses),nameof(InvestigationPending),nameof(InvestigationSummary),nameof(WorkflowSummary),nameof(SignalArchiveSummary),nameof(CanArchiveSignals)})Notify(name);
+        foreach(var name in new[]{nameof(SessionSummary),nameof(ElectricalSummary),nameof(AcquisitionSummary),nameof(DossierSummary),nameof(DossierNext),nameof(DossierProgress),nameof(DossierReady),nameof(DossierSteps),nameof(DossierHypotheses),nameof(InvestigationPending),nameof(InvestigationSummary),nameof(WorkflowSummary),nameof(SignalArchiveSummary),nameof(CanArchiveSignals)})Notify(name);
         DossierSelected=review.NextUnreviewed??review.Recommended;
         DossierStatus="Private Offline-Akte · "+review.Source+" · reguläre Datei nicht automatisch gespeichert.";
         RefreshGuidedRecovery();
     }
     public DossierInput ExportDossier()=>_dossier??throw new InvalidOperationException("Zuerst Akte beginnen.");
-    public string DossierHtml()=>WorkshopHtml.Render("AutoDiag · Diagnoseakte",ExportDossier().Source,DossierSummary+"\n\nMesswertplan\n"+AcquisitionSummary+"\n\nElektrische Prüfhilfe\n"+ElectricalSummary);
+    public string DossierHtml()=>WorkshopHtml.Render("AutoDiag · Diagnoseakte",ExportDossier().Source,SessionSummary+"\n\nGesamtbefund\n"+DossierSummary+"\n\nMesswertplan\n"+AcquisitionSummary+"\n\nElektrische Prüfhilfe\n"+ElectricalSummary);
     public void DossierFileStatus(string value)=>DossierStatus=value;
 }

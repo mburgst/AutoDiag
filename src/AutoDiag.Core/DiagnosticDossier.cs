@@ -42,19 +42,15 @@ public static class DiagnosticDossier
         if (input.Workflow is not null) _ = DeclarativeWorkflow.Parse(doc.RootElement.GetProperty("workflow").GetRawText());
         if (input.EventPackage is not null) _ = OfflineDiagnosticPackages.Parse(doc.RootElement.GetProperty("eventPackage").GetRawText());
         if (input.Faults is not null) _ = FaultCases.Parse(doc.RootElement.GetProperty("faults").GetRawText());
-        if (input.Telemetry is not null)
-            foreach (var frame in doc.RootElement.GetProperty("telemetry").GetProperty("frames").EnumerateArray())
-            {
-                var stamp = frame.GetProperty("capturedAt").GetString();
-                Require(stamp is not null && (stamp.EndsWith('Z') || (stamp.Length >= 6 && (stamp[^6] is '+' or '-') && stamp[^3] == ':')), "Messzeit mit expliziter Zeitzone erforderlich.");
-            }
+        // A missing value property is not an explicit null, also for nested recordings.
+        if (input.Telemetry is not null) Telemetry.ValidateJsonShape(doc.RootElement.GetProperty("telemetry"));
         _ = Review(input); return input;
     }
     private static void CheckDuplicates(JsonElement value)
     {
         if (value.ValueKind == JsonValueKind.Object)
         {
-            var names = new HashSet<string>(StringComparer.Ordinal);
+            var names = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             foreach (var p in value.EnumerateObject()) { Require(names.Add(p.Name), "Doppeltes JSON-Feld."); CheckDuplicates(p.Value); }
         }
         else if (value.ValueKind == JsonValueKind.Array) foreach (var item in value.EnumerateArray()) CheckDuplicates(item);

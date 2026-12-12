@@ -77,7 +77,7 @@ public static class MeasurementAcquisitionPlan
     {
         var dossier=DiagnosticDossier.Review(input);
         var plan=FromCase(input,dossier);
-        return WorkshopHtml.Render("AutoDiag · Diagnoseakte",dossier.Source,DiagnosticDossier.Summary(dossier)+"\n\nMesswertplan\n"+Summary(plan)+"\n\nElektrische Prüfhilfe\n"+ElectricalReview.Summary(ElectricalReview.FromPlan(plan)));
+        return WorkshopHtml.Render("AutoDiag · Diagnoseakte",dossier.Source,DiagnosticSession.Summary(DiagnosticSession.FromCase(dossier,plan))+"\n\nGesamtbefund\n"+DiagnosticDossier.Summary(dossier)+"\n\nMesswertplan\n"+Summary(plan)+"\n\nElektrische Prüfhilfe\n"+ElectricalReview.Summary(ElectricalReview.FromPlan(plan)));
     }
     public static string Summary(AcquisitionReview r)=>$"{r.Source} · {r.Topic} · Revision {r.EvidenceRevision[..12]}\nNächster Messhinweis: {r.Next?.Label??"–"} · {r.Next?.NextCheck??"Keine offene Messwerterfassung ausgewählt."}\n\n"+
         string.Join("\n\n",r.Items.Select(x=>$"{x.Module} · {x.Label} [{x.Unit}] — {x.State}\n{x.Known}/{x.Expected?.ToString()??"?"} bekannt · {x.Source} · {x.ReportedUnsupported} als nicht unterstützt gemeldet · letzte Messrahmenzeit: {x.LastKnownAt?.ToString("O")??"unbekannt"}\n{x.Reason}\n{x.NextCheck}"))+"\n\n"+string.Join("\n",r.Limits);

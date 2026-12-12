@@ -143,3 +143,9 @@ Delivered: symptom-specific reference documentation plan, offline Readiness/MIL 
 - Delivered: multi-rate virtual scheduler, offline trigger windows and marker integration, electrical guidance from acquisition plan, CLI and preflight checks. No extra native queries, no live continuous recording.
 - P0: run real build/tests and UI smoke; then actual GD101 adapter verification and documented routes/identities for Q5 GRA. Do not accumulate more unverified native features.
 - Next selective work: integrate repeatable, documented stationary measurement capture with per-observation source/timestamps and support states after hardware evidence; trigger export and measured scheduler performance; usability and license/SBOM review.
+
+### v0.9.26 — unified session view, module history and import parity (source only)
+- Single revision-bound session projection in existing dossier, separate journal and acquisition suggestions, explicit pending/reviewed/blocked/deferred counts, temporal context and repair-verification boundary; shared report/CLI output.
+- Same-tool chronological module history (GUI pair, CLI up to 32 captures). Adjacent known observations only; never infer installation, ECU replacement or vehicle identity from absent replies. No database auto-association or native routing.
+- Shared telemetry JSON shape checks for nested dossiers, explicit nulls, duplicate rejection; offline test and CI coverage extended.
+- Next P0: actual .NET build, regression checks, GUI smoke test and GD101 communication; source-only changes do not replace these gates. Next offline milestones: persistent module-history integration with verified vehicle IDs, consolidated capture workflow, trigger-based digital capture, and package editor only where it improves the diagnosis. No public 1.0 until verified.

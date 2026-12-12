@@ -103,6 +103,8 @@ jobs:
       - run: dotnet run --project src/AutoDiag.Cli --configuration Release --no-build -- dossier telemetry coolant event-ci.json unknown event-dossier-ci.json
       - run: dotnet run --project src/AutoDiag.Cli --configuration Release --no-build -- dossier attach-events event-dossier-ci.json examples/q5-offline-package.json event-dossier-rules-ci.json
       - run: dotnet run --project src/AutoDiag.Cli --configuration Release --no-build -- investigation event-dossier-rules-ci.json
+      - run: dotnet run --project src/AutoDiag.Cli --configuration Release --no-build -- session-review examples/dossier-demo.json
+      - run: dotnet run --project src/AutoDiag.Cli --configuration Release --no-build -- module-history examples/reference-baseline-demo.json examples/reference-history-demo.json
       - name: Record synthetic benchmark and dependency inventory (private development; no release)
         shell: pwsh
         run: |

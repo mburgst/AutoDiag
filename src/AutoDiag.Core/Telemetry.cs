@@ -68,17 +68,21 @@ public static class Telemetry
                 else if(e.ValueKind==JsonValueKind.Array)foreach(var v in e.EnumerateArray())Check(v);
             }
             var root=doc.RootElement;Check(root);
-            if(root.ValueKind!=JsonValueKind.Object||!root.TryGetProperty("frames",out var frames)||frames.ValueKind!=JsonValueKind.Array)throw new InvalidDataException("Messrahmen fehlen.");
-            if(frames.GetArrayLength() is <1 or >MaxFrames)throw new InvalidDataException("Ungültige Anzahl Messrahmen.");
-            foreach(var frame in frames.EnumerateArray()){
-                if(frame.ValueKind!=JsonValueKind.Object||!frame.TryGetProperty("capturedAt",out var stamp)||stamp.ValueKind!=JsonValueKind.String)throw new InvalidDataException("Messzeit fehlt.");
-                var t=stamp.GetString();if(t is null||!(t.EndsWith('Z')||(t.Length>=6&&(t[^6] is '+' or '-')&&t[^3]==':')))throw new InvalidDataException("Messzeit mit expliziter Zeitzone erforderlich.");
-                if(!frame.TryGetProperty("values",out var values)||values.ValueKind!=JsonValueKind.Array)throw new InvalidDataException("Messwerte fehlen.");
-                if(values.GetArrayLength()!=ObdMode01.Pids.Count)throw new InvalidDataException("Ungültige Anzahl Messwerte.");
-                foreach(var value in values.EnumerateArray())if(value.ValueKind!=JsonValueKind.Object||!value.TryGetProperty("value",out _))throw new InvalidDataException("Messwertfeld fehlt; unbekannte Werte ausdrücklich als null angeben.");
-            }
+            ValidateJsonShape(root);
             var r=root.Deserialize<TelemetryRecording>(StrictRecordingOptions)??throw new InvalidDataException("Leere Aufzeichnung.");Validate(r);return r;
         }catch(JsonException ex){throw new InvalidDataException("Ungültiges Aufzeichnungs-JSON.",ex);}
+    }
+    internal static void ValidateJsonShape(JsonElement root)
+    {
+        if(root.ValueKind!=JsonValueKind.Object||!root.TryGetProperty("frames",out var frames)||frames.ValueKind!=JsonValueKind.Array)throw new InvalidDataException("Messrahmen fehlen.");
+        if(frames.GetArrayLength() is <1 or >MaxFrames)throw new InvalidDataException("Ungültige Anzahl Messrahmen.");
+        foreach(var frame in frames.EnumerateArray()){
+            if(frame.ValueKind!=JsonValueKind.Object||!frame.TryGetProperty("capturedAt",out var stamp)||stamp.ValueKind!=JsonValueKind.String)throw new InvalidDataException("Messzeit fehlt.");
+            var t=stamp.GetString();if(t is null||!(t.EndsWith('Z')||(t.Length>=6&&(t[^6] is '+' or '-')&&t[^3]==':')))throw new InvalidDataException("Messzeit mit expliziter Zeitzone erforderlich.");
+            if(!frame.TryGetProperty("values",out var values)||values.ValueKind!=JsonValueKind.Array)throw new InvalidDataException("Messwerte fehlen.");
+            if(values.GetArrayLength()!=ObdMode01.Pids.Count)throw new InvalidDataException("Ungültige Anzahl Messwerte.");
+            foreach(var value in values.EnumerateArray())if(value.ValueKind!=JsonValueKind.Object||!value.TryGetProperty("value",out _))throw new InvalidDataException("Messwertfeld fehlt; unbekannte Werte ausdrücklich als null angeben.");
+        }
     }
     public static void Validate(TelemetryRecording r)
     {

@@ -10,6 +10,10 @@ public sealed partial class MainViewModel
     private string _referenceScanStatus="Noch kein Vergleich. Nur lokale, manuell zugeordnete Beobachtungen.";
     private IReadOnlyList<ReferenceRowView> _referenceRows=[];
     private ReferenceComparison? _referenceResult;
+    private string _moduleHistoryText="Zwei zeitlich geordnete Aufnahmen desselben Werkzeugs auswählen.";
+    public string ModuleHistoryText{get=>_moduleHistoryText;private set{_moduleHistoryText=value;Notify();}}
+    public ICommand ModuleHistoryCommand{get;private set;}=null!;
+    public ICommand ModuleHistoryDemoCommand{get;private set;}=null!;
     public IReadOnlyList<string> ReferencePlanTopics => ReferenceScanPlan.Topics;
     private string _referencePlanTopic="cruise";
     private string _referencePlanText="Noch kein Dokumentationsplan.";
@@ -29,11 +33,22 @@ public sealed partial class MainViewModel
             try{var plan=ReferenceScanPlan.Build(ReferenceScans.Parse(ReferenceScanInput),ReferencePlanTopic);ReferencePlanText=$"{plan.Source} · {plan.ReferenceTime:O}\n{plan.Limitation}\n\n"+string.Join("\n\n",plan.Items.Select(x=>$"{x.Address} · {x.Module}\n{x.State} — {x.Reason}\n{x.NextCheck}"));}
             catch(Exception ex){ReferencePlanText="Kein gültiger Plan: "+ex.Message;}
         });
+        ModuleHistoryCommand=new ActionCommand(_=>{
+            ModuleHistoryText="Keine gültige Auswertung.";
+            try{ModuleHistoryText=ModuleHistory.Summary(ModuleHistory.Review([ReferenceScans.Parse(ReferenceScanInput),ReferenceScans.Parse(CandidateScanInput)]));}
+            catch(Exception ex){ModuleHistoryText="Historie nicht auswertbar: "+ex.Message;}
+        });
+        ModuleHistoryDemoCommand=new ActionCommand(_=>{
+            var baseline=ReferenceScans.Demo(false);
+            ReferenceScanInput=ReportJson.Serialize(baseline);
+            CandidateScanInput=ReportJson.Serialize(baseline with{CapturedAt=baseline.CapturedAt.AddMinutes(5),Modules=baseline.Modules.Select(m=>m.Address=="01"?m with{SoftwareVersion="0002"}:m).ToArray()});
+            ModuleHistoryCommand.Execute(null);
+        });
         ReferenceCompareCommand=new ActionCommand(_=>CompareReferenceScans());
         ReferenceDemoCommand=new ActionCommand(_=>{ReferenceScanInput=ReportJson.Serialize(ReferenceScans.Demo(false));CandidateScanInput=ReportJson.Serialize(ReferenceScans.Demo(true));CompareReferenceScans();});
         ReferenceResetCommand=new ActionCommand(_=>{ReferenceScanInput=ReportJson.Serialize(ReferenceScans.Template("carport"));CandidateScanInput=ReportJson.Serialize(ReferenceScans.Template("autodiag"));InvalidateReference();});
     }
-    private void InvalidateReference(){ReferencePlanText="Eingabe geändert; bitte Plan neu auswerten.";_referenceResult=null;ReferenceRows=[];ReferenceScanStatus="Eingabe geändert; bitte erneut vergleichen.";}
+    private void InvalidateReference(){ModuleHistoryText="Eingabe geändert; Historie erneut auswerten.";ReferencePlanText="Eingabe geändert; bitte Plan neu auswerten.";_referenceResult=null;ReferenceRows=[];ReferenceScanStatus="Eingabe geändert; bitte erneut vergleichen.";}
     private void CompareReferenceScans(){
         InvalidateReference();
         try{
