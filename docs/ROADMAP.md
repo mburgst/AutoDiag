@@ -1,5 +1,11 @@
 # Roadmap
 
+## Nach v0.9.26 — aktive Prioritäten
+
+- Windows-Offline-Baseline ausgeführt. Release-Build der vollständigen Solution, C#-Suite, Offline-CLI und die zentralen Avalonia-Abläufe auf Mindestgröße wurden praktisch geprüft. Prüfumfang und offene UI-Szenarien stehen im [Entwicklungsstand](CODEX-STATUS.md).
+- Vor der Fahrzeugkommunikation die manuelle GRA-Erfassung und die Nachvollziehbarkeit der einzelnen Beobachtungen stärken. Stabile Fahrzeugzuordnung und getrennte, dokumentierte Erfassungskontexte haben Vorrang vor zusätzlichen Diagnoseansichten.
+- Reale GRA-Diagnose nach Freigabe und in einzelnen stationären Schritten vorbereiten. Adapterprobe, Standard-OBD und unabhängige ECU-Identifikation gehen verifizierten OEM-Routen und Messwertdefinitionen voraus. Hardware- und Veröffentlichungsgates bleiben offen.
+
 ## 0.1 — delivered as source, awaiting local build
 - Avalonia overview, modules, guided cruise, synthetic faults, driver discovery, JSON reports.
 - Four demo cases, one-step and full-run CLI, simple static report replay.

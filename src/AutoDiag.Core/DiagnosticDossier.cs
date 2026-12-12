@@ -29,7 +29,7 @@ public static class DiagnosticDossier
     public const int MaxBytes = 16 * 1024 * 1024;
     private static readonly JsonSerializerOptions Strict = new(ReportJson.Options) {
         PropertyNameCaseInsensitive = false, UnmappedMemberHandling = JsonUnmappedMemberHandling.Disallow };
-    private static void Require(bool condition, string message) { if (!condition) throw new InvalidDataException(message); }
+    private static void Require([System.Diagnostics.CodeAnalysis.DoesNotReturnIf(false)] bool condition, string message) { if (!condition) throw new InvalidDataException(message); }
     public static DossierInput Parse(string text)
     {
         Require(text is not null && Encoding.UTF8.GetByteCount(text) <= MaxBytes, "Diagnoseakte fehlt oder ist zu groß.");

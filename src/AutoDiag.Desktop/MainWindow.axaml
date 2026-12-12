@@ -8,13 +8,15 @@
     <Style Selector="TabItem"><Setter Property="Width" Value="184"/><Setter Property="Padding" Value="12,4"/><Setter Property="FontSize" Value="13"/><Setter Property="HorizontalContentAlignment" Value="Left"/></Style>
   </Window.Styles>
   <Grid RowDefinitions="Auto,*,Auto">
-    <Border Grid.Row="0" Background="#17283D" Padding="22,15">
+    <ThemeVariantScope Grid.Row="0" RequestedThemeVariant="Dark">
+    <Border Background="#17283D" Padding="22,15">
       <Grid ColumnDefinitions="*,Auto,Auto,Auto">
         <StackPanel><TextBlock Text="AutoDiag" FontSize="25" FontWeight="Bold" Foreground="#F3F7FD"/><TextBlock Text="{Binding ShellSubtitle}" FontSize="11" Foreground="#A8BBD3"/></StackPanel>
         <Border Grid.Column="1" Background="#523C1C" Padding="12,7" CornerRadius="6" VerticalAlignment="Center" Margin="0,0,14,0"><TextBlock Text="{Binding ShellSafety}" Foreground="#FFD68B" FontWeight="SemiBold"/></Border>
         <Button Grid.Column="2" Content="{Binding NavigationButton}" ToolTip.Tip="Ctrl+K" Command="{Binding ToggleLauncherCommand}" VerticalAlignment="Center" Margin="0,0,8,0"/><Button Grid.Column="3" Content="{Binding ShellTheme}" Command="{Binding ThemeCommand}" VerticalAlignment="Center"/>
       </Grid>
     </Border>
+    </ThemeVariantScope>
     <Grid Grid.Row="1" RowDefinitions="Auto,*">
       <Border IsVisible="{Binding LauncherOpen}" Classes="panel" Margin="18,8,18,0"><StackPanel Spacing="6">
         <TextBox Text="{Binding NavigationQuery,Mode=TwoWay}" Watermark="{Binding NavigationHint}"/>
@@ -22,6 +24,21 @@
         <TextBlock Classes="muted" Text="{Binding NavigationCount}"/>
       </StackPanel></Border>
       <TabControl Grid.Row="1" TabStripPlacement="Left" SelectedIndex="{Binding Page, Mode=TwoWay}" Margin="18,8,18,14">
+        <TabControl.ItemsPanel>
+          <ItemsPanelTemplate><StackPanel Orientation="Vertical"/></ItemsPanelTemplate>
+        </TabControl.ItemsPanel>
+        <TabControl.Template>
+          <ControlTemplate>
+            <Grid ColumnDefinitions="200,*">
+              <ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
+                <ItemsPresenter Name="PART_ItemsPresenter" ItemsPanel="{TemplateBinding ItemsPanel}"/>
+              </ScrollViewer>
+              <ContentPresenter Grid.Column="1" Name="PART_SelectedContentHost"
+                                Content="{TemplateBinding SelectedContent}"
+                                ContentTemplate="{TemplateBinding SelectedContentTemplate}"/>
+            </Grid>
+          </ControlTemplate>
+        </TabControl.Template>
         <TabItem Header="{Binding NavOverview}">
           <ScrollViewer><StackPanel Spacing="12" Margin="6,18,6,6">
             <Grid ColumnDefinitions="*,Auto"><StackPanel Spacing="3"><TextBlock Classes="h1" Text="{Binding ShellDashboard}"/><TextBlock Classes="muted" Text="{Binding ShellSubtitleDashboard}" TextWrapping="Wrap"/></StackPanel><Button Grid.Column="1" Content="{Binding NavSettings}" Command="{Binding NavigateCommand}" CommandParameter="14" VerticalAlignment="Top" Margin="8,0,0,0"/></Grid>
@@ -364,7 +381,7 @@
           </StackPanel></Border>
           <Border Classes="panel" IsEnabled="{Binding DossierReady}"><StackPanel Spacing="8"><TextBlock Classes="h2" Text="Prüfjournal"/>
             <ComboBox ItemsSource="{Binding DossierSteps}" SelectedItem="{Binding DossierSelected,Mode=TwoWay}" HorizontalAlignment="Stretch"><ComboBox.ItemTemplate><DataTemplate><StackPanel><TextBlock Text="{Binding Id}"/><TextBlock Classes="muted" Text="{Binding ReviewState}"/></StackPanel></DataTemplate></ComboBox.ItemTemplate></ComboBox>
-            <TextBlock Text="{Binding DossierSelected.Action}" TextWrapping="Wrap"/><ComboBox ItemsSource="{Binding DossierDispositions}" SelectedItem="{Binding DossierDisposition,Mode=TwoWay}" HorizontalAlignment="Stretch"/>
+            <TextBlock Text="{Binding DossierSelectedAction}" TextWrapping="Wrap"/><ComboBox ItemsSource="{Binding DossierDispositions}" SelectedItem="{Binding DossierDisposition,Mode=TwoWay}" HorizontalAlignment="Stretch"/>
             <TextBlock Classes="muted" Text="reviewed = dokumentiert · blocked = blockiert · deferred = zurückgestellt. Keine dieser Angaben bestätigt eine Reparatur." TextWrapping="Wrap"/>
             <TextBox Text="{Binding DossierNoteText,Mode=TwoWay}" Watermark="Beobachtung oder Grund (privat)" AcceptsReturn="True" TextWrapping="Wrap" MaxLength="1000" Height="80"/><Button Content="Prüfnotiz übernehmen" Command="{Binding DossierAnnotateCommand}" HorizontalAlignment="Left"/>
           </StackPanel></Border>

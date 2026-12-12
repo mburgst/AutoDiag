@@ -23,7 +23,7 @@ public static class DeclarativeWorkflow
 {
     public const int MaxBytes=128*1024;
     private static readonly JsonSerializerOptions Strict=new(ReportJson.Options){PropertyNameCaseInsensitive=false,UnmappedMemberHandling=JsonUnmappedMemberHandling.Disallow};
-    private static void Need(bool condition,string message){if(!condition)throw new InvalidDataException(message);}
+    private static void Need([System.Diagnostics.CodeAnalysis.DoesNotReturnIf(false)] bool condition,string message){if(!condition)throw new InvalidDataException(message);}
     private static bool Text(string? s,int max)=>!string.IsNullOrWhiteSpace(s)&&s.Length<=max;
     private static bool Id(string? s)=>s is {Length:>0 and <=80}&&s.All(c=>char.IsAsciiLetterOrDigit(c)||c is '-' or '_' or '.');
     private static readonly HashSet<string> States=Enum.GetNames<EvidenceState>().ToHashSet(StringComparer.Ordinal);

@@ -36,7 +36,13 @@ Assert(testMatrix.Findings.Single(f=>f.Step=="resume").Result.Contains("Motorwer
 Assert(testMatrix.Findings.Single(f=>f.Step=="off").Result.Contains("wie erwartet"),"Latching OFF semantics");
 var stuck=SignalMatrix.Analyze("step;channel;before;during;after\nbrake-pedal;01;1;1;1");
 Assert(stuck.Findings.Single(x=>x.Step=="brake-pedal").Result.Contains("auffällig"),"Stuck brake is not a pass");
-void Reject(Action a,string label){try{a();throw new Exception("Accepted: "+label);}catch(InvalidDataException){Console.WriteLine("PASS: "+label);}}
+void RejectWith<TException>(Action a,string label) where TException : Exception
+{
+    try { a(); }
+    catch(TException) { Console.WriteLine("PASS: "+label); return; }
+    throw new Exception("Accepted: "+label);
+}
+void Reject(Action a,string label)=>RejectWith<InvalidDataException>(a,label);
 Reject(()=>SignalMatrix.Analyze("step;channel;before;during;after\nset;01;0;1;0\nset;01;0;1;0"),"Duplicate signal rejected");
 Reject(()=>SignalMatrix.Analyze("step;channel;before;during;after\nset;01;0;2;0"),"Invalid bit rejected");
 var dtcs=ObdFaults.ParseHex("43 02 04 20 01 33");Assert(dtcs.Codes.SequenceEqual(new[]{"P0420","P0133"})&&dtcs.Source=="offline-unverified","Mode03 CAN decoding");
@@ -123,7 +129,7 @@ try{
     Assert(c.Source=="unverified-obd-mode01","Imported OBD source remains unverified");
     Reject(()=>hs.Compare(a.Id,c.Id),"Simulation never compared to OBD import");
     var note=hs.Maintenance(q.Id,"PRIVATE-NOTE","Thermostat",218050);
-    Reject(()=>hs.ShareSummary(note.Id),"Private maintenance excluded from support summary");
+    RejectWith<InvalidOperationException>(()=>hs.ShareSummary(note.Id),"Private maintenance excluded from support summary");
     var summary=ReportJson.Serialize(hs.ShareSummary(a.Id));
     Assert(!summary.Contains("PRIVATE")&&!summary.Contains(q.Id)&&!summary.Contains(a.Id)&&!summary.Contains("218000")&&!summary.Contains("capturedAt"),"Support summary excludes identifiers, notes, mileage, timestamps");
     var f1=ObdFaults.Parse(new byte[]{0x43,1,1,0x33},"obd-mode03-experimental","7E8");
@@ -963,7 +969,7 @@ Reject(()=>TriggerCapture.Review(trace25,trigger25 with{MaximumGapSeconds=0}),"T
 var electrical25=ElectricalReview.Review(DiagnosticDossier.Demo());
 Assert(electrical25.Checks.Any(x=>x.Module=="16")&&electrical25.Checks.Any(x=>x.Module=="01")&&electrical25.Source=="simulation","Electrical plan retains case source and module context");
 Assert(ElectricalReview.Review(VirtualTelemetryLab.Dossier("voltage-dips")).Checks.Any(x=>x.Id=="voltage"&&x.Action.Contains("Klemmenspannung")),"Electrical plan distinguishes ECU and terminal voltage");
-Assert(MeasurementAcquisitionPlan.CaseHtml(DiagnosticDossier.Demo()).Contains("Elektrische Prüfhilfe"),"Case report includes electrical guidance");
+Assert(System.Net.WebUtility.HtmlDecode(MeasurementAcquisitionPlan.CaseHtml(DiagnosticDossier.Demo())).Contains("Elektrische Prüfhilfe"),"Case report includes electrical guidance");
 
 // v0.9.26: unified diagnostic session and chronological module observations.
 var case26=DiagnosticDossier.Demo();

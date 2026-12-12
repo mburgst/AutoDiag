@@ -14,7 +14,7 @@ public sealed record SignalArchiveReview(string Schema,string Source,int Archive
 public static class SignalObservationArchive
 {
     public const int MaxArchived=32;
-    private static void Need(bool condition,string message){if(!condition)throw new InvalidDataException(message);}
+    private static void Need([System.Diagnostics.CodeAnalysis.DoesNotReturnIf(false)] bool condition,string message){if(!condition)throw new InvalidDataException(message);}
     public static DossierInput Attach(DossierInput current,DossierInput previous,string label)
     {
         _=DiagnosticDossier.Review(current);_=DiagnosticDossier.Review(previous);

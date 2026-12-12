@@ -1,4 +1,11 @@
-# Änderungen 0.2.0
+# Änderungen
+
+## Unveröffentlicht nach v0.9.26
+
+- Erster vollständiger Windows-Release-Build und ausgeführte C#-Regressionen. Erwartung zum Datenschutzfehler und Prüfung des gerenderten HTML-Texts korrigiert, Nullable-Warnungen an den Validierungspfaden bereinigt.
+- Einspaltig scrollbare Desktop-Navigation, lesbare Kopfzeile im hellen Theme und bereinigtes Binding bei leerer Journal-Auswahl. Tatsächlicher Offline-UI-Test mit Simulation, Akte, Erfassung, CSV, Sicherung und Wiederherstellung. [Prüfprotokoll](CODEX-STATUS.md)
+
+## 0.2.0
 
 - Vollständige v0.1.0-Projektstruktur erhalten; Version erhöht.
 - J2534-Probe um optionale Versorgungsspannung erweitert; native Hardwarezugriffe in separatem CLI-Prozess, Zeitlimit.

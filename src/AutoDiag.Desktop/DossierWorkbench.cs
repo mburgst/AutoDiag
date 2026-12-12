@@ -54,7 +54,8 @@ public sealed partial class MainViewModel
     public bool DossierReady=>_dossier is not null;
     public IReadOnlyList<DossierStep> DossierSteps=>_dossierReview?.Steps??[];
     private DossierStep? _dossierSelected;
-    public DossierStep? DossierSelected{get=>_dossierSelected;set{_dossierSelected=value;DossierNoteText=value?.Note?.Text??"";DossierDisposition=value?.Note?.Disposition??"reviewed";Notify();}}
+    public DossierStep? DossierSelected{get=>_dossierSelected;set{_dossierSelected=value;DossierNoteText=value?.Note?.Text??"";DossierDisposition=value?.Note?.Disposition??"reviewed";Notify();Notify(nameof(DossierSelectedAction));}}
+    public string DossierSelectedAction=>DossierSelected?.Action??"";
     private string _dossierNoteText="";
     public string DossierNoteText{get=>_dossierNoteText;set{_dossierNoteText=value;Notify();}}
     public string[] DossierDispositions{get;}=["reviewed","blocked","deferred"];
