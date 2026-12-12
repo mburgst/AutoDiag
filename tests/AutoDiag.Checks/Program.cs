@@ -579,3 +579,27 @@ Reject(()=>VirtualVehicleLab.Run("unknown",[]),"Unknown vehicle lab scenario rej
 Reject(()=>VirtualVehicleLab.Run("healthy",["resume","resume"]),"Duplicate lab check rejected");
 Reject(()=>VirtualVehicleLab.Run("healthy",["unknown"]),"Unknown lab check rejected");
 Console.WriteLine("Virtual vehicle lab checks added.");
+
+// Repair comparison uses the same rules, observes missingness and never declares a repair.
+var repairBefore=EventRecording(EventFrame(0,70),EventFrame(1,70),EventFrame(2,70));
+var repairAfter=EventRecording(EventFrame(10,85),EventFrame(11,85),EventFrame(12,85));
+var repairReport=RepairComparison.Compare(eventPackage,repairBefore,repairAfter);
+Assert(repairReport.Rules.Single().Finding=="not-observed-later"&&repairReport.Rules.Single().Before.MatchingSamplePercent==100&&repairReport.Rules.Single().After.MatchingSamplePercent==0,"Observed change, not repair verdict");
+Assert(RepairComparison.Compare(eventPackage,repairBefore,EventRecording(EventFrame(10,85))).Rules.Single().Finding=="insufficient-observation","Short capture cannot establish nonrecurrence");
+Assert(RepairComparison.Compare(eventPackage,repairBefore,EventRecording(EventFrame(10,85),EventFrame(11,null),EventFrame(12,85))).Rules.Single().Finding=="insufficient-observation","Unknown breaks opportunity");
+Assert(RepairComparison.Compare(eventPackage,repairBefore,EventRecording(EventFrame(10,85),EventFrame(11,85),EventFrame(12,85),EventFrame(13,null))).Rules.Single().Finding=="incomplete-data","Unknown not treated as normal");
+Assert(RepairComparison.Compare(eventPackage,repairBefore,EventRecording(EventFrame(10,85),EventFrame(20,85),EventFrame(30,85))).Rules.Single().Finding=="insufficient-observation","Gaps cannot create opportunity");
+Reject(()=>RepairComparison.Compare(eventPackage,repairAfter,repairBefore),"Reversed captures rejected");
+Reject(()=>RepairComparison.Compare(eventPackage,repairBefore,repairBefore),"Overlapping captures rejected");
+Reject(()=>RepairComparison.Compare(eventPackage,repairBefore,repairAfter with{Vehicle="different"}),"Different labels rejected");
+var eventDossier=DiagnosticDossier.NewTelemetry("coolant",repairBefore,"unknown");
+var eventDossierWithRules=eventDossier with{EventPackage=eventPackage};
+var eventDossierReview=DiagnosticDossier.Review(eventDossierWithRules);
+Assert(eventDossierReview.EventEvidence?.Events.Count==1&&eventDossierReview.Steps.Any(s=>s.Id=="event/low"),"Event evidence supplies follow-up");
+Assert(eventDossierReview.EvidenceRevision!=DiagnosticDossier.Review(eventDossier).EvidenceRevision,"Package changes revision");
+Assert(DiagnosticDossier.Review(DiagnosticDossier.Parse(ReportJson.Serialize(eventDossierWithRules))).EvidenceRevision==eventDossierReview.EvidenceRevision,"Package roundtrip preserves revision");
+Assert(InvestigationPlan.Review(eventDossierWithRules).Pending.Single(p=>p.Step.Id=="event/low").Links.Any(l=>l.HypothesisId=="event-low"),"Event evidence links to hypotheses");
+Assert(HypothesisWorkbench.Review(eventDossierWithRules with{Telemetry=repairAfter}).Hypotheses.Single(h=>h.Id=="event-low").Status=="open","Absent events do not refute hypothesis");
+Reject(()=>DiagnosticDossier.Review(DiagnosticDossier.Demo() with{EventPackage=eventPackage}),"Package on cruise case rejected");
+Console.WriteLine("Repair comparison and event dossier checks added.");
+Assert(RepairComparison.Compare(eventPackage,repairBefore,EventRecording(EventFrame(10,85),EventFrame(11,85),EventFrame(12,85),EventFrame(30,85))).Rules.Single().Finding=="incomplete-data","Large gap remains explicit even after sufficient observed run");

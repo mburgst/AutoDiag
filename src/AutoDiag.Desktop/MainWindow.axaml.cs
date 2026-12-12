@@ -208,6 +208,20 @@ public partial class MainWindow:Window
     }
     private void AnalyzeEvents_Click(object? sender,RoutedEventArgs e)
     {if(DataContext is MainViewModel vm)vm.AnalyzeMeasurementEvents();}
+    private void AttachEvents_Click(object? sender,RoutedEventArgs e)
+    {if(DataContext is MainViewModel vm)vm.AttachMeasurementEvents();}
+    private async void CompareEvents_Click(object? sender,RoutedEventArgs e)
+    {
+        if(DataContext is not MainViewModel vm)return;
+        try
+        {
+            var files=await StorageProvider.OpenFilePickerAsync(new(){Title="Frühere Messwertaufnahme (JSON)",AllowMultiple=false,FileTypeFilter=[InventoryJson]});
+            if(files.Count==0)return;
+            var before=Telemetry.Load(files[0].TryGetLocalPath()??throw new InvalidOperationException("Lokale Datei erforderlich."));
+            vm.CompareMeasurementEvents(before);
+        }
+        catch(Exception ex){vm.EventFileStatus("Vergleich fehlgeschlagen: "+ex.Message);}
+    }
     private void MarkEvents_Click(object? sender,RoutedEventArgs e)
     {if(DataContext is MainViewModel vm)vm.AddMeasurementEventMarkers();}
     private async void SaveEventReview_Click(object? sender,RoutedEventArgs e)

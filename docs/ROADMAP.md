@@ -99,3 +99,6 @@ Delivered: modal graphical CSV mapper, bounded snapshot/preview and full validat
 
 ## 0.9.13 checkpoint (source only)
 Delivered: seven deterministic synthetic GRA scenarios, eleven individually collected observations, shared dossier and hypotheses evaluation, closed-model pair discrimination, GUI lab and CLI dossier export, tests and CI steps. Logical module reachability is separate; no real routes, gateway scan or CAN simulator. P0: build/Checks/UI smoke test, GD101 bench and verified GRA data. Next offline: evidence-linked event review, repair comparison, configurable dashboard and parser robustness; no new speculative native queries. MIT/free/independent implementation unchanged.
+
+## 0.9.14 checkpoint (source only)
+Delivered: same-package before/after comparison with source, label, chronology and coverage gates; event packages embedded in numeric dossiers, recomputed from original frames, linked to hypotheses and checks; Avalonia and CLI integration. No new native requests. Next offline: keyboard/accessibility, configurable dashboard and parser/ingress hardening; P0 is still an actual build, C# checks, GD101 bench and verified GRA definitions. No release claim.

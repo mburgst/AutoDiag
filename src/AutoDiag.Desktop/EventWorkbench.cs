@@ -16,7 +16,7 @@ public sealed partial class MainViewModel
     }
     private void InvalidateEventReview()
     {
-        _eventReview=null;Notify(nameof(EventRows));EventFileStatus("Auswertung offen; Paket und vollständige Aufnahme prüfen.");
+        _eventReview=null;_repairComparisonText="Aufnahme oder Paket geändert; Vergleich erneut ausführen.";Notify(nameof(RepairComparisonText));Notify(nameof(EventRows));EventFileStatus("Auswertung offen; Paket und vollständige Aufnahme prüfen.");
     }
     public void AnalyzeMeasurementEvents()
     {
@@ -43,5 +43,30 @@ public sealed partial class MainViewModel
             _measurementMarkers.Add(new(e.FirstFrame,label));added++;
         }
         RefreshMeasurement();EventFileStatus($"{added} Ereignisstart-Markierungen ergänzt; {skipped} wegen Markierungslimit ausgelassen. In der Auswertung nicht einzeln gespeicherte Ereignisse werden nicht markiert. Bestehende Markierungen bleiben erhalten.");
+    }
+    private string _repairComparisonText="Keine Vergleichsaufnahme ausgewählt.";
+    public string RepairComparisonText=>_repairComparisonText;
+    public void CompareMeasurementEvents(TelemetryRecording before)
+    {
+        _repairComparisonText="Keine gültige Auswertung.";Notify(nameof(RepairComparisonText));
+        var package=_eventPackage??throw new InvalidOperationException("Kein Diagnosepaket geladen.");
+        var after=_measurementSnapshot??throw new InvalidOperationException("Keine aktuelle Messwertaufzeichnung geladen.");
+        _repairComparisonText=RepairComparison.Summary(RepairComparison.Compare(package,before,after));Notify(nameof(RepairComparisonText));
+    }
+    public void AttachMeasurementEvents()
+    {
+        try
+        {
+            var package=_eventPackage??throw new InvalidOperationException("Kein Diagnosepaket geladen.");
+            var current=ExportDossier();
+            var recording=current.Telemetry??throw new InvalidOperationException("Zuerst Messwertakte aus dieser Workbench erstellen.");
+            var review=ExportEventReview();
+            var candidate=OfflineDiagnosticPackages.Review(package,recording);
+            if(candidate.RecordingSha256!=review.RecordingSha256||candidate.PackageSha256!=review.PackageSha256)
+                throw new InvalidOperationException("Akte und aktuelle Ereignisauswertung verwenden unterschiedliche Daten.");
+            ImportDossier(current with{EventPackage=package});
+            EventFileStatus("Regelpaket in bestehender Messwertakte übernommen; Befunde neu berechnet. Akte separat speichern.");
+        }
+        catch(Exception ex){EventFileStatus("Keine Aktenänderung: "+ex.Message);}
     }
 }

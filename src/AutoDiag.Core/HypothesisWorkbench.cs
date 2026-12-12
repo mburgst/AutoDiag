@@ -78,6 +78,10 @@ public static class HypothesisWorkbench
                 Add("fault-topic-"+code,"Zusätzlicher Prüfhinweis: "+code,links,hint?.Check??"Dokumentierte ECU- und Fehlerbedingungen prüfen; keine Bauteildiagnose.");
             }
         }
+        if(dossier.EventEvidence is {} events)
+            foreach(var r in events.Rules)
+                Add("event-"+r.RuleId,"Heuristischer Prüfhinweis: "+r.Title,
+                    [new("event/"+r.RuleId,r.EventCount>0?"observed":"not-observed",$"{r.EventCount} Ereignisse; {r.UnknownFrames} unbekannte Rahmen. {r.Rationale}",r.EventCount>0?"supports":"unknown")],r.NextCheck);
         return new("autodiag.hypotheses.v1",dossier.Source,dossier.EvidenceRevision,dossier.Topic,
             output.OrderBy(h=>h.Status switch{"mixed"=>0,"supported-for-review"=>1,"open"=>2,_=>3}).ThenBy(h=>h.Id,StringComparer.Ordinal).ToArray(),
             dossier.NextUnreviewed,["Qualitative Prüfhinweise, keine Wahrscheinlichkeiten oder Ausschlussdiagnosen.","Gegenbefund betrifft nur beobachtete Bedienhandlung; intermittierende Fehler bleiben möglich.","Herkunft nicht unabhängig bestätigt. Keine Live-Abfrage oder automatische Reparaturempfehlung.","Fehlercode-Bezug ist ein separater Prüfhinweis. Keine bestätigte zeitliche oder ursächliche Verbindung mit Signalen."]);

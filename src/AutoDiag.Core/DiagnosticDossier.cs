@@ -10,7 +10,8 @@ public sealed record DossierInput(
     [property:JsonRequired] string Schema, [property:JsonRequired] string Source,
     [property:JsonRequired] string Topic, [property:JsonRequired] string Symptom,
     [property:JsonRequired] string Context, string? Signals = null, TelemetryRecording? Telemetry = null,
-    FaultCaseInput? Faults = null, IReadOnlyList<DossierNote>? Notes = null, IReadOnlyList<DigitalCapture>? DigitalCaptures = null);
+    FaultCaseInput? Faults = null, IReadOnlyList<DossierNote>? Notes = null, IReadOnlyList<DigitalCapture>? DigitalCaptures = null,
+    [property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] OfflineDiagnosticPackage? EventPackage = null);
 public sealed record DossierNote([property:JsonRequired] string EvidenceRevision, [property:JsonRequired] string StepId,
     [property:JsonRequired] string Disposition, [property:JsonRequired] string Text);
 public sealed record DossierStep(string Id, string Group, int Priority, string Reason, string Action,
@@ -18,7 +19,7 @@ public sealed record DossierStep(string Id, string Group, int Priority, string R
 public sealed record DossierReview(string Schema, string Source, string Topic, string Symptom, string EvidenceRevision,
     AgentReport Primary, FaultCaseReport? RelatedFaults, IReadOnlyList<DossierStep> Steps,
     DossierStep? Recommended, DossierStep? NextUnreviewed, int StaleNotes, IReadOnlyList<DossierNote> OlderNotes,
-    IReadOnlyList<DigitalReview> DigitalEvidence, IReadOnlyList<string> Limits);
+    IReadOnlyList<DigitalReview> DigitalEvidence, IReadOnlyList<string> Limits, OfflineEventReview? EventEvidence = null);
 
 public static class DiagnosticDossier
 {
@@ -33,6 +34,7 @@ public static class DiagnosticDossier
         CheckDuplicates(doc.RootElement);
         var input = doc.RootElement.Deserialize<DossierInput>(Strict) ?? throw new InvalidDataException("Leere Diagnoseakte.");
         // Reuse stricter timestamp/required-field checks for the nested fault input.
+        if (input.EventPackage is not null) _ = OfflineDiagnosticPackages.Parse(doc.RootElement.GetProperty("eventPackage").GetRawText());
         if (input.Faults is not null) _ = FaultCases.Parse(doc.RootElement.GetProperty("faults").GetRawText());
         if (input.Telemetry is not null)
             foreach (var frame in doc.RootElement.GetProperty("telemetry").GetProperty("frames").EnumerateArray())
@@ -107,6 +109,12 @@ public static class DiagnosticDossier
             Require(input.Faults.Source == input.Source, "Fehlerbefund und Akte haben unterschiedliche Quellen.");
             faults = FaultCases.Review(input.Faults);
         }
+        OfflineEventReview? eventEvidence=null;
+        if(input.EventPackage is not null)
+        {
+            Require(input.Telemetry is not null && (input.Topic is "coolant" or "battery"), "Ereignispaket benötigt eine Messwertakte.");
+            eventEvidence=OfflineDiagnosticPackages.Review(input.EventPackage,input.Telemetry!);
+        }
         // Notes are excluded: adding one does not change the evidence revision. A changed input invalidates all prior reviews.
         var revision = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes("autodiag.dossier-rules.v1\n"+ReportJson.Serialize(input with { Notes = null }))));
         var notes = input.Notes ?? [];
@@ -131,11 +139,14 @@ public static class DiagnosticDossier
             Add("faults/collect","related-faults",55,"Kein gültiger zugeordneter Standard-Fehlerbefund","Vorhandenen Fehlerspeicherbefund ergänzen, Herkunft und Zeitpunkt prüfen; kein vollständiger OEM-Scan vorausgesetzt.",[]);
         else foreach(var h in faults.Hints)
             Add("faults/"+h.Code,"related-faults",65,"Zugeordneter Standard-DTC "+h.Code+" · "+h.Area,h.Check,["faults/"+h.Code]);
+        if(eventEvidence is not null)
+            foreach(var r in eventEvidence.Rules.Where(r=>r.EventCount>0))
+                Add("event/"+r.RuleId,"measurement-events",70,$"{r.EventCount} heuristische Ereignisse: {r.Title}",r.NextCheck,["event/"+r.RuleId]);
         Require(currentNotes.Keys.All(k=>steps.Any(s=>s.Id==k)),"Prüfeintrag verweist auf unbekannten aktuellen Schritt.");
         var ordered=steps.OrderBy(x=>x.Priority).ThenBy(x=>x.Id,StringComparer.Ordinal).ToArray();
         return new("autodiag.dossier-review.v1",input.Source,input.Topic,input.Symptom,revision,primary,faults,ordered,
             ordered.FirstOrDefault(),ordered.FirstOrDefault(x=>x.ReviewState=="unreviewed"),notes.Count-currentNotes.Count,notes.Where(n=>n.EvidenceRevision!=revision).ToArray(),digital,
-            ["Befunde sind manuell derselben Akte zugeordnet; Fahrzeugidentität und Gleichzeitigkeit nicht bestätigt.","Priorität ist Prüfreihenfolge, keine Wahrscheinlichkeit. Notizen ändern weder Befund noch Empfehlung. 'Geprüft' bedeutet nur dokumentiert, nicht bestanden oder repariert.","Änderungen an Evidenz setzen die Prüffortschrittszuordnung zurück. Historische Notizen bleiben erhalten.","Keine automatische Fahrzeugabfrage, kein Teiletausch aus dieser Akte. Private Daten vor Weitergabe prüfen.","Digitale Phasenübernahme normalisiert nur drei markierte Stichproben; die zuletzt übernommene Aufzeichnung pro Prüfschritt bleibt in der Akte erhalten."]);
+            ["Befunde sind manuell derselben Akte zugeordnet; Fahrzeugidentität und Gleichzeitigkeit nicht bestätigt.","Priorität ist Prüfreihenfolge, keine Wahrscheinlichkeit. Notizen ändern weder Befund noch Empfehlung. 'Geprüft' bedeutet nur dokumentiert, nicht bestanden oder repariert.","Änderungen an Evidenz setzen die Prüffortschrittszuordnung zurück. Historische Notizen bleiben erhalten.","Keine automatische Fahrzeugabfrage, kein Teiletausch aus dieser Akte. Private Daten vor Weitergabe prüfen.","Digitale Phasenübernahme normalisiert nur drei markierte Stichproben; die zuletzt übernommene Aufzeichnung pro Prüfschritt bleibt in der Akte erhalten."],eventEvidence);
     }
     private static IReadOnlyList<SignalEvidence> CaptureRows(DigitalCapture capture)
     {
@@ -172,6 +183,12 @@ public static class DiagnosticDossier
         foreach(var e in review.Primary.Evidence)b.AppendLine($"[{e.State}] {e.Id}: {e.Detail}");
         if(review.RelatedFaults is {} f)b.AppendLine(FaultCases.Summary(f));
         foreach(var s in review.Steps){b.AppendLine($"[{s.ReviewState}] {s.Id}: {s.Reason}\n  {s.Action}");if(s.Note is {} n)b.AppendLine("  Notiz: "+n.Text);}
+        if(review.EventEvidence is {} events)
+        {
+            b.AppendLine($"Offline-Ereignisse · {events.PackageId} {events.PackageVersion} · {events.PackageSha256} · Aufnahme {events.RecordingSha256}");
+            foreach(var r in events.Rules)b.AppendLine($"{r.RuleId}: {r.EventCount} Ereignisse, {r.MatchingFrames}/{r.EligibleFrames} passende Rahmen, {r.UnknownFrames} unbekannt. {r.Rationale}");
+            b.AppendLine(events.Limitation);
+        }
         foreach(var d in review.DigitalEvidence)b.AppendLine($"Digital: {d.Step} | {d.Source} | {d.Samples} Stichproben | {d.DurationMilliseconds} ms | {d.PhaseFinding?.Result}");
         foreach(var n in review.OlderNotes)b.AppendLine($"Ältere Revision {n.EvidenceRevision[..12]} · {n.StepId} · {n.Disposition}: {n.Text}");
         foreach(var l in review.Primary.Limits.Concat(review.Limits).Distinct(StringComparer.Ordinal))b.AppendLine("• "+l);return b.ToString();

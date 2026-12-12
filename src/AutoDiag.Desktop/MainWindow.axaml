@@ -244,6 +244,8 @@
             <TextBlock Classes="h2" Text="Automatische Ereigniserkennung"/>
             <TextBlock Text="Offline-Heuristiken · gesamte Aufnahme, unabhängig vom Zoom. Keine OEM-Sollwerte oder Hardwarefreigaben." TextWrapping="Wrap"/>
             <WrapPanel><Button Content="Diagnosepaket öffnen" Click="OpenEventPackage_Click" Margin="0,0,8,6"/><Button Content="Aufnahme untersuchen" Click="AnalyzeEvents_Click" Margin="0,0,8,6"/><Button Content="Ereignisstarts markieren" Click="MarkEvents_Click" Margin="0,0,8,6"/><Button Content="Analyse exportieren" Click="SaveEventReview_Click" Margin="0,0,8,6"/></WrapPanel>
+            <WrapPanel><Button Content="In bestehende Messwertakte übernehmen" Click="AttachEvents_Click" Margin="0,0,8,6"/><Button Content="Frühere Aufnahme vergleichen" Click="CompareEvents_Click" Margin="0,0,8,6"/></WrapPanel>
+            <TextBlock Text="{Binding RepairComparisonText}" TextWrapping="Wrap"/>
             <TextBlock Text="{Binding EventPackageInfo}" TextWrapping="Wrap"/><TextBlock Text="{Binding EventStatus}" TextWrapping="Wrap"/>
             <ItemsControl ItemsSource="{Binding EventRows}"><ItemsControl.ItemTemplate><DataTemplate><TextBlock Text="{Binding}" TextWrapping="Wrap" Margin="0,0,0,8"/></DataTemplate></ItemsControl.ItemTemplate></ItemsControl>
           </StackPanel></Border>

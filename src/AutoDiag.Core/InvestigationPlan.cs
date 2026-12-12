@@ -20,6 +20,7 @@ public static class InvestigationPlan
         string? Key(HypothesisEvidence e)
         {
             if(e.Id.StartsWith("fault/",StringComparison.Ordinal))return "faults/"+e.Id[6..];
+            if(e.Id.StartsWith("event/",StringComparison.Ordinal))return e.Id;
             if(e.Id.StartsWith("freeze/",StringComparison.Ordinal))return null;
             return "primary/"+e.Id;
         }
