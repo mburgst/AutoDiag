@@ -22,3 +22,9 @@
 - Typed UDS request allowlist: part number, software number, software version, DTC status mask. Positive, negative, pending, unrelated and malformed reply classifications with raw evidence. No arbitrary request interface.
 - Offline UDS workbench in Avalonia, CLI `uds-demo`, `uds-offline`, separate experimental `engine-uds` with in-channel PID 00 preflight. Existing transport handles pending within a bounded budget; strict J2534 envelope validation. No VAG gateway routing.
 - Offline test cases for all named UDS operations and response classifications, envelope checks, candidate catalog. Tests added, not run; no SDK or hardware available.
+
+## 0.5.0 — measurement definitions and comparison
+- Added strict versioned offline definitions with ECU fingerprints, validated prefix/length/offset, signed and unsigned scaling, bit extraction, provenance and explicit quality. Synthetic fixtures only; no real Audi signal mappings shipped.
+- Added deterministic typed offline UDS trace contract, bounded pending handling and deadline, CLI/GUI trace inspection. No native transport changes.
+- Added dual synchronized charts, window selection, statistics/coverage/age, three Q5-oriented presets and local custom view presets. CLI same-recording comparison, numeric difference only for matching units.
+- Added offline regression cases and CI invocations. No build, test execution or vehicle validation in this environment.

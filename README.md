@@ -1,6 +1,6 @@
-# AutoDiag 0.4.0 — lokale Fahrzeugdiagnose-Workbench
+# AutoDiag 0.5.0 — lokale Fahrzeugdiagnose-Workbench
 
-**Entwicklungsprototyp, Quellcode. Kein verifizierter Build, kein Hardwaretest.** Vorgesehen für Audi Q5 8R (2010), 2.0 TDI, GODIAG GD101, .NET 10 und Avalonia. Kein Cloud-Dienst und kein Abo erforderlich. Alle Tempomat-, Steuergeräte- und Fehlerspeicheranzeigen bleiben Simulation. Neu: experimentelle Standard-OBD-Momentaufnahme, Mode-03-DTC-Abfrage und Adapterprobe inklusive Versorgungsspannung, am GD101 noch nicht getestet. Die OEM-Tempomatdiagnose bleibt Simulation bzw. manuelle Auswertung.
+**Entwicklungsprototyp, Quellcode. Kein verifizierter Build, kein Hardwaretest.** Vorgesehen für Audi Q5 8R (2010), 2.0 TDI, GODIAG GD101, .NET 10 und Avalonia. Kein Cloud-Dienst und kein Abo erforderlich. Die OEM-Tempomatdiagnose bleibt Simulation bzw. manuelle Auswertung. Die Steuergeräteliste enthält unbestätigte Kandidaten, keinen Scan. Standard-OBD-Momentaufnahme, Mode-03-DTC-Abfrage, Adapterprobe und der begrenzte CLI-UDS-Read sind experimentell und am GD101 nicht getestet.
 
 ## Build / Start (Windows 11)
 
@@ -95,3 +95,19 @@ dotnet run --project src/AutoDiag.Cli -- uds-offline version "62 F1 89 30 30 31 
 ```
 
 `engine-uds DRIVER OP --confirm-stationary --confirm-engine-route` is an experimental CLI-only path (OP `part`, `software`, `version`, `faults`). Do not execute before successful local build/checks, verified GD101 driver and adapter probe, verified standard Mode 01 communication and explicit operator approval. Vehicle stationary, engine off, ignition on. It sends a Mode 01 PID 00 preflight and, only if its structure is valid, one named UDS request through the fixed 7E0/7E8 engine candidate route. No address discovery, no ECU session changes or security, no retries. A successful response is not proof of logical VAG module 01. No ECU-specific GRA DIDs, KWP2000, TP2.0 or gateway scanning yet. A negative/no response is never proof of a fault-free ECU. Strict J2534 framing may expose driver incompatibility. See `docs/PROTOCOLS.md` and `docs/VALIDATION-v0.4.md`.
+
+## v0.5.0 — Messwert-Workbench und Offline-Transporttests
+
+Zwei frei wählbare Diagramme auf gemeinsamer Zeitachse mit separater Y-Skalierung, Zeitfenster (gesamt/60/300/900 s), Messwertabdeckung, Mittelwert und Alter des letzten verfügbaren Werts am Fensterende. Drei Schnellansichten für Kühlmittel/Drehzahl, Spannung/Drehzahl und Motorlast/Luftmasse; eigene Auswahl als lokale JSON-Favoritendatei speicherbar (überschreibt den angegebenen Pfad). Diese Funktionen verwenden vorhandene Aufzeichnungen oder Simulation; keine kontinuierliche ECU-Abfrage. Keine Sollwerte erfunden, keine Differenzen zwischen unterschiedlichen Einheiten, keine Zeitinterpolation im Vergleichsbericht. Der Mittelwert ist ein ungewichteter Stichprobenmittelwert.
+
+Lokale Messwertdefinitionen sind strikt an einen ECU-Fingerprint (Modul, Teilenummer, Softwareversion, Protokoll) gebunden. Exaktes Antwortpräfix und erwartete Länge, Offset, Bytebreite, Endianness, Vorzeichen, Skalierung oder Bitmaske und Herkunft sind Pflicht. Das Schema erlaubt ausschließlich synthetische oder nicht verifizierte Definitionen; keine Live-Freigabe, keine Route, keine Anfrageerzeugung. Mitgeliefert werden nur synthetische Fixtures. Die GUI prüft den Definitionskatalog und wertet lokale UDS-Traces aus; einzelne Signaldekodierung ist per CLI möglich. Keine tatsächlichen Q5-GRA-Definitionen enthalten.
+
+```powershell
+dotnet run --project src/AutoDiag.Cli -- definitions examples/definitions-demo.json
+dotnet run --project src/AutoDiag.Cli -- signal-decode examples/definitions-demo.json demo-switch DEMO DEMO-A 0001 synthetic AA0104
+dotnet run --project src/AutoDiag.Cli -- uds-trace examples/uds-trace-demo.json
+dotnet run --project src/AutoDiag.Cli -- telemetry --demo --seconds 120 --out AutoDiag-telemetry.json
+dotnet run --project src/AutoDiag.Cli -- telemetry-compare AutoDiag-telemetry.json coolant rpm --window 60
+```
+
+UDS-Trace-JSON enthält relative Empfangszeiten in Millisekunden und reassemblierte Nutzdaten ohne CAN-/ISO-TP-Header. Der Offline-Harness behandelt nicht passende Antworten, Pending, finale negative und positive Antworten, ungültige Antworten, 4-s-Deadline und acht Pending-Antworten. Keine Hardwarekommunikation und kein Mitschnittimport beliebiger CAN-Frames. Dies ist ein deterministischer Modelltest, noch kein gemeinsamer nativer Transport. Das vorhandene Hardwareverhalten wurde nicht erweitert. Nächste Schritte siehe `docs/ROADMAP.md`, Schema und Grenzen siehe `docs/MEASUREMENT-DEFINITIONS.md`.

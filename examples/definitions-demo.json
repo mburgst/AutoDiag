@@ -1,0 +1,7 @@
+{
+  "schema": "autodiag.definitions.v1",
+  "signals": [
+    {"id":"demo-switch", "label":"Synthetischer Schalter", "unit":"bool", "ecu":{"module":"DEMO","partNumber":"DEMO-A","softwareVersion":"0001","protocol":"synthetic"},"responsePrefixHex":"AA 01","payloadBytes":3,"offset":2,"width":1,"byteOrder":"big","signed":false,"factor":1,"bias":0,"bit":2,"provenance":"Original synthetic fixture, not an Audi signal or command","validation":"synthetic"},
+    {"id":"demo-temperature", "label":"Synthetischer Temperaturwert", "unit":"°C", "ecu":{"module":"DEMO","partNumber":"DEMO-A","softwareVersion":"0001","protocol":"synthetic"},"responsePrefixHex":"AA 02","payloadBytes":4,"offset":2,"width":2,"byteOrder":"little","signed":true,"factor":0.1,"bias":0,"bit":null,"provenance":"Original synthetic fixture, not an Audi signal or command","validation":"synthetic"}
+  ]
+}

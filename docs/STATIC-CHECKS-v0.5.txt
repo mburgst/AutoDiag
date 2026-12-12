@@ -1,0 +1,8 @@
+XML parsed: 9
+Project paths resolved: 12
+XAML command names and initializers found (textual check): 32
+Example JSON syntax checked: 2
+Native J2534 source/project unchanged from v0.4.0 (byte comparison).
+MIT license unchanged.
+dotnet SDK in PATH: None
+No compilation, runtime tests, GUI execution or hardware validation performed.

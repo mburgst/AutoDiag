@@ -25,3 +25,6 @@ jobs:
       - run: dotnet run --project src/AutoDiag.Cli --configuration Release --no-build -- modules
       - run: dotnet run --project src/AutoDiag.Cli --configuration Release --no-build -- uds-demo part positive
       - run: dotnet run --project src/AutoDiag.Cli --configuration Release --no-build -- uds-demo faults unsupported
+      - run: dotnet run --project src/AutoDiag.Cli --configuration Release --no-build -- definitions examples/definitions-demo.json
+      - run: dotnet run --project src/AutoDiag.Cli --configuration Release --no-build -- signal-decode examples/definitions-demo.json demo-switch DEMO DEMO-A 0001 synthetic AA0104
+      - run: dotnet run --project src/AutoDiag.Cli --configuration Release --no-build -- uds-trace examples/uds-trace-demo.json

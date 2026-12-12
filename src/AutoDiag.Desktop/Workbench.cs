@@ -18,7 +18,7 @@ public sealed partial class MainViewModel
     public IReadOnlyList<TelemetryFrame> VisibleFrames=>_recording?.Frames.Take(_replaying?_replayIndex:_recording.Frames.Count).ToArray()??[];
     public IReadOnlyList<Measurement> LatestValues=>VisibleFrames.LastOrDefault()?.Values??[];
     public IReadOnlyList<ObdMode01.Pid> Metrics=>ObdMode01.Pids;
-    private int _metricIndex=1;public int MetricIndex{get=>_metricIndex;set{if(value<0||value>=Metrics.Count)return;_metricIndex=value;Notify();Notify(nameof(MetricKey));Notify(nameof(MetricSummary));}}
+    private int _metricIndex=1;public int MetricIndex{get=>_metricIndex;set{if(value<0||value>=Metrics.Count)return;_metricIndex=value;Notify();Notify(nameof(MetricKey));Notify(nameof(MetricSummary));RefreshComparison();}}
     public string MetricKey=>Metrics[MetricIndex].Key;
     public string MetricSummary{get{var list=VisibleFrames.Select(f=>f.Values.FirstOrDefault(v=>v.Id==MetricKey)?.Value).OfType<double>().ToArray();return list.Length==0?"Keine Messwerte":$"Min {list.Min():F1} · Max {list.Max():F1} · Letzt {list[^1]:F1} {Metrics[MetricIndex].Unit}";}}
     public string FrameCount=>$"{VisibleFrames.Count} / {_recording?.Frames.Count??0} Messrahmen";
@@ -53,7 +53,7 @@ public sealed partial class MainViewModel
         UpdateTelemetry();
     }
     private void FileAction(Func<string> action){try{TelemetryStatus=action();}catch(Exception ex){TelemetryStatus="Fehler: "+ex.Message;}}
-    private void UpdateTelemetry(){ReviewText="Aufzeichnung geändert; bitte neu auswerten.";foreach(var n in new[]{nameof(TelemetrySource),nameof(VisibleFrames),nameof(LatestValues),nameof(MetricSummary),nameof(FrameCount)})Notify(n);}
+    private void UpdateTelemetry(){ReviewText="Aufzeichnung geändert; bitte neu auswerten.";foreach(var n in new[]{nameof(TelemetrySource),nameof(VisibleFrames),nameof(LatestValues),nameof(MetricSummary),nameof(FrameCount)})Notify(n);RefreshComparison();}
     private async Task RunProbe(){
         if(HardwareBusy)return;
         if(!ConfirmHardware||SelectedDriver is null){ProbeStatus="Treiber wählen und Hardwarezugriff ausdrücklich bestätigen.";return;}
