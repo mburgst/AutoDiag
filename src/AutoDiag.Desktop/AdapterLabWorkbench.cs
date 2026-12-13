@@ -16,6 +16,23 @@ public sealed partial class MainViewModel
     public string AdapterLabText { get => _adapterLabText; private set { _adapterLabText = value; Notify(); } }
     public ICommand AdapterLabRunCommand { get; private set; } = null!;
     public ICommand AdapterLabSuiteCommand { get; private set; } = null!;
+    public IReadOnlyList<ProbeLabScenario> ProbeLabScenarios=>VirtualProbeLab.Scenarios;
+    private ProbeLabScenario _selectedProbeLabScenario=VirtualProbeLab.Scenarios[0];
+    private string _probeLabText="Noch keine Adapterprobe simuliert.";
+    public ProbeLabScenario SelectedProbeLabScenario
+    {
+        get=>_selectedProbeLabScenario;
+        set
+        {
+            if(value is null||value==_selectedProbeLabScenario||!ProbeLabScenarios.Contains(value))return;
+            _selectedProbeLabScenario=value;
+            Notify();
+            ProbeLabText="Szenario geändert. Adapterprobe erneut simulieren.";
+        }
+    }
+    public string ProbeLabText{get=>_probeLabText;private set{_probeLabText=value;Notify();}}
+    public ICommand ProbeLabRunCommand{get;private set;}=null!;
+    public ICommand ProbeLabSuiteCommand{get;private set;}=null!;
     public string HardwareChecklist
     {
         get
@@ -33,6 +50,13 @@ public sealed partial class MainViewModel
     }
     private void InitializeAdapterLab()
     {
+        ProbeLabRunCommand=new ActionCommand(_=>ProbeLabText=VirtualProbeLab.Summary(VirtualProbeLab.Run(SelectedProbeLabScenario.Id)));
+        ProbeLabSuiteCommand=new ActionCommand(_=>
+        {
+            var suite=VirtualProbeLab.Suite();
+            ProbeLabText=$"SIMULATION · {suite.Count(r=>r.MatchesExpectation)} / {suite.Count} Szenarien bestanden\n"+
+                string.Join("\n",suite.Select(r=>$"{(r.MatchesExpectation?"OK":"Abweichung")} · {r.Scenario} · {r.Outcome}"));
+        });
         AdapterLabRunCommand = new ActionCommand(_ =>
         {
             try

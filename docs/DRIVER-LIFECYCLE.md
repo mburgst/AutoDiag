@@ -7,10 +7,13 @@ The native standard-OBD path and virtual lifecycle lab share `DriverLifecycle`. 
 ```powershell
 dotnet run --project src/AutoDiag.Cli -- lifecycle-lab suite
 dotnet run --project src/AutoDiag.Cli -- lifecycle-lab run exchange+disconnect+close
+dotnet run --project src/AutoDiag.Cli -- probe-lab suite
 dotnet run --project tests/AutoDiag.Checks
 ```
 
 Eleven lifecycle scenarios include simultaneous exchange/disconnect/close failures. The tests also start a synthetic process (echo, excessive output, timeout and cancellation). These tests do not load a driver. The existing 16 adapter-exchange tests remain. `prepare-hardware.ps1` and CI include the lifecycle suite.
+
+The adapter probe has its own offline rehearsal with 12 scenarios. The synthetic and native bindings share the phase sequence and use the same resource helper. A reported voltage error still returns version information, with unavailable voltage. An exception while reading leads to cleanup. A cleanup failure prevents returning a normal probe response, and an earlier failure remains available alongside it. The simulation tests returned statuses, phase order and error preservation. The DLL binding and actual adapter behavior still require the physical test.
 
 ## Worker supervision
 

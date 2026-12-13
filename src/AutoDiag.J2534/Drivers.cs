@@ -69,27 +69,34 @@ public static class Drivers
             try {
                 T Export<T>(string name) where T:Delegate => Marshal.GetDelegateForFunctionPointer<T>(NativeLibrary.GetExport(lib,name));
                 var open=Export<Open>("PassThruOpen");var close=Export<Close>("PassThruClose");var version=Export<ReadVersion>("PassThruReadVersion");
-                return DriverLifecycle.Resource<ProbeResult>(
-                    ()=>WorkerStageJournal.Run(WorkerStage.Open,()=>{Check(open(IntPtr.Zero,out var device),"PassThruOpen");return device;}),
-                    device=>WorkerStageJournal.Run(WorkerStage.Close,()=>Check(close(device),"PassThruClose")),
-                    device=>{
-                    var a=Marshal.AllocHGlobal(256);var b=IntPtr.Zero;var c=IntPtr.Zero;
-                    try {
-                        b=Marshal.AllocHGlobal(256);c=Marshal.AllocHGlobal(256);
-                        foreach(var p in new[]{a,b,c}) Marshal.Copy(new byte[256],0,p,256);
-                        WorkerStageJournal.Run(WorkerStage.Version,()=>Check(version(device,a,b,c),"PassThruReadVersion"));
-                        double? volts=null; string voltageStatus="READ_VBATT nicht exportiert";
-                        if(NativeLibrary.TryGetExport(lib,"PassThruIoctl",out var pointer)){
-                            var ioctl=Marshal.GetDelegateForFunctionPointer<Ioctl>(pointer);
-                            uint mv=0;var rc=WorkerStageJournal.Run(WorkerStage.Voltage,()=>ioctl(device,0x03,IntPtr.Zero,out mv));
-                            if(rc==0 && mv<=40000){volts=mv/1000.0;voltageStatus="ok";}else voltageStatus=rc==0?"unplausibler Messwert":$"J2534-Status 0x{rc:X8}";
-                        }
-                        return new("hardware-probe",id,Decode(a),Decode(b),Decode(c),"Adapterversion gelesen; keine ECU-Diagnose",volts,voltageStatus);
-                    } finally {Marshal.FreeHGlobal(a);if(b!=IntPtr.Zero) Marshal.FreeHGlobal(b);if(c!=IntPtr.Zero) Marshal.FreeHGlobal(c);}
-                });
+                return AdapterProbeSequence.Run("hardware-probe",id,
+                    ()=>{int status=open(IntPtr.Zero,out var device);return (status,device);},
+                    device=>close(device),device=>ReadNativeVersions(version,device),
+                    ()=>{
+                        if(!NativeLibrary.TryGetExport(lib,"PassThruIoctl",out var pointer))return null;
+                        var ioctl=Marshal.GetDelegateForFunctionPointer<Ioctl>(pointer);
+                        return device=>{int status=ioctl(device,0x03,IntPtr.Zero,out var millivolts);return (status,millivolts);};
+                    },WorkerStageJournal.Record);
             } finally {NativeLibrary.Free(lib);}
         } finally {if(held) mutex.ReleaseMutex();}
     }
-    private static void Check(int code,string call) {if(code!=0) throw new InvalidOperationException($"{call}: J2534-Status 0x{code:X8}");}
+    private static ProbeVersionReading ReadNativeVersions(ReadVersion version,uint device)
+    {
+        var firmware=Marshal.AllocHGlobal(256);var dll=IntPtr.Zero;var api=IntPtr.Zero;
+        try
+        {
+            dll=Marshal.AllocHGlobal(256);api=Marshal.AllocHGlobal(256);
+            var zero=new byte[256];
+            foreach(var buffer in new[]{firmware,dll,api})Marshal.Copy(zero,0,buffer,256);
+            int status=version(device,firmware,dll,api);
+            return status==0?new(status,Decode(firmware),Decode(dll),Decode(api)):new(status,"","","");
+        }
+        finally
+        {
+            Marshal.FreeHGlobal(firmware);
+            if(dll!=IntPtr.Zero)Marshal.FreeHGlobal(dll);
+            if(api!=IntPtr.Zero)Marshal.FreeHGlobal(api);
+        }
+    }
     private static string Decode(IntPtr p) {var bytes=new byte[256];Marshal.Copy(p,bytes,0,bytes.Length);var n=Array.IndexOf(bytes,(byte)0);return Encoding.ASCII.GetString(bytes,0,n<0?bytes.Length:n);}
 }

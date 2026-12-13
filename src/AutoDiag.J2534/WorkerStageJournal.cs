@@ -27,11 +27,13 @@ public static class WorkerStageJournal
             f.Write(bytes);f.WriteByte(10);f.Flush(flushToDisk:true);
         }
     }
-    internal static T Run<T>(WorkerStage stage,Func<T> action)
+    internal static T Run<T>(WorkerStage stage,Func<T> action)=>Run(stage,action,Record);
+
+    internal static T Run<T>(WorkerStage stage,Func<T> action,Action<WorkerStage,StageState> record)
     {
-        Record(stage,StageState.Enter);
-        try{var value=action();Record(stage,StageState.Completed);return value;}
-        catch{Record(stage,StageState.Failed);throw;}
+        record(stage,StageState.Enter);
+        try{var value=action();record(stage,StageState.Completed);return value;}
+        catch{record(stage,StageState.Failed);throw;}
     }
     internal static void Run(WorkerStage stage,Action action)=>Run(stage,()=>{action();return true;});
 }

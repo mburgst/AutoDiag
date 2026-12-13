@@ -27,6 +27,7 @@ if ($version -notmatch '^\d+\.\d+\.\d+$') { throw 'Invalid project version.' }
 if ($status.version -ne $version -or $status.nativeMessageSize -ne 4152 -or $status.architecture -ne $Architecture) { throw 'Worker version, architecture or message size mismatch.' }
 Invoke-Logged 'adapter-lab' $worker @('adapter-lab','suite')
 Invoke-Logged 'lifecycle-lab' $worker @('lifecycle-lab','suite')
+Invoke-Logged 'probe-lab' $worker @('probe-lab','suite')
 Invoke-Logged 'reference-compare' $worker @('reference-compare','examples/reference-baseline-demo.json','examples/reference-candidate-demo.json')
 if ($SkipRegistryDiscovery) {
     Write-Host 'Registry discovery skipped.'

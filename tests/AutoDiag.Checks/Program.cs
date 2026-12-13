@@ -262,6 +262,35 @@ var invalidDriverFile=Path.GetTempFileName();try{
     Assert((sample with{ApiVersion="05.00"}).Assessment.State=="api-mismatch"&&
         (sample with{Source="simulation"}).Assessment.State=="invalid-source","API and evidence source require separate accepted values");
 }
+{
+    var laboratory=VirtualProbeLab.Suite();
+    Assert(laboratory.Count==12&&laboratory.All(x=>x.Source=="simulation"&&x.MatchesExpectation),"All adapter probe scenarios exercise the shared sequence with synthetic bindings");
+    Assert(laboratory.SelectMany(x=>x.Phases).All(x=>x.Stage is "Open" or "Version" or "Voltage" or "Close"),
+        "Adapter probe simulation records no channel operations");
+    var nominal=laboratory.Single(x=>x.Scenario=="nominal");
+    Assert(nominal is {ApiVersion:"04.04",SupplyVoltage:12.6,VoltageStatus:"ok",SimulatedAssessment.State:"within-development-limits"}&&
+        nominal.Phases[^1] is {Stage:"Close",State:"Completed"},"Nominal response is available after the close phase");
+    Assert(laboratory.Single(x=>x.Scenario=="api-mismatch") is {Outcome:"api-mismatch",SupplyVoltage:12.6},
+        "Nominal voltage leaves the mismatched API visible");
+    var noFunction=laboratory.Single(x=>x.Scenario=="no-voltage-export");
+    var voltageError=laboratory.Single(x=>x.Scenario=="voltage-status-error");
+    Assert(noFunction.SupplyVoltage is null&&noFunction.Phases.All(x=>x.Stage!="Voltage")&&
+        voltageError is {SupplyVoltage:null,VoltageStatus:"J2534-Status 0x00000001"}&&voltageError.Phases.Any(x=>x is {Stage:"Voltage",State:"Completed"}),
+        "Missing voltage export and driver return status stay distinct");
+    Assert(laboratory.Single(x=>x.Scenario=="voltage-zero") is {SupplyVoltage:0,Outcome:"voltage-out-of-range"}&&
+        laboratory.Single(x=>x.Scenario=="voltage-implausible") is {SupplyVoltage:null,VoltageStatus:"unplausibler Messwert"},
+        "Zero volts and discarded voltage are different observations");
+    Assert(laboratory.Single(x=>x.Scenario=="open-fails") is {Phases:[{Stage:"Open",State:"Enter"},{Stage:"Open",State:"Failed"}],SupplyVoltage:null},
+        "Failed device acquisition does not attempt cleanup");
+    Assert(laboratory.Single(x=>x.Scenario=="voltage-throws").Phases[^1] is {Stage:"Close",State:"Completed"},
+        "An exception in voltage acquisition still closes the acquired device");
+    Assert(laboratory.Single(x=>x.Scenario=="close-fails") is {Outcome:"probe-failed",SupplyVoltage:null,ApiVersion:null},
+        "Failed close prevents publishing a normal probe response");
+    var dual=laboratory.Single(x=>x.Scenario=="version-and-close-fail");
+    Assert(dual.Errors is [var first,var last]&&first.StartsWith("PassThruReadVersion",StringComparison.Ordinal)&&last.StartsWith("PassThruClose",StringComparison.Ordinal),
+        "The original version failure and later close failure remain in order");
+    RejectWith<ArgumentException>(()=>VirtualProbeLab.Run("unknown-fixture"),"Unknown probe scenario cannot fall through to a real operation");
+}
 Console.WriteLine("All v0.8 checks passed.");
 
 // v0.9: offline backup/restore and minimal operational metadata.

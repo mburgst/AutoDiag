@@ -11,6 +11,7 @@
 - Der GRA-Nachprüfplan verknüpft zwei Aktenstände, separat dokumentierte Standbedingungen und die markierten Signalphasen. Er priorisiert klärungsbedürftige Bedingungen, auffällige Beobachtungen und die eigenständige Wiederholung. Die Freigabe und der Sperrgrund bleiben als eigener Prüfpunkt sichtbar.
 - Die GD101-Vorbereitung kann eine DLL vor der Installation auf Architektur, SHA-256 und deklarierte Probe-Exporte prüfen. Fehlende Pflichtnamen sperren die Adapterprobe vor dem Laden des Treibers. Die lokale Build-Probe lässt sich ohne Registry-Suche ausführen.
 - Der erste Adapterbefund lässt sich privat erfassen und offline auswerten. API- und Spannungsstatus, fehlende oder abgebrochene Worker-Phasen und die Zuordnung zum optionalen Journal sind sichtbar.
+- Die Adapterprobe lässt sich mit synthetischen Antworten durchspielen. Die Trockenübung prüft dieselbe Phasenfolge einschließlich Fehlern beim Öffnen, Lesen und Schließen. Die native GD101-Bindung steht als eigener Test aus.
 - Ein privates portables x64-Windows-Paket wurde auf dem Entwicklungsrechner entpackt und gestartet. Die mitgelieferten x86- und x64-Worker haben Offline-Status, virtuelles Adapterlabor und SQLite durchlaufen. Tests auf einem sauber installierten Windows und am GD101 stehen aus.
 - Reale GRA-Diagnose nach Freigabe und in einzelnen stationären Schritten vorbereiten. Adapterprobe, Standard-OBD und unabhängige ECU-Identifikation gehen verifizierten OEM-Routen und Messwertdefinitionen voraus. Hardware- und Veröffentlichungsgates bleiben offen.
 

@@ -18,6 +18,18 @@ Invoke-OfflineCheck 'checks' @('run','--project','tests/AutoDiag.Checks','-c','R
 $cli = @('run','--project','src/AutoDiag.Cli','-c','Release','--no-build','--')
 Invoke-OfflineCheck 'adapter-lab' ($cli + @('adapter-lab','suite'))
 Invoke-OfflineCheck 'lifecycle-lab' ($cli + @('lifecycle-lab','suite'))
+Invoke-OfflineCheck 'probe-lab' ($cli + @('probe-lab','suite'))
+$lab = Get-Content -Raw -LiteralPath (Join-Path $logDir 'probe-lab.stdout.txt') | ConvertFrom-Json
+if ($lab.source -ne 'simulation' -or $lab.passed -ne 12 -or $lab.total -ne 12 -or
+    ($lab.runs | Where-Object scenario -eq 'no-voltage-export').outcome -ne 'voltage-unavailable') {
+    throw "Synthetic probe suite did not produce the expected results. Private logs: $logDir"
+}
+Invoke-OfflineCheck 'probe-lab-double-failure' ($cli + @('probe-lab','run','version-and-close-fail'))
+$dual = Get-Content -Raw -LiteralPath (Join-Path $logDir 'probe-lab-double-failure.stdout.txt') | ConvertFrom-Json
+if ($dual.source -ne 'simulation' -or $dual.outcome -ne 'probe-failed' -or -not $dual.matchesExpectation -or
+    $dual.errors.Count -ne 2 -or $dual.phases[-1].stage -ne 'Close' -or $dual.phases[-1].state -ne 'Failed') {
+    throw "Synthetic probe lost the version or cleanup failure. Private logs: $logDir"
+}
 Invoke-OfflineCheck 'driver-file-check' ($cli + @('driver-file-check','src/AutoDiag.J2534/bin/Release/net10.0/AutoDiag.J2534.dll'))
 $pe = Get-Content -Raw -LiteralPath (Join-Path $logDir 'driver-file-check.stdout.txt') | ConvertFrom-Json
 if ($pe.source -ne 'offline-driver-file' -or -not $pe.isDll -or $pe.api -ne 'unregistered' -or
