@@ -54,3 +54,13 @@ Record engine code, gearbox (manual/automatic), exact ECU identity and software 
 - Positive route but later incomplete snapshot: stop, preserve evidence and inspect; no OEM request escalation.
 
 Share only reviewed, relevant logs. Do not publish VIN, file paths, identifying details, or raw dumps indiscriminately.
+
+## E. Resolve virtual export targets without an adapter
+
+The static report can identify an export's declared address and the file bytes available there. For `virtual-executable-target`, code could be placed at the address while Windows initializes the DLL. In a Windows x86 test with two original synthetic DLLs, the loader resolved the same four export names both when the targets were left zero-filled and when initialization made them callable. The static report gave both fixtures the same result. See the [loader experiment](CODEX-STATUS.md#13-dezember-2026--windows-loader-und-gd101-vorprüfung-getrennt-bewertet).
+
+Use an isolated, disposable Windows guest with a matching x86 test process. Keep the GD101 physically disconnected. Disable USB and serial passthrough, device and host-share redirection and guest networking. Provide the exact SHA-256-identified DLL and the documented dependencies locally. Normal Windows loading executes DLL and dependency initialization, so run this check in the guest under a bounded supervisor. Record the Windows version, process architecture, dependency setup, load result and any Windows error code.
+
+Resolve the exact names `PassThruOpen`, `PassThruClose`, `PassThruReadVersion` and `PassThruIoctl` with `GetProcAddress`. For each direct export, compare its returned address to the loaded image base plus the declared RVA and use `VirtualQuery` to check for committed executable memory in that image. Both synthetic fixtures passed these address and page checks. For a readable target, a short zero-fill check within the same region can distinguish the two cases. Record only whether the sampled bytes are all zero, contain nonzero data or are unreadable. Nonzero bytes alone establish neither valid code nor the expected ABI. Record missing names, addresses outside the image and cleanup errors explicitly. Unload the image without calling any J2534 function.
+
+A positive load and resolution result establishes that Windows initialized the DLL and resolved the names under the tested conditions. ABI and calls to the GD101 remain unverified. A failure in the guest establishes only the result for that guest and dependency set. Keep a loader finding separate from live eligibility. The real adapter probe retains its separate approval, worker supervision and driver binding.
