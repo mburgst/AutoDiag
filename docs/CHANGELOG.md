@@ -10,6 +10,7 @@
 - Die Desktop-Vorgaben für Direkt-Exporte und Sicherungen liegen im lokalen Anwendungsordner. Der Desktop bevorzugt die Worker des eigenen portablen Pakets, auch beim Start innerhalb des Projektverzeichnisses. [Lokales Windows-Paket](LOCAL-PACKAGE.md)
 - Die Diagnoseakte kann einen historischen Referenzstand desselben Profils mitsamt Originalzeit und berichteten ECU-Identitäten speichern. Widersprüche ergeben einen Journalhinweis, und der Revisionsvergleich zeigt die geänderte Referenzzuordnung. [Diagnoseakte](DIAGNOSTIC-DOSSIER.md)
 - Die Tempomatakte bietet eine akteneigene Vorschau für Signalkorrekturen mit getrenntem Übernahmeschritt. Teilentwürfe können bekannte Werte oder erfasste Phasenherkunft nicht stillschweigend entfernen. [Akteneditor und CLI](DIAGNOSTIC-DOSSIER.md)
+- Der Messwertplan kann einen lokalen Katalog exakt gegen die historische ECU-Referenz der Akte prüfen. Widersprüche, fehlende Identitäten und abweichende Profile erscheinen gesondert. Ein Treffer bleibt ein unbestätigter Kandidat und ist im privaten HTML-Bericht nachvollziehbar. [Definitionsabgleich](MEASUREMENT-DEFINITIONS.md)
 
 ## 0.2.0
 

@@ -10,7 +10,7 @@ internal static class DossierCommands
             DiagnosticDossier.SaveNew(path,input);
             return new {source=input.Source,path,privacy="private-review-before-sharing"};
         }
-        if(args.Length<2||args[1]=="help")return new {commands=new[]{"demo","review FILE","diff BEFORE AFTER","cruise CSV GEARBOX NEW_FILE","preview-signals CASE CSV [GEARBOX]","update-signals CASE CSV NEW_FILE [GEARBOX]","telemetry TOPIC FILE CONTEXT NEW_FILE","attach-faults CASE FAULTS NEW_FILE","attach-events CASE PACKAGE NEW_FILE","attach-workflow CASE PACKAGE NEW_FILE","remove-workflow CASE NEW_FILE","remove-reference CASE NEW_FILE","archive-signals CASE EARLIER LABEL NEW_FILE","signal-archive CASE","merge-digital CASE DIGITAL NEW_FILE","note CASE REVISION STEP_ID DISPOSITION TEXT NEW_FILE","html CASE NEW_HTML"},mode="offline-only"};
+        if(args.Length<2||args[1]=="help")return new {commands=new[]{"demo","review FILE","diff BEFORE AFTER","cruise CSV GEARBOX NEW_FILE","preview-signals CASE CSV [GEARBOX]","update-signals CASE CSV NEW_FILE [GEARBOX]","telemetry TOPIC FILE CONTEXT NEW_FILE","attach-faults CASE FAULTS NEW_FILE","attach-events CASE PACKAGE NEW_FILE","attach-workflow CASE PACKAGE NEW_FILE","remove-workflow CASE NEW_FILE","remove-reference CASE NEW_FILE","definition-match CASE CATALOG","archive-signals CASE EARLIER LABEL NEW_FILE","signal-archive CASE","merge-digital CASE DIGITAL NEW_FILE","note CASE REVISION STEP_ID DISPOSITION TEXT NEW_FILE","html CASE NEW_HTML [CATALOG]"},mode="offline-only"};
         switch(args[1])
         {
             case "demo" when args.Length==2:return DiagnosticDossier.Demo();
@@ -30,13 +30,15 @@ internal static class DossierCommands
             case "attach-workflow" when args.Length==5:return Save(args[4],DiagnosticDossier.Load(args[2]) with{Workflow=DeclarativeWorkflow.Load(args[3])});
             case "remove-workflow" when args.Length==4:return Save(args[3],DiagnosticDossier.Load(args[2]) with{Workflow=null});
             case "remove-reference" when args.Length==4:return Save(args[3],DiagnosticDossier.Load(args[2]) with{ReferenceSnapshot=null});
+            case "definition-match" when args.Length==4:return DossierDefinitionMatching.Review(DiagnosticDossier.Load(args[2]),MeasurementDefinitions.Load(args[3]));
             case "archive-signals" when args.Length==6:return Save(args[5],SignalObservationArchive.Attach(DiagnosticDossier.Load(args[2]),DiagnosticDossier.Load(args[3]),args[4]));
             case "signal-archive" when args.Length==3:return DiagnosticDossier.Review(DiagnosticDossier.Load(args[2])).SignalArchive??throw new InvalidDataException("Kein Signalarchiv vorhanden.");
             case "merge-digital" when args.Length==5:return Save(args[4],DiagnosticDossier.MergeDigital(DiagnosticDossier.Load(args[2]),DigitalSignals.Load(args[3])));
             case "note" when args.Length==8:return Save(args[7],DiagnosticDossier.Annotate(DiagnosticDossier.Load(args[2]),args[3],args[4],args[5],args[6]));
-            case "html" when args.Length==4:
+            case "html" when args.Length is 4 or 5:
                 var caseForHtml=DiagnosticDossier.Load(args[2]);
-                DiagnosticDossier.SaveNewText(args[3],MeasurementAcquisitionPlan.CaseHtml(caseForHtml));
+                var catalog=args.Length==5?MeasurementDefinitions.Load(args[4]):null;
+                DiagnosticDossier.SaveNewText(args[3],MeasurementAcquisitionPlan.CaseHtml(caseForHtml,catalog));
                 return new {source=caseForHtml.Source,path=args[3],privacy="private-review-before-sharing"};
             default:throw new ArgumentException("Ungültiger Aktenbefehl. dossier help zeigt die verfügbaren Befehle und Parameter.");
         }

@@ -1281,3 +1281,66 @@ Console.WriteLine("Dossier reference checks passed.");
     Reject(()=>DossierSignalEdits.Preview(DiagnosticDossier.Demo(),SignalMatrix.Template),"Demo matrix is kept separate from manual edit operation");
 }
 Console.WriteLine("Dossier signal editing checks passed.");
+
+// Test-only identifiers and immutable catalogue records. No observed vehicle addresses or payloads.
+{
+    const string testProfile="1234567890abcdef1234567890abcdef";
+    const string referenceId="234567890abcdef1234567890abcdef1";
+    var referenceTime=new DateTimeOffset(2026,1,1,11,0,0,TimeSpan.FromHours(1));
+    var moduleReference=new ReferenceScanCapture("autodiag.reference-scan.v1","manual-unverified","other","TEST-ONLY","offline-match-fixture",referenceTime,[
+        new("01","responded","reported-present","TEST-ENGINE","0001","uds"),
+        new("16","responded","reported-present","TEST-COLUMN","0002","uds"),
+        new("19","responded","reported-absent","TEST-GATE","0003","uds"),
+        new("03","no-response","unknown"),
+        new("02","responded","unknown","TEST-GEARBOX",null,"kwp2000")],"Invented test context");
+    var matchedDossier=DiagnosticDossier.NewCruise(SignalMatrix.Template,"unknown") with
+    {
+        VehicleProfileId=testProfile,ReferenceSnapshot=new(referenceId,testProfile,moduleReference)
+    };
+    var engine=new SignalDefinition("test-engine","<engine>","bool",new("01","TEST-ENGINE","0001","uds"),"62FFFF",4,3,1,"big",false,1,0,0,"Original fixture <provenance>","unverified");
+    var nearColumn=engine with{Id="test-column",Ecu=new("16","TEST-COLUMN","0003","uds")};
+    var contradicted=engine with{Id="test-gateway",Ecu=new("19","TEST-GATE","0003","uds")};
+    var synthetic=engine with{Id="test-synthetic",Ecu=new("01","TEST-ENGINE","0001","synthetic"),ResponsePrefixHex="AA",Validation="synthetic"};
+    var matchCatalog=new DefinitionCatalog("autodiag.definitions.v1",[engine,nearColumn,contradicted,synthetic]);
+
+    var definitionResult=DossierDefinitionMatching.Review(matchedDossier,matchCatalog);
+    Assert(definitionResult.ReferenceTime.EqualsExact(referenceTime)&&definitionResult.ReferenceEntryId==referenceId&&
+        definitionResult.ReferenceContext=="Invented test context"&&definitionResult.EvidenceRevision==DiagnosticDossier.Review(matchedDossier).EvidenceRevision,
+        "Offline catalogue result retains revision, reference ID, original offset and context");
+    Assert(definitionResult.Source=="offline-unverified"&&definitionResult.Modules.Single(x=>x.Address=="01") is
+        {State:"exact-unverified-match",Candidates:[{Id:"test-engine",Validation:"unverified"}]},"Exact reported fingerprint exposes only unverified candidates");
+    Assert(definitionResult.Modules.Single(x=>x.Address=="16") is {State:"fingerprint-mismatch",CatalogProfilesForModule:1,Candidates.Count:0},"A different software version does not match");
+    Assert(definitionResult.Modules.Single(x=>x.Address=="19") is {State:"reference-contradiction",CatalogProfilesForModule:1,Candidates.Count:0},"Contradictory historical identity blocks even an exact catalogue entry");
+    Assert(definitionResult.Modules.Single(x=>x.Address=="03") is {State:"identity-not-observed",ReferenceState:"reference-no-response"}&&
+        definitionResult.Modules.Single(x=>x.Address=="02") is {State:"identity-incomplete",ReferenceState:"reference-response"},"Silence and incomplete identity are separate match outcomes");
+    Assert(definitionResult.SyntheticProfilesExcluded==1&&definitionResult.Modules.SelectMany(x=>x.Candidates).All(d=>d.Id!="test-synthetic"),"Synthetic profile with matching identity text stays outside the manual comparison");
+    var syntheticOnly=DossierDefinitionMatching.Review(matchedDossier,matchCatalog with{Signals=[synthetic]});
+    Assert(syntheticOnly.Modules.Single(x=>x.Address=="01") is {State:"module-profile-missing",CatalogProfilesForModule:0},"Missing manual module profile remains explicit even when a synthetic profile exists");
+    foreach(var wrongIdentity in new[]{engine.Ecu with{PartNumber="test-engine"},engine.Ecu with{Module="1"},engine.Ecu with{Protocol="kwp2000"}})
+    {
+        var wrongDefinition=engine with{Ecu=wrongIdentity};
+        var wrongResult=DossierDefinitionMatching.Review(matchedDossier,matchCatalog with{Signals=[wrongDefinition]});
+        Assert(wrongResult.Modules.Single(x=>x.Address=="01").Candidates.Count==0,"Module, protocol and part number use exact identity comparison: "+wrongIdentity);
+    }
+    var negativeCapture=moduleReference with{Modules=moduleReference.Modules.Select(m=>m.Address=="03"?m with{Reachability="negative"}:m).ToArray()};
+    var negativeReference=matchedDossier with{ReferenceSnapshot=new(referenceId,testProfile,negativeCapture)};
+    Assert(DossierDefinitionMatching.Review(negativeReference,matchCatalog).Modules.Single(x=>x.Address=="03").ReferenceState=="reference-negative","Rejected response stays distinct from timeout/silence");
+    Assert(DossierDefinitionMatching.Review(matchedDossier with{Context="manual"},matchCatalog).Modules.All(x=>x.Address!="02"),"Catalogue matching uses the applicable module focus of its dossier");
+    var copiedCatalog=MeasurementDefinitions.Parse(ReportJson.Serialize(matchCatalog));
+    Assert(DossierDefinitionMatching.Review(matchedDossier,copiedCatalog).CatalogSha256==definitionResult.CatalogSha256&&
+        DossierDefinitionMatching.Review(matchedDossier,matchCatalog with{Signals=[engine with{Provenance="Different origin"},nearColumn,contradicted,synthetic]}).CatalogSha256!=definitionResult.CatalogSha256,
+        "Catalogue content fingerprint survives normalization and tracks changes to provenance");
+    Assert(!ReportJson.Serialize(definitionResult).Contains("62FFFF")&&!ReportJson.Serialize(definitionResult).Contains("responsePrefixHex"),"Comparison output carries descriptive provenance without exposing payload definitions");
+    var ordinaryPlan=MeasurementAcquisitionPlan.Review(matchedDossier);
+    var enrichedPlan=MeasurementAcquisitionPlan.Review(matchedDossier,matchCatalog);
+    Assert(ordinaryPlan.Items.SequenceEqual(enrichedPlan.Items)&&ordinaryPlan.EvidenceRevision==enrichedPlan.EvidenceRevision&&
+        enrichedPlan.Items.Single(x=>x.Id=="gra-inhibit").State=="definition-required","Local matches do not advance evidence, manufacture values or satisfy the real GRA definition requirement");
+    Assert(ordinaryPlan.DefinitionCheck is null&&!ReportJson.Serialize(ordinaryPlan).Contains("definitionCheck"),"Without a catalogue the existing plan JSON stays compatible");
+    var matchHtml=MeasurementAcquisitionPlan.CaseHtml(matchedDossier,matchCatalog);
+    Assert(matchHtml.Contains("&lt;engine&gt;")&&matchHtml.Contains("&lt;provenance&gt;")&&!matchHtml.Contains("62FFFF"),"HTML includes and escapes analysis provenance without raw response prefixes");
+    Reject(()=>MeasurementAcquisitionPlan.CaseHtml(DiagnosticDossier.Review(matchedDossier),enrichedPlan with
+        {DefinitionCheck=enrichedPlan.DefinitionCheck! with{ReferenceEntryId=testProfile}}),"HTML refuses a catalogue result from a different reference");
+    Reject(()=>DossierDefinitionMatching.Review(matchedDossier with{ReferenceSnapshot=null},matchCatalog),"Exact matching requires historical identity evidence in the dossier");
+    Reject(()=>DossierDefinitionMatching.Review(matchedDossier,matchCatalog with{Signals=[engine,engine]}),"Catalogue matches use the existing strict definition validation");
+}
+Console.WriteLine("Dossier definition matching checks passed.");

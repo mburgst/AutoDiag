@@ -36,6 +36,8 @@ In **Historische Modulreferenz**, load archived references for the bound profile
 
 The cockpit labels the reference as historical. The symptom-based plan distinguishes contradictions, silence, denials, partial reported identity and a full reported set of identity fields. A contradiction in a focus module is considered first for the reference investigation. The normalized primary signals stay intact, and the existing definition requirement for cruise-control inhibition remains open. Use the reference to plan an independent identity check. The module address, part number, version and protocol are documented observations without a confirmed hardware route. The before/after case review reports the archived association and its timestamp when added, removed or replaced. To compare actual module observations across captures, use the existing module history with its source and context checks.
 
+The **Messwertplan** can compare the historical identity fields with an explicitly chosen local definition catalogue. The preview and optional HTML export keep exact unverified matches distinct from missing information and conflicting evidence. [Definition comparison workflow](MEASUREMENT-DEFINITIONS.md)
+
 ```powershell
 dotnet run --project src/AutoDiag.Cli -- history list-dossier-references VEHICLE_ID --db PATH
 dotnet run --project src/AutoDiag.Cli -- history attach-reference CASE ENTRY_ID NEW_FILE --db PATH

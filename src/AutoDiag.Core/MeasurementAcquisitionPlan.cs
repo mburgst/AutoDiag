@@ -5,17 +5,23 @@ public sealed record AcquisitionItem(string Id,string Module,string Label,string
     [property:System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] DateTimeOffset? LastPhaseEnteredAt=null);
 public sealed record AcquisitionReview(string Schema,string Source,string Topic,string EvidenceRevision,
     IReadOnlyList<AcquisitionItem> Items,AcquisitionItem? Next,IReadOnlyList<string> Limits,
-    DateTimeOffset? RecordingStart=null,DateTimeOffset? RecordingEnd=null);
+    DateTimeOffset? RecordingStart=null,DateTimeOffset? RecordingEnd=null)
+{
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public DossierDefinitionReview? DefinitionCheck{get;init;}
+}
 
 // Read-only advice. A logical module or metric name is not a request, route, or permission.
 public static class MeasurementAcquisitionPlan
 {
-    public static AcquisitionReview Review(DossierInput input)
+    public static AcquisitionReview Review(DossierInput input)=>Review(input,null);
+
+    public static AcquisitionReview Review(DossierInput input,DefinitionCatalog? catalog)
     {
         var report=DiagnosticDossier.Review(input);
-        return FromCase(input,report);
+        return FromCase(input,report,catalog);
     }
-    internal static AcquisitionReview FromCase(DossierInput input,DossierReview report)
+    internal static AcquisitionReview FromCase(DossierInput input,DossierReview report,DefinitionCatalog? catalog=null)
     {
         var rows=new List<AcquisitionItem>();
         if(input.Topic=="cruise")
@@ -83,15 +89,27 @@ public static class MeasurementAcquisitionPlan
         }
         var nextItem=rows.FirstOrDefault(x=>x.State is "verify-observation" or "missing" or "partial" or "context-required" or "definition-required")??rows.FirstOrDefault(x=>x.State=="reported-unsupported");
         return new("autodiag.acquisition-plan.v1",report.Source,input.Topic,report.EvidenceRevision,rows.AsReadOnly(),nextItem,
-            ["Plan für vorhandene oder zu beschaffende Evidenz; keine Live-Freigabe, keine CAN-Routen oder OEM-DIDs.","Messrahmenzeiten stammen aus der Aufnahme. Bei manuellen Signalphasen ist allein die protokollierte Eingabezeit bekannt, sofern vorhanden.","Nicht unterstützt ist ein gemeldeter Zustand, keine unabhängig bestätigte ECU-Eigenschaft. Fehlende Daten sind keine Gegenbefunde.","Prüfreihenfolge ist eine Orientierung, keine Fehlerwahrscheinlichkeit. Die Diagnoseakte bleibt maßgeblich."],input.Telemetry?.Frames[0].CapturedAt,input.Telemetry?.Frames[^1].CapturedAt);
+            ["Plan für vorhandene oder zu beschaffende Evidenz; keine Live-Freigabe, keine CAN-Routen oder OEM-DIDs.","Messrahmenzeiten stammen aus der Aufnahme. Bei manuellen Signalphasen ist allein die protokollierte Eingabezeit bekannt, sofern vorhanden.","Nicht unterstützt ist ein gemeldeter Zustand, keine unabhängig bestätigte ECU-Eigenschaft. Fehlende Daten sind keine Gegenbefunde.","Prüfreihenfolge ist eine Orientierung, keine Fehlerwahrscheinlichkeit. Die Diagnoseakte bleibt maßgeblich."],
+            input.Telemetry?.Frames[0].CapturedAt,input.Telemetry?.Frames[^1].CapturedAt)
+        {
+            DefinitionCheck=catalog is null?null:DossierDefinitionMatching.Review(report,catalog)
+        };
     }
-    public static string CaseHtml(DossierInput input)
+    public static string CaseHtml(DossierInput input)=>CaseHtml(input,null);
+
+    public static string CaseHtml(DossierInput input,DefinitionCatalog? catalog)
     {
         var dossier=DiagnosticDossier.Review(input);
-        var plan=FromCase(input,dossier);
+        return CaseHtml(dossier,FromCase(input,dossier,catalog));
+    }
+    public static string CaseHtml(DossierReview dossier,AcquisitionReview plan)
+    {
+        if(plan.DefinitionCheck is {} check&&(dossier.EvidenceRevision!=check.EvidenceRevision||dossier.ReferenceEvidence?.Snapshot.EntryId!=check.ReferenceEntryId))
+            throw new InvalidDataException("Definitionsabgleich gehört zu einer anderen Aktenrevision oder Referenz.");
         return WorkshopHtml.Render("AutoDiag · Diagnoseakte",dossier.Source,DiagnosticSession.Summary(DiagnosticSession.FromCase(dossier,plan))+"\n\nGesamtbefund\n"+DiagnosticDossier.Summary(dossier)+"\n\nMesswertplan\n"+Summary(plan)+"\n\nElektrische Prüfhilfe\n"+ElectricalReview.Summary(ElectricalReview.FromPlan(plan)));
     }
     public static string Summary(AcquisitionReview r)=>$"{r.Source} · {r.Topic} · Revision {r.EvidenceRevision[..12]}\nNächster Messhinweis: {r.Next?.Label??"–"} · {r.Next?.NextCheck??"Keine offene Messwerterfassung ausgewählt."}\n\n"+
+        (r.DefinitionCheck is {} check?DossierDefinitionMatching.Summary(check)+"\n\n":"")+
         string.Join("\n\n",r.Items.Select(x=>$"{x.Module} · {x.Label} [{x.Unit}] — {x.State}\n{x.Known}/{x.Expected?.ToString()??"?"} bekannt · {x.Source} · {x.ReportedUnsupported} als nicht unterstützt gemeldet"+
             (x.Kind=="oem-signal"?$" · letzte Phaseneingabe UTC: {x.LastPhaseEnteredAt?.ToString("O")??"unbekannt"}":$" · letzte Messrahmenzeit: {x.LastKnownAt?.ToString("O")??"unbekannt"}")+ $"\n{x.Reason}\n{x.NextCheck}"))+"\n\n"+string.Join("\n",r.Limits);
 }

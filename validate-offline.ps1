@@ -121,5 +121,48 @@ $rejected = Get-Content -Raw -LiteralPath (Join-Path $logDir 'dossier-reject-los
 if ($rejected.type -ne 'InvalidDataException' -or $rejected.error -notlike '*bekannte Phasenwerte entfernen*') {
     throw "Signal preview did not reject the missing known phase as expected. Private logs: $logDir"
 }
+$catalogFile = Join-Path $logDir 'test-definition-catalog.json'
+$catalogPayload = @{
+    schema='autodiag.definitions.v1'
+    signals=@(
+        @{
+            id='test-engine-entry'; label='Invented offline definition'; unit='bool'; provenance='Artificial test document'; validation='unverified'
+            ecu=@{module='01'; partNumber='TEST-ENGINE'; softwareVersion='0001'; protocol='uds'}
+            responsePrefixHex='62FFFF'; payloadBytes=4; offset=3; width=1; byteOrder='big'; signed=$false; factor=1; bias=0; bit=0
+        },
+        @{
+            id='test-synthetic-entry'; label='Separate synthetic fixture'; unit='bool'; provenance='Synthetic test data'; validation='synthetic'
+            ecu=@{module='01'; partNumber='TEST-ENGINE'; softwareVersion='0001'; protocol='synthetic'}
+            responsePrefixHex='AA'; payloadBytes=2; offset=1; width=1; byteOrder='big'; signed=$false; factor=1; bias=0; bit=$null
+        }
+    )
+}
+ConvertTo-Json $catalogPayload -Depth 6 | Set-Content -LiteralPath $catalogFile -Encoding utf8
+Invoke-OfflineCheck 'dossier-definition-match' ($cli + @('dossier','definition-match',$refCase,$catalogFile))
+$match = Get-Content -Raw -LiteralPath (Join-Path $logDir 'dossier-definition-match.stdout.txt') | ConvertFrom-Json
+$engineMatch = $match.modules | Where-Object address -eq '01'
+$columnMatch = $match.modules | Where-Object address -eq '16'
+if ($match.source -ne 'offline-unverified' -or $match.evidenceRevision -ne $dossierReview.evidenceRevision -or
+    $match.syntheticProfilesExcluded -ne 1 -or $engineMatch.state -ne 'exact-unverified-match' -or
+    $engineMatch.candidates[0].id -ne 'test-engine-entry' -or $columnMatch.state -ne 'reference-contradiction') {
+    throw "Exact catalogue comparison differs from the test fixture. Private logs: $logDir"
+}
+Invoke-OfflineCheck 'acquisition-with-definition-match' ($cli + @('acquisition-plan',$refCase,$catalogFile))
+$acquisition = Get-Content -Raw -LiteralPath (Join-Path $logDir 'acquisition-with-definition-match.stdout.txt') | ConvertFrom-Json
+if ($acquisition.definitionCheck.catalogSha256 -ne $match.catalogSha256 -or
+    ($acquisition.items | Where-Object id -eq 'gra-inhibit').state -ne 'definition-required') {
+    throw "Catalogue result incorrectly altered the measurement requirement. Private logs: $logDir"
+}
+$catalogReport = Join-Path $logDir 'test-dossier-with-definition-match.html'
+Invoke-OfflineCheck 'dossier-html-with-definition-match' ($cli + @('dossier','html',$refCase,$catalogReport,$catalogFile))
+$report = Get-Content -Raw -LiteralPath $catalogReport
+if ($report -notmatch 'test-engine-entry' -or $report -notmatch $match.catalogSha256 -or $report -match '62FFFF') {
+    throw "HTML did not preserve the offline catalogue comparison as expected. Private logs: $logDir"
+}
+Invoke-OfflineCheck 'dossier-definition-requires-reference' ($cli + @('dossier','definition-match',$boundCase,$catalogFile)) -ExpectedExit 1
+$noRef = Get-Content -Raw -LiteralPath (Join-Path $logDir 'dossier-definition-requires-reference.stderr.txt') | ConvertFrom-Json
+if ($noRef.type -ne 'InvalidDataException' -or $noRef.error -notlike '*historische Modulreferenz*') {
+    throw "Matcher did not report the missing historical reference. Private logs: $logDir"
+}
 Write-Host "Offline checks completed. Private logs: $logDir"
 Write-Host 'No adapter was opened. GUI smoke test and GD101 validation still required. Review logs before sharing.'

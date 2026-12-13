@@ -105,6 +105,7 @@ public sealed partial class MainViewModel
         void Try(Func<DossierInput> action){try{ImportDossier(action());}catch(Exception ex){DossierStatus="Keine Änderung an der Akte: "+ex.Message;}}
         InitializeGuidedRecovery();
         InitializeDossierSignalEditor();
+        InitializeDossierDefinitionWorkbench();
         DossierLoadVehicleProfilesCommand=new ActionCommand(_=>
         {
             try
@@ -163,6 +164,7 @@ public sealed partial class MainViewModel
         _workflowReview=review.Workflow;_sessionReview=session;
         _acquisition=acquisition;_dossier=input;_dossierReview=review;_hypotheses=hypotheses;_investigation=investigation;DossierDiff="Akte geändert oder neu geöffnet; Vergleich erneut auswählen.";
         ResetDossierSignalEditor(input);
+        ResetDossierDefinitionWorkbench();
         DossierVehicleSelection=null;
         DossierReferenceSelection=null;
         DossierReferenceChoices=[];
@@ -175,6 +177,7 @@ public sealed partial class MainViewModel
         RefreshGuidedRecovery();
     }
     public DossierInput ExportDossier()=>_dossier??throw new InvalidOperationException("Zuerst Akte beginnen.");
-    public string DossierHtml()=>WorkshopHtml.Render("AutoDiag · Diagnoseakte",ExportDossier().Source,SessionSummary+"\n\nGesamtbefund\n"+DossierSummary+"\n\nMesswertplan\n"+AcquisitionSummary+"\n\nElektrische Prüfhilfe\n"+ElectricalSummary);
+    public string DossierHtml()=>_dossierReview is {} dossier&&_acquisition is {} plan
+        ? MeasurementAcquisitionPlan.CaseHtml(dossier,plan):throw new InvalidOperationException("Zuerst Akte beginnen.");
     public void DossierFileStatus(string value)=>DossierStatus=value;
 }

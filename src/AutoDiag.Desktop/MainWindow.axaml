@@ -417,7 +417,22 @@
             </Expander>
           </Border>
           <Border Classes="panel" IsEnabled="{Binding DossierReady}"><Expander Header="Geführte elektrische Prüfhilfe" IsExpanded="False"><StackPanel Spacing="8"><TextBlock Text="Aus dem aktuellen Messwertplan abgeleitete Prüfanregungen; keine automatischen Hardwareaktionen. Befunde im Prüfjournal dokumentieren." TextWrapping="Wrap"/><TextBox Text="{Binding ElectricalSummary,Mode=OneWay}" IsReadOnly="True" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="160" MaxHeight="380"/></StackPanel></Expander></Border>
-          <Border Classes="panel" IsEnabled="{Binding DossierReady}"><Expander Header="Messwertplan · Abdeckung, Herkunft und nächste Erfassung" IsExpanded="False"><StackPanel Spacing="8"><TextBlock Classes="muted" Text="Dokumentationshilfe, keine Live-Abfrage. Absolute Erfassungszeit nur bei vorhandener Zeitinformation." TextWrapping="Wrap"/><TextBox Text="{Binding AcquisitionSummary,Mode=OneWay}" IsReadOnly="True" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="160" MaxHeight="380"/></StackPanel></Expander></Border>
+          <Border Classes="panel" IsEnabled="{Binding DossierReady}">
+            <Expander Header="Messwertplan · Abdeckung, Herkunft und nächste Erfassung">
+              <StackPanel Spacing="8">
+                <TextBlock Classes="muted" Text="Dokumentationshilfe, keine Live-Abfrage. Absolute Erfassungszeit nur bei vorhandener Zeitinformation." TextWrapping="Wrap"/>
+                <StackPanel IsVisible="{Binding DossierHasReference}" Spacing="6">
+                  <TextBlock Classes="h2" Text="Lokaler Definitionsabgleich"/>
+                  <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                    <TextBox Text="{Binding DossierDefinitionPath,Mode=TwoWay}" Watermark="Pfad zum lokalen Definitionskatalog"/>
+                    <Button Grid.Column="1" Content="Katalog abgleichen" Command="{Binding DossierCheckDefinitionsCommand}" IsEnabled="{Binding DossierCanCheckDefinitions}"/>
+                  </Grid>
+                  <TextBlock Text="{Binding DossierDefinitionStatus}" TextWrapping="Wrap"/>
+                </StackPanel>
+                <TextBox Text="{Binding AcquisitionSummary,Mode=OneWay}" IsReadOnly="True" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="160" MaxHeight="380"/>
+              </StackPanel>
+            </Expander>
+          </Border>
           <Border Classes="panel"><StackPanel Spacing="8"><TextBlock Classes="h2" Text="Nächster nicht dokumentierter Prüfschritt"/><TextBlock Text="{Binding DossierNext}" TextWrapping="Wrap"/><TextBlock Text="{Binding DossierProgress}"/></StackPanel></Border>
           <Border Classes="panel"><StackPanel Spacing="8"><TextBlock Classes="h2" Text="Prüfpfad / Evidenzverknüpfungen"/>
             <TextBlock Text="Gemeinsame Evidenz-IDs verbinden Prüfschritte mit Hypothesen; keine Kausalitäts- oder Wahrscheinlichkeitsbewertung." TextWrapping="Wrap" Classes="muted"/>
