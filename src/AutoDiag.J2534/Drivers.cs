@@ -5,6 +5,8 @@ namespace AutoDiag.J2534;
 public record Driver(string Id, string Name, string Vendor, string RegistryView, string Api, string LibraryPath, bool FileExists, string Architecture);
 public record ProbeResult(string Source, string DriverId, string Firmware, string DllVersion, string ApiVersion, string Status, double? SupplyVoltage=null, string? VoltageStatus=null)
 {
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public string? JournalRunId{get;init;}
     public ProbeAssessment Assessment=>ProbeAssessment.Review(this);
 }
 public static class Drivers

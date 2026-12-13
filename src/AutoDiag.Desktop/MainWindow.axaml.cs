@@ -15,6 +15,20 @@ public partial class MainWindow:Window
         }
     }
     private static readonly FilePickerFileType InventoryJson = new("AutoDiag JSON") {Patterns=["*.json"]};
+    private async void SaveProbeResponse_Click(object? sender,RoutedEventArgs e)
+    {
+        if(DataContext is not MainViewModel vm||vm.LastProbeResponse is not {} response)return;
+        try
+        {
+            var file=await StorageProvider.SaveFilePickerAsync(new(){Title="Private Adapterantwort als neue Datei speichern",
+                SuggestedFileName="AutoDiag-adapter-probe.json",DefaultExtension="json",FileTypeChoices=[InventoryJson]});
+            if(file is null)return;
+            var path=file.TryGetLocalPath()??throw new InvalidOperationException("Lokale Datei erforderlich.");
+            await Task.Run(()=>DiagnosticDossier.SaveNewText(path,ReportJson.Serialize(response)));
+            vm.SetProbeResponseFileStatus("Private Adapterantwort gespeichert.");
+        }
+        catch(Exception ex){vm.SetProbeResponseFileStatus("Speichern fehlgeschlagen: "+ex.Message);}
+    }
     private async void OpenWorkerJournal_Click(object? sender,RoutedEventArgs e)
     {
         if(DataContext is not MainViewModel vm)return;

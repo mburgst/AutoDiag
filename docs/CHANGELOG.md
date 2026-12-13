@@ -13,6 +13,7 @@
 - Der Messwertplan kann einen lokalen Katalog exakt gegen die historische ECU-Referenz der Akte prüfen. Widersprüche, fehlende Identitäten und abweichende Profile erscheinen gesondert. Ein Treffer bleibt ein unbestätigter Kandidat und ist im privaten HTML-Bericht nachvollziehbar. [Definitionsabgleich](MEASUREMENT-DEFINITIONS.md)
 - Der GRA-Nachprüfplan in Desktop und CLI zeigt die Phasen beider Akten mit Herkunft und bekannten Eingabezeiten, dokumentiert die Standbedingungen und schlägt eine gezielte Prüfung vor. Der private HTML-Bericht kann den Plan aufnehmen. [Nachprüfplan](DIAGNOSTIC-DOSSIER.md#cruise-control-follow-up-plan)
 - Die GD101-Vorprüfung meldet Architektur, SHA-256 und deklarierte Probe-Exporte einer lokalen DLL ohne Registrierung. Fehlende Pflichtnamen werden vor dem Laden blockiert. Die Adapterantwort zeigt zusätzlich den Status der API- und Spannungsprüfung. [Erstinbetriebnahme](FIRST-HARDWARE-TEST.md)
+- Eine gespeicherte Adapterantwort und ein Worker-Journal lassen sich gemeinsam oder einzeln offline prüfen. Der Bericht hält Spannungsstatus, Phasenabschluss und Dateizuordnung getrennt fest. [Erstinbetriebnahme](FIRST-HARDWARE-TEST.md)
 
 ## 0.2.0
 

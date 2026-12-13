@@ -30,6 +30,40 @@ $deniedProbe = Get-Content -Raw -LiteralPath (Join-Path $logDir 'probe-requires-
 if ($deniedProbe.type -ne 'ArgumentException' -or $deniedProbe.error -notlike '*--confirm erforderlich*') {
     throw "Unconfirmed probe did not stop at the public argument check. Private logs: $logDir"
 }
+$probeFixtureId = 'c8c2782076654b3b9184f650b288aa32'
+$probeResponse = Join-Path $logDir 'test-adapter-probe.json'
+$probeJournal = Join-Path $logDir "$probeFixtureId.jsonl"
+$interruptedProbeJournal = Join-Path $logDir 'test-probe-timeout.jsonl'
+$probeJson = @{
+    source='hardware-probe'; driverId='private-synthetic-driver-fixture'; firmware='test-fw'; dllVersion='test-dll'; apiVersion='04.04'
+    status='Artificial fixture only'; supplyVoltage=$null; voltageStatus='unsupported'; journalRunId=$probeFixtureId
+    assessment=@{ state='within-development-limits'; detail='This supplied assessment must be ignored' }
+}
+$probeJson | ConvertTo-Json -Depth 4 | Set-Content -LiteralPath $probeResponse -Encoding utf8
+$probeStages = 'Process:Enter','Open:Enter','Open:Completed','Version:Enter','Version:Completed','Voltage:Enter','Voltage:Completed','Close:Enter','Close:Completed','Process:Completed'
+function Write-ProbeJournalFixture([string[]]$Stages) {
+    foreach ($phase in $Stages) {
+        $stage,$state = $phase.Split(':')
+        @{schema='autodiag.worker-stage.v1'; utc='2026-01-01T08:30:00Z'; stage=$stage; state=$state} | ConvertTo-Json -Compress
+    }
+}
+Write-ProbeJournalFixture $probeStages | Set-Content -LiteralPath $probeJournal -Encoding utf8
+Write-ProbeJournalFixture ($probeStages[0..7] + 'Process:TimedOut') | Set-Content -LiteralPath $interruptedProbeJournal -Encoding utf8
+Invoke-OfflineCheck 'probe-evidence-review' ($cli + @('probe-review',$probeResponse,$probeJournal))
+$probeText = Get-Content -Raw -LiteralPath (Join-Path $logDir 'probe-evidence-review.stdout.txt')
+$savedProbe = $probeText | ConvertFrom-Json
+if ($savedProbe.source -ne 'offline-unverified' -or $savedProbe.journal.association -ne 'matching-recorded-id' -or
+    $savedProbe.journal.state -ne 'probe-phases-returned' -or $savedProbe.result.assessment.state -ne 'voltage-unavailable' -or
+    $probeText -match 'private-synthetic-driver-fixture|This supplied assessment') {
+    throw "Probe evidence did not keep recorded phase return separate from voltage and identifiers. Private logs: $logDir"
+}
+Invoke-OfflineCheck 'probe-evidence-journal-only' ($cli + @('probe-review','--journal',$interruptedProbeJournal))
+$interruptedProbe = Get-Content -Raw -LiteralPath (Join-Path $logDir 'probe-evidence-journal-only.stdout.txt') | ConvertFrom-Json
+if ($null -ne $interruptedProbe.result -or $interruptedProbe.journal.state -ne 'incomplete-probe' -or
+    $interruptedProbe.journal.review.processStatus -ne 'TimedOut' -or $interruptedProbe.journal.review.unclosedStages[0] -ne 'Close') {
+    throw "Probe journal timeout was not distinguished from a recorded close. Private logs: $logDir"
+}
+Invoke-OfflineCheck 'probe-evidence-reject-misleading-file' ($cli + @('probe-review','examples/dossier-demo.json')) -ExpectedExit 1
 Invoke-OfflineCheck 'uds-lab' ($cli + @('lab','suite'))
 Invoke-OfflineCheck 'reference-comparison' ($cli + @('reference-compare','examples/reference-baseline-demo.json','examples/reference-candidate-demo.json'))
 Invoke-OfflineCheck 'reference-plan' ($cli + @('reference-plan','examples/reference-baseline-demo.json','cruise'))

@@ -953,6 +953,63 @@ try{
     Reject(()=>WorkerJournalReview.Parse("{\"schema\":\"autodiag.worker-stage.v1\",\"schema\":\"autodiag.worker-stage.v1\",\"stage\":\"Process\",\"state\":\"Enter\",\"utc\":\"2026-01-01T00:00:00Z\"}"),"Duplicate journal field rejected");
     File.WriteAllText(journalPath21,"");Assert(WorkerJournalReview.Load(journalPath21).ProcessStatus=="unknown","Empty journal not successful");
 }finally{journalDir21.Delete(true);}
+var probeEvidenceDir=Directory.CreateTempSubdirectory("autodiag-offline-probe-");
+try
+{
+    const string fixtureId="6ff7c8294bb74144a094360fe776cf92";
+    var before=new DateTimeOffset(2026,1,1,9,30,0,TimeSpan.Zero);
+    string responseFile=Path.Combine(probeEvidenceDir.FullName,"probe.json");
+    string journalFile=Path.Combine(probeEvidenceDir.FullName,fixtureId+".jsonl");
+    string mismatchedFile=Path.Combine(probeEvidenceDir.FullName,"a2f5acbc82144ca58aebe437db7e9835.jsonl");
+    string renamedFile=Path.Combine(probeEvidenceDir.FullName,"renamed.jsonl");
+    var response=new ProbeResult("hardware-probe","test-only-private-driver-id","fixture-fw","fixture-dll","04.04","synthetic fixture",12.5,"ok"){JournalRunId=fixtureId};
+    var complete=new[]{("Process","Enter"),("Open","Enter"),("Open","Completed"),("Version","Enter"),("Version","Completed"),
+        ("Voltage","Enter"),("Voltage","Completed"),("Close","Enter"),("Close","Completed"),("Process","Completed")};
+    void WriteJournal(string destination,IEnumerable<(string stage,string state)> phases)=>File.WriteAllLines(destination,
+        phases.Select((phase,index)=>System.Text.Json.JsonSerializer.Serialize(new{schema="autodiag.worker-stage.v1",utc=before.AddMilliseconds(index),phase.stage,phase.state})));
+    WriteJournal(journalFile,complete);
+    File.Copy(journalFile,mismatchedFile);
+    File.Copy(journalFile,renamedFile);
+    File.WriteAllText(responseFile,ReportJson.Serialize(response));
+    var matched=ProbeEvidenceReview.Load(responseFile,journalFile);
+    Assert(matched.Source=="offline-unverified"&&matched.Result is {Assessment.State:"within-development-limits",SupplyVoltage:12.5}&&
+        matched.Journal is {Association:"matching-recorded-id",State:"probe-phases-returned"},"Saved probe and its named journal are reviewed only as offline evidence");
+    Assert(matched.Journal?.Review.Events[0].Utc==before&&ProbeEvidenceReview.Summary(matched).Contains("Originalzeit 2026-01-01T09:30:00"),
+        "Journal events retain their original UTC date and offsets");
+    Assert(!ReportJson.Serialize(matched).Contains(response.DriverId)&&!ReportJson.Serialize(matched).Contains(fixtureId),
+        "Offline report omits the private registry driver ID and run ID");
+    var mismatch=ProbeEvidenceReview.Load(responseFile,mismatchedFile);
+    Assert(mismatch.Journal?.Association=="id-mismatch"&&mismatch.NextCheck.Contains("getrennt"),"A different run ID is not associated with the saved answer");
+    Assert(ProbeEvidenceReview.Load(responseFile,renamedFile).Journal?.Association=="unlinked"&&
+        ProbeEvidenceReview.Load(responseFile,null).Journal is null,"A renamed or absent journal does not imply a verified link");
+    Assert(ProbeEvidenceReview.Load(null,journalFile) is {Result:null,Journal.Association:"journal-only"},"A journal alone does not provide API or voltage");
+    File.WriteAllText(responseFile,ReportJson.Serialize(response with{JournalRunId=null,SupplyVoltage=null,VoltageStatus="unsupported"}));
+    var noVoltage=ProbeEvidenceReview.Load(responseFile,journalFile);
+    Assert(noVoltage.Journal?.Association=="unlinked"&&noVoltage.Result is {SupplyVoltage:null,Assessment.State:"voltage-unavailable"},
+        "Legacy probe without a run ID loads and a completed Voltage phase does not invent a value");
+    string tampered=ReportJson.Serialize(response).Replace("\"supplyVoltage\": 12.5","\"supplyVoltage\": 8");
+    File.WriteAllText(responseFile,tampered);
+    Assert(ProbeEvidenceReview.Load(responseFile,journalFile).Result?.Assessment.State=="voltage-out-of-range",
+        "Imported assessment is recomputed rather than trusted");
+    WriteJournal(journalFile,[..complete.Take(8),("Close","Failed"),("Process","Failed")]);
+    var closeFailed=ProbeEvidenceReview.Load(responseFile,journalFile);
+    Assert(closeFailed.Journal?.State=="close-failed"&&closeFailed.NextCheck.Contains("Schließen"),"Explicit close failure has its own follow-up");
+    WriteJournal(journalFile,[..complete.Take(8),("Process","TimedOut")]);
+    File.AppendAllText(journalFile,"{\"stage\":");
+    Assert(ProbeEvidenceReview.Load(null,journalFile).Journal is {State:"incomplete-probe",Review.PartialTail:true,Review.UnclosedStages:["Close"]},
+        "Interrupted Close is distinguished from a reported error or a recorded return");
+    WriteJournal(journalFile,[("Process","Enter"),("Process","Completed")]);
+    Assert(ProbeEvidenceReview.Load(null,journalFile).Journal?.State=="no-probe-phases","A status-only process is not an adapter probe");
+    WriteJournal(journalFile,[..complete.Take(3),("Connect","Enter"),("Connect","Completed"),("Process","Completed")]);
+    Assert(ProbeEvidenceReview.Load(null,journalFile).Journal?.State=="different-operation","An ECU-channel journal is recognized as a different operation");
+    File.WriteAllText(responseFile,ReportJson.Serialize(response with{Source="simulation"}));
+    Reject(()=>ProbeEvidenceReview.Load(responseFile,null),"A simulation cannot masquerade as an imported adapter answer");
+    File.WriteAllText(responseFile,ReportJson.Serialize(response).Replace("\"firmware\":","\"firmware\": \"fixture\", \"firmware\":"));
+    Reject(()=>ProbeEvidenceReview.Load(responseFile,null),"Duplicate saved probe keys rejected");
+    File.WriteAllText(responseFile,new string('X',ProbeEvidenceReview.MaxResultBytes+1));
+    Reject(()=>ProbeEvidenceReview.Load(responseFile,null),"Oversized adapter response rejected before JSON parsing");
+}
+finally{probeEvidenceDir.Delete(true);}
 
 // v0.9.22 — reference scans are offline observations, never vehicle permissions.
 var ref22=ReferenceScans.Demo(false);var cand22=ReferenceScans.Demo(true);
