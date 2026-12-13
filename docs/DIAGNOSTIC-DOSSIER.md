@@ -6,10 +6,23 @@ Goal: the offline assistant should maintain an explicit, inspectable working cas
 
 1. In Adaptive Diagnose select gearbox (`unknown`, `manual`, `automatic`) for cruise, or topic `coolant`/`battery` and matching operating context for the current telemetry recording.
 2. In Diagnoseakte start a case from the signal matrix or the telemetry recording. Alternatively load the separate synthetic demo or open a saved case. Starting/opening replaces the current in-memory case; save first if needed.
-3. For cruise: complete all three phase markers in Digitalsignale. Choose **Digitale Phasen übernehmen** in the case. The latest capture for this step is retained, and its three normalized phase samples replace the matching signal rows. No continuous signal is inferred. Updating the entire matrix explicitly clears retained digital associations. Save distinct revisions if you want to retain the replaced raw capture.
+3. For cruise: complete all three phase markers in Digitalsignale. Choose **Digitale Phasen übernehmen** in the case. The latest capture for this step is retained, and its three normalized phase samples replace the matching signal rows. For a manual correction, open **Signalmatrix dieser Akte bearbeiten**. Review the draft, then apply the reviewed changes to the case. Save distinct revisions if you want to retain a replaced raw capture.
 4. Optionally select a compatible Werkstattbefund and explicitly attach it. The software does not authenticate that the evidence belongs to the same vehicle or time. Simulation and manually assigned/experimental records are kept separate.
 5. The recommendation is independent of the notebook. Select a step and record `reviewed` (documented, not necessarily passed), `blocked`, or `deferred`. The next undocumented step is displayed separately from the top recommendation. Changing evidence or context changes the SHA-256 revision and invalidates prior review associations; prior notes stay visible. A repeated note for the same revision and step replaces that note, so the journal is not an immutable event log.
 6. Save a private JSON case to a local path. HTML output contains symptom, observations, freeze frames, next checks, notes, provenance and limitations; review it before sharing. Neither file is anonymized or encrypted. No automatic save/upload. Do not commit cases to GitHub.
+
+### Reviewing matrix corrections
+
+The editor opens with the current manual case's matrix and gearbox context. Use the draft to correct or complete observations belonging to that same investigation. Record a separate digital capture for a new three-phase test. **Änderungen prüfen** shows changed phases as `before / during / after`, the context change and which digital captures the edit keeps or replaces. **Geprüfte Änderungen übernehmen** applies the displayed draft. Subsequent draft edits require a fresh preview. Opening or updating the dossier through another operation resets the draft. The preview does not save to disk or alter the case.
+
+Replacing a known phase with `?`, blank or an omitted row is rejected. Unchanged digital steps keep their original capture, including explicit unsupported states and recorded input times. Changing a digitally documented step through the manual editor requires all applicable phases for that step. The previous digital association is then removed from the new case revision. New manual values have no digital timestamp or inherited support state. A formatting-only change keeps the existing revision. Changing the gearbox context requires compatible retained evidence. An archived signal matrix remains bound to its original gearbox context, and new clutch observations require an applicable gearbox context.
+
+```powershell
+dotnet run --project src/AutoDiag.Cli -- dossier preview-signals CASE CSV [GEARBOX]
+dotnet run --project src/AutoDiag.Cli -- dossier update-signals CASE CSV NEW_FILE [GEARBOX]
+```
+
+Both commands take a complete draft CSV for the existing case. Omit the gearbox argument to keep the stored context. The first command outputs a comparison, and the second writes a new private case file after the same validation. Existing input and output files are preserved.
 
 ### Local vehicle association
 

@@ -98,13 +98,13 @@ public sealed partial class MainViewModel
     public ICommand DossierCruiseCommand{get;private set;}=null!;
     public ICommand DossierTelemetryCommand{get;private set;}=null!;
     public ICommand DossierFaultCommand{get;private set;}=null!;
-    public ICommand DossierRefreshSignalsCommand{get;private set;}=null!;
     public ICommand DossierAnnotateCommand{get;private set;}=null!;
     public ICommand DossierDigitalCommand{get;private set;}=null!;
     private void InitializeDossier()
     {
         void Try(Func<DossierInput> action){try{ImportDossier(action());}catch(Exception ex){DossierStatus="Keine Änderung an der Akte: "+ex.Message;}}
         InitializeGuidedRecovery();
+        InitializeDossierSignalEditor();
         DossierLoadVehicleProfilesCommand=new ActionCommand(_=>
         {
             try
@@ -150,9 +150,6 @@ public sealed partial class MainViewModel
         DossierCruiseCommand=new ActionCommand(_=>Try(()=>DiagnosticDossier.NewCruise(SignalText,AgentGearbox)));
         DossierTelemetryCommand=new ActionCommand(_=>Try(()=>DiagnosticDossier.NewTelemetry(AgentTopic,_recording??throw new InvalidOperationException("Keine Messwerte geladen."),AgentContext)));
         DossierFaultCommand=new ActionCommand(_=>Try(()=>ExportDossier() with{Faults=FaultCases.Parse(FaultCaseJson)}));
-        DossierRefreshSignalsCommand=new ActionCommand(_=>Try(()=>{
-            var current=ExportDossier();if(current.Topic!="cruise"||current.Source!="manual-unverified")throw new InvalidOperationException("Nur manuelle Tempomatakte aktualisierbar.");
-            return current with{Signals=SignalText,Context=AgentGearbox,DigitalCaptures=null};}));
         DossierDigitalCommand=new ActionCommand(_=>Try(()=>{if(_digitalEditable)throw new InvalidOperationException("Laufende Prüfung zuerst beenden.");return DiagnosticDossier.MergeDigital(ExportDossier(),_digitalCapture);}));
         DossierAnnotateCommand=new ActionCommand(_=>Try(()=>{
             var selected=DossierSelected??throw new InvalidOperationException("Prüfschritt auswählen.");
@@ -165,6 +162,7 @@ public sealed partial class MainViewModel
         var session=DiagnosticSession.FromCase(review,acquisition);
         _workflowReview=review.Workflow;_sessionReview=session;
         _acquisition=acquisition;_dossier=input;_dossierReview=review;_hypotheses=hypotheses;_investigation=investigation;DossierDiff="Akte geändert oder neu geöffnet; Vergleich erneut auswählen.";
+        ResetDossierSignalEditor(input);
         DossierVehicleSelection=null;
         DossierReferenceSelection=null;
         DossierReferenceChoices=[];

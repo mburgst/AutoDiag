@@ -1228,3 +1228,56 @@ try
 }
 finally { dossierReferenceDir.Delete(true); }
 Console.WriteLine("Dossier reference checks passed.");
+
+// Review edits to the current normalized matrix while keeping unrelated logged phases bound to their original captures.
+{
+    var beforeEdit=DiagnosticDossier.NewCruise(SignalMatrix.Template,"unknown");
+    var resumeEntry=DigitalSignals.BeginManualEntry("resume") with{Samples=[
+        new(0,false,null,"before",enteredAt,EngineReportedUnsupported:true),
+        new(120,true,null,"during",enteredAt.AddSeconds(1),EngineReportedUnsupported:true),
+        new(240,false,null,"after",enteredAt.AddSeconds(2),EngineReportedUnsupported:true)]};
+    var offEntry=DigitalSignals.Demo() with{Source="manual-unverified",Step="off",Samples=[
+        new(0,true,true,"before"),new(120,false,false,"during"),new(240,false,false,"after")]};
+    var initialEdit=DiagnosticDossier.MergeDigital(DiagnosticDossier.MergeDigital(beforeEdit,resumeEntry),offEntry);
+    var reviewBeforeEdit=DiagnosticDossier.Review(initialEdit);
+    var withOldEditNote=DiagnosticDossier.Annotate(initialEdit,reviewBeforeEdit.EvidenceRevision,reviewBeforeEdit.NextUnreviewed!.Id,"blocked","Synthetic note");
+
+    var reformatted=withOldEditNote.Signals!.Replace("\n","\r\n").Replace("resume;01;?;?;?\r\n","");
+    var unchangedDraft=DossierSignalEdits.Preview(withOldEditNote,reformatted);
+    Assert(!unchangedDraft.Review.HasChanges&&ReferenceEquals(unchangedDraft.Updated,withOldEditNote)&&
+        unchangedDraft.Review.RetainedDigitalSteps.Count==2,"Formatting and omission of a wholly unknown row preserve the case revision and digital captures");
+    var additionalBrake=reformatted.Replace("brake-pedal;01;?;?;?","brake-pedal;01;0;1;0");
+    var brakeEdit=DossierSignalEdits.Preview(withOldEditNote,additionalBrake);
+    Assert(brakeEdit.Review.HasChanges&&brakeEdit.Review.Changes.Single() is {Step:"brake-pedal",Channel:"01"}&&
+        brakeEdit.Review.ReplacedDigitalSteps.Count==0&&ReferenceEquals(brakeEdit.Updated.DigitalCaptures,withOldEditNote.DigitalCaptures),"An unrelated manual correction keeps both captured steps and previews the changed channel only");
+    var reviewedBrakeEdit=DiagnosticDossier.Review(brakeEdit.Updated);
+    Assert(reviewedBrakeEdit.StaleNotes==1&&reviewedBrakeEdit.DigitalEvidence.Single(x=>x.Step=="resume").PhaseSamples[0] is {EngineReportedUnsupported:true,EnteredAt:not null},
+        "Manual correction preserves journal history, digital time and explicit unsupported state");
+    Assert(DiagnosticDossier.Parse(ReportJson.Serialize(brakeEdit.Updated)).DigitalCaptures?.Count==2,"Restoring an omitted unknown row preserves strict digital link on reload");
+    Reject(()=>DossierSignalEdits.Preview(withOldEditNote,withOldEditNote.Signals!.Replace("off;16;1;0;0","off;16;?;0;0")),"Editing cannot turn a known phase into unknown");
+    Reject(()=>DossierSignalEdits.Preview(withOldEditNote,withOldEditNote.Signals!.Replace("off;16;1;0;0\n","")),"Omitting a known signal row cannot erase it");
+    Reject(()=>DossierSignalEdits.Preview(withOldEditNote,withOldEditNote.Signals!.Replace("resume;01;?;?;?","resume;01;0;?;0")),"Partial manual replacement cannot detach digital support and timestamps");
+    var fullResumeDraft=withOldEditNote.Signals!.Replace("resume;01;?;?;?","resume;01;0;1;0");
+    var fullResumeEdit=DossierSignalEdits.Preview(withOldEditNote,fullResumeDraft);
+    Assert(fullResumeEdit.Review.ReplacedDigitalSteps.SequenceEqual(new[]{"resume"})&&fullResumeEdit.Review.RetainedDigitalSteps.SequenceEqual(new[]{"off"})&&
+        fullResumeEdit.Updated.DigitalCaptures?.Single().Step=="off","Complete replacement of one step only detaches that step's original digital capture");
+    var updatedResumeItem=MeasurementAcquisitionPlan.Review(fullResumeEdit.Updated).Items.Single(x=>x.Id=="resume.01");
+    Assert(updatedResumeItem.LastPhaseEnteredAt is null&&updatedResumeItem.ReportedUnsupported==0&&updatedResumeItem.Known==3,"Manual replacement has its own known values and does not inherit digital timestamps or support flags");
+    Assert(withOldEditNote.DigitalCaptures?.Count==2&&SignalMatrix.Analyze(withOldEditNote.Signals!).Evidence.Single(x=>x.Step=="resume"&&x.Channel=="01").During is null,"Preview does not commit the proposed replacement to the original case");
+    var contextOnly=DossierSignalEdits.Preview(withOldEditNote,withOldEditNote.Signals!,"automatic");
+    Assert(contextOnly.Review is {HasChanges:true,BeforeGearbox:"unknown",AfterGearbox:"automatic"}&&contextOnly.Review.Changes.Count==0&&
+        contextOnly.Updated.Signals==withOldEditNote.Signals&&contextOnly.Updated.DigitalCaptures?.Count==2,"Explicit gearbox clarification changes the context without rewriting raw observations");
+    var recordedClutch=DiagnosticDossier.NewCruise("step;channel;before;during;after\nclutch;01;0;1;0","unknown");
+    Reject(()=>DossierSignalEdits.Preview(recordedClutch,recordedClutch.Signals!,"automatic"),"Gearbox clarification cannot silently reclassify recorded clutch phases as non-applicable");
+    var knownAuto=beforeEdit with{Context="automatic"};
+    Reject(()=>DossierSignalEdits.Preview(knownAuto,recordedClutch.Signals!),"Manual matrix correction rejects new clutch evidence in an automatic dossier");
+    var clutchCapture=offEntry with{Step="clutch",Samples=offEntry.Samples.Select(s=>s with{Column=null}).ToArray()};
+    Reject(()=>DiagnosticDossier.MergeDigital(knownAuto,clutchCapture),"Digital transfer also enforces clutch applicability for new capture");
+    var legacyAuto=recordedClutch with{Context="automatic"};
+    Assert(!DossierSignalEdits.Preview(legacyAuto,legacyAuto.Signals!).Review.HasChanges,"Historical automatic dossier with clutch rows remains compatible");
+    var priorArchive=SignalObservationArchive.Attach(withOldEditNote,beforeEdit,"Synthetic earlier observation");
+    Reject(()=>DossierSignalEdits.Preview(priorArchive,priorArchive.Signals!,"manual"),"Existing signal archive cannot be silently assigned a new context");
+    Assert(DossierSignalEdits.Preview(priorArchive,additionalBrake).Updated.SignalArchive?.Count==1,"Same-context manual edit keeps archived observations distinct");
+    Reject(()=>DossierSignalEdits.Preview(DiagnosticDossier.Demo(),SignalMatrix.Template),"Demo matrix is kept separate from manual edit operation");
+}
+Console.WriteLine("Dossier signal editing checks passed.");

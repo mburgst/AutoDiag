@@ -362,10 +362,27 @@
             <TextBlock Classes="h2" Text="Akte beginnen / öffnen"/>
             <TextBlock Text="Neue Akte oder Öffnen ersetzt die aktuelle, ungespeicherte Akte. Zuerst bei Bedarf unter neuem Dateinamen speichern. Vorhandene Akten werden nicht überschrieben. Getriebe, Thema und Kontext stammen aus Adaptive Diagnose." TextWrapping="Wrap"/>
             <WrapPanel><Button Content="Neue Tempomatakte aus Signalmatrix" Command="{Binding DossierCruiseCommand}" Margin="0,0,8,6"/><Button Content="Neue Akte aus Live-Daten" Command="{Binding DossierTelemetryCommand}" Margin="0,0,8,6"/><Button Content="Neue Akte aus Messwert-Workbench" Command="{Binding DossierWorkspaceCommand}" Margin="0,0,8,6"/><Button Content="Demo" Command="{Binding DossierDemoCommand}" Margin="0,0,8,6"/><Button Content="Öffnen" Click="OpenDossier_Click" Margin="0,0,8,6"/><Button Content="Speichern" Click="SaveDossier_Click" IsEnabled="{Binding DossierReady}" Margin="0,0,8,6"/><Button Content="HTML-Bericht" Click="SaveDossierHtml_Click" IsEnabled="{Binding DossierReady}"/></WrapPanel>
-            <TextBlock Text="Daten bewusst zuordnen. Digitale Phasenübernahme ersetzt den betreffenden Prüfschritt; Signalmatrix aktualisieren entfernt die digitalen Zuordnungen. Ältere Notizen werden bei neuer Evidenz nicht angerechnet." TextWrapping="Wrap"/>
-            <WrapPanel IsEnabled="{Binding DossierReady}"><Button Content="Signalmatrix aktualisieren" Command="{Binding DossierRefreshSignalsCommand}" Margin="0,0,8,6"/><Button Content="Digitale Phasen übernehmen" Command="{Binding DossierDigitalCommand}" Margin="0,0,8,6"/><Button Content="Werkstattbefund zuordnen" Command="{Binding DossierFaultCommand}"/></WrapPanel>
+            <TextBlock Text="Digitale Phasenübernahme ersetzt den betreffenden Prüfschritt. Ältere Notizen sind bei neuer Evidenz unter ihrer ursprünglichen Revision verfügbar." TextWrapping="Wrap"/>
+            <WrapPanel IsEnabled="{Binding DossierReady}"><Button Content="Digitale Phasen übernehmen" Command="{Binding DossierDigitalCommand}" Margin="0,0,8,6"/><Button Content="Werkstattbefund zuordnen" Command="{Binding DossierFaultCommand}"/></WrapPanel>
             <TextBlock Text="{Binding DossierStatus}" TextWrapping="Wrap"/><Border Classes="panel"><StackPanel Spacing="8"><TextBlock Classes="h2" Text="Private Sitzungswiederherstellung"/><CheckBox Content="Übernommene Aktenänderungen lokal sichern (diese Sitzung)" IsChecked="{Binding RecoveryEnabled,Mode=TwoWay}"/><TextBlock Text="{Binding RecoveryStatus}" TextWrapping="Wrap"/><TextBlock Text="{Binding RecoveryRoot}" TextWrapping="Wrap"/><TextBlock Classes="muted" Text="Zwei abwechselnde Dateien pro Sitzung, unverschlüsselt. Zum Wiederherstellen eine Checkpoint-Datei über Öffnen auswählen. Keine automatische Wiederherstellung oder Löschung. Noch nicht übernommene Eingaben bleiben ungesichert." TextWrapping="Wrap"/></StackPanel></Border>
           </StackPanel></Border>
+          <Border Classes="panel" IsVisible="{Binding DossierSignalEditorAvailable}">
+            <Expander Header="Signalmatrix dieser Akte bearbeiten">
+              <StackPanel Spacing="8">
+                <TextBlock Text="Ergänze zusammengehörige Beobachtungen. Eine neue digitale Prüfung separat erfassen und übernehmen." TextWrapping="Wrap"/>
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                  <TextBlock Text="Getriebekontext" VerticalAlignment="Center"/>
+                  <ComboBox ItemsSource="{Binding AgentGearboxes}" SelectedItem="{Binding DossierDraftGearbox,Mode=TwoWay}" MinWidth="130"/>
+                </StackPanel>
+                <TextBox Text="{Binding DossierSignalDraft,Mode=TwoWay}" AcceptsReturn="True" MaxLength="16000" FontFamily="Consolas" MinHeight="160" MaxHeight="330"/>
+                <WrapPanel>
+                  <Button Content="Änderungen prüfen" Command="{Binding DossierPreviewSignalEditCommand}" Margin="0,0,8,6"/>
+                  <Button Content="Geprüfte Änderungen übernehmen" Command="{Binding DossierApplySignalEditCommand}" IsEnabled="{Binding DossierCanApplySignalEdit}"/>
+                </WrapPanel>
+                <TextBlock Text="{Binding DossierSignalEditText}" TextWrapping="Wrap"/>
+              </StackPanel>
+            </Expander>
+          </Border>
           <Border Classes="panel" IsVisible="{Binding DossierReady}">
             <Expander Header="Lokales Fahrzeugprofil">
               <StackPanel Spacing="8">

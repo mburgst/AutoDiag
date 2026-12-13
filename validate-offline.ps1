@@ -6,9 +6,9 @@ $base = [Environment]::GetFolderPath('LocalApplicationData')
 if ([string]::IsNullOrWhiteSpace($base)) { throw 'Local application data directory unavailable.' }
 $logDir = Join-Path (Join-Path $base 'AutoDiag/offline-validation') ([DateTime]::UtcNow.ToString('yyyyMMddTHHmmssfffZ') + '-' + [Guid]::NewGuid().ToString('N'))
 New-Item -ItemType Directory -Path $logDir | Out-Null
-function Invoke-OfflineCheck([string]$Name,[string[]]$Arguments) {
+function Invoke-OfflineCheck([string]$Name,[string[]]$Arguments,[int]$ExpectedExit=0) {
     & dotnet @Arguments > (Join-Path $logDir "$Name.stdout.txt") 2> (Join-Path $logDir "$Name.stderr.txt")
-    if ($LASTEXITCODE -ne 0) { throw "$Name failed (exit $LASTEXITCODE). Private logs: $logDir" }
+    if ($LASTEXITCODE -ne $ExpectedExit) { throw "$Name returned exit $LASTEXITCODE (expected $ExpectedExit). Private logs: $logDir" }
     Write-Host "$Name OK"
 }
 Invoke-OfflineCheck 'sdk' @('--info')
@@ -85,6 +85,41 @@ Invoke-OfflineCheck 'dossier-reference-diff' ($cli + @('dossier','diff',$boundCa
 $refDiff = Get-Content -Raw -LiteralPath (Join-Path $logDir 'dossier-reference-diff.stdout.txt') | ConvertFrom-Json
 if ($refDiff.referenceChange.kind -ne 'added' -or $refDiff.referenceChange.afterEntryId -ne $manualReference.id) {
     throw "Dossier diff missed the new archival association. Private logs: $logDir"
+}
+$manualDigitalFixture = Join-Path $logDir 'manual-digital-test-fixture.json'
+$digitalPayload = @{
+    schema='autodiag.digital.v1'; source='manual-unverified'; step='resume'
+    samples=@(
+        @{milliseconds=0; column=$false; engine=$false; marker='before'},
+        @{milliseconds=120; column=$true; engine=$false; marker='during'},
+        @{milliseconds=240; column=$false; engine=$false; marker='after'}
+    )
+}
+ConvertTo-Json $digitalPayload -Depth 6 | Set-Content -LiteralPath $manualDigitalFixture -Encoding utf8
+$digitizedCase = Join-Path $logDir 'test-dossier-with-digital.json'
+$updatedCase = Join-Path $logDir 'test-dossier-after-signal-edit.json'
+$safeDraft = Join-Path $logDir 'signal-edit-test.csv'
+$lossyDraft = Join-Path $logDir 'signal-edit-lossy-test.csv'
+Set-Content -LiteralPath $safeDraft -Value @('step;channel;before;during;after','resume;01;0;0;0','resume;16;0;1;0','brake-pedal;01;0;1;0') -Encoding utf8
+Set-Content -LiteralPath $lossyDraft -Value @('step;channel;before;during;after','resume;16;0;1;0') -Encoding utf8
+Invoke-OfflineCheck 'dossier-signal-edit-digital-fixture' ($cli + @('dossier','merge-digital',$refCase,$manualDigitalFixture,$digitizedCase))
+Invoke-OfflineCheck 'dossier-preview-signal-edit' ($cli + @('dossier','preview-signals',$digitizedCase,$safeDraft))
+$edit = Get-Content -Raw -LiteralPath (Join-Path $logDir 'dossier-preview-signal-edit.stdout.txt') | ConvertFrom-Json
+if (-not $edit.hasChanges -or $edit.changes.Count -ne 1 -or $edit.changes[0].step -ne 'brake-pedal' -or
+    $edit.retainedDigitalSteps[0] -ne 'resume' -or $edit.replacedDigitalSteps.Count -ne 0) {
+    throw "Signal preview differs from the synthetic fixture. Private logs: $logDir"
+}
+Invoke-OfflineCheck 'dossier-update-signal-edit' ($cli + @('dossier','update-signals',$digitizedCase,$safeDraft,$updatedCase))
+Invoke-OfflineCheck 'dossier-review-signal-edit' ($cli + @('dossier','review',$updatedCase))
+$updated = Get-Content -Raw -LiteralPath (Join-Path $logDir 'dossier-review-signal-edit.stdout.txt') | ConvertFrom-Json
+if ($updated.evidenceRevision -ne $edit.afterRevision -or $updated.digitalEvidence[0].step -ne 'resume' -or
+    $updated.referenceEvidence.snapshot.entryId -ne $manualReference.id) {
+    throw "Signal edit lost existing provenance. Private logs: $logDir"
+}
+Invoke-OfflineCheck 'dossier-reject-lossy-signal-edit' ($cli + @('dossier','preview-signals',$digitizedCase,$lossyDraft)) -ExpectedExit 1
+$rejected = Get-Content -Raw -LiteralPath (Join-Path $logDir 'dossier-reject-lossy-signal-edit.stderr.txt') | ConvertFrom-Json
+if ($rejected.type -ne 'InvalidDataException' -or $rejected.error -notlike '*bekannte Phasenwerte entfernen*') {
+    throw "Signal preview did not reject the missing known phase as expected. Private logs: $logDir"
 }
 Write-Host "Offline checks completed. Private logs: $logDir"
 Write-Host 'No adapter was opened. GUI smoke test and GD101 validation still required. Review logs before sharing.'

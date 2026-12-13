@@ -40,14 +40,15 @@ public record SignalFinding(string Step,string Result,string NextCheck);
 public record SignalAssessment(string Source,IReadOnlyList<SignalEvidence> Evidence,IReadOnlyList<SignalFinding> Findings,string Limitation);
 public static class SignalMatrix
 {
-    public const string Template="step;channel;before;during;after\non;16;;;\non;01;;;\nset;16;;;\nset;01;;;\nresume;16;;;\nresume;01;;;\nplus;16;;;\nplus;01;;;\nminus;16;;;\nminus;01;;;\ncancel;16;;;\ncancel;01;;;\noff;16;;;\noff;01;;;\nbrake-light;01;;;\nbrake-pedal;01;;;\nclutch;01;;;";
+    private const string Header="step;channel;before;during;after";
+    public const string Template=Header+"\non;16;;;\non;01;;;\nset;16;;;\nset;01;;;\nresume;16;;;\nresume;01;;;\nplus;16;;;\nplus;01;;;\nminus;16;;;\nminus;01;;;\ncancel;16;;;\ncancel;01;;;\noff;16;;;\noff;01;;;\nbrake-light;01;;;\nbrake-pedal;01;;;\nclutch;01;;;";
     private static readonly string[] Steps=["on","off","set","resume","plus","minus","cancel","brake-light","brake-pedal","clutch"];
     private static bool? ParseBit(string s)=>s.Trim() switch{"0"=>false,"1"=>true,""=>null,"?"=>null,_=>throw new InvalidDataException("Nur 0, 1, leer oder ? als Signal zulässig.")};
     public static SignalAssessment Analyze(string text)
     {
-        if(text.Length>16000)throw new InvalidDataException("Signalmatrix zu groß.");
+        if(text is null||text.Length>16000)throw new InvalidDataException("Signalmatrix fehlt oder ist zu groß.");
         var lines=text.Replace("\r","").Split('\n',StringSplitOptions.RemoveEmptyEntries|StringSplitOptions.TrimEntries);
-        if(lines.Length<1||lines[0]!="step;channel;before;during;after")throw new InvalidDataException("Kopfzeile fehlt oder ist falsch.");
+        if(lines.Length<1||lines[0]!=Header)throw new InvalidDataException("Kopfzeile fehlt oder ist falsch.");
         var data=new List<SignalEvidence>();var keys=new HashSet<(string,string)>();
         foreach(var line in lines.Skip(1)){var f=line.Split(';');if(f.Length!=5||!Steps.Contains(f[0])||f[1] is not ("01" or "16")||(f[0] is "brake-light" or "brake-pedal" or "clutch")&&f[1]!="01"||!keys.Add((f[0],f[1])))throw new InvalidDataException("Ungültige oder doppelte Zeile: "+line);data.Add(new(f[0],f[1],ParseBit(f[2]),ParseBit(f[3]),ParseBit(f[4])));}
         var findings=new List<SignalFinding>();
@@ -56,6 +57,18 @@ public static class SignalMatrix
             if(pedal){findings.Add(motor switch{"expected"=>new(step,"Normalisierter Signalverlauf wie erwartet","Zweiten Bremskanal bzw. Freigabestatus prüfen; Kupplung bei Automatik nicht anwendbar."),"missing"=>new(step,"Keine vollständigen Daten","Fehlendes Signal erfassen oder Nichtanwendbarkeit dokumentieren."),_=>new(step,"Signalverlauf auffällig","Signaldefinition, Pedalschalter und Verkabelung prüfen; kein Teiletausch allein aus diesem Befund.")});continue;}
             findings.Add((column,motor) switch{("expected","expected")=>new(step,"Beide normalisierten Signalverläufe wie erwartet","GRA-Freigabe separat prüfen."),("expected","unchanged")=>new(step,"Lenksäule reagiert, Motorwert unverändert","Signalweiterleitung, ECU-Zuordnung und Freigabe prüfen."),("unchanged","unchanged")=>new(step,"Beide Werte unverändert","Hebel, J527, Zuordnung und Leitungen prüfen."),_ when column=="missing"||motor=="missing"=>new(step,"Vergleich unvollständig","Fehlende Vorher-/Während-/Nachher-Werte nachtragen."),_=>new(step,"Abweichender Signalverlauf","Zuordnung, Polarität, Bedienfolge und Signalpfad prüfen.")});}
         return new("manual-unverified",data,findings,"Nur manuell übernommene, auf aktiv=1 normalisierte Signale. Keine automatische ECU-Abfrage, keine Herkunftsprüfung. EIN/AUS bleiben nach Betätigung im neuen Zustand; Taster kehren zurück. OEM-Messwertdefinitionen sind nicht enthalten.");
+    }
+
+    internal static bool RemovesKnown(SignalEvidence before,SignalEvidence? after)=>
+        (before.Before.HasValue&&after?.Before is null)||(before.During.HasValue&&after?.During is null)||
+        (before.After.HasValue&&after?.After is null);
+
+    internal static string Serialize(IEnumerable<SignalEvidence> rows)
+    {
+        static string Bit(bool? b)=>b is null?"?":b.Value?"1":"0";
+        return string.Join("\n",new[]{Header}.Concat(rows.OrderBy(x=>x.Step,StringComparer.Ordinal)
+            .ThenBy(x=>x.Channel,StringComparer.Ordinal)
+            .Select(e=>$"{e.Step};{e.Channel};{Bit(e.Before)};{Bit(e.During)};{Bit(e.After)}")));
     }
 }
 public record MetricStats(string Key,string Unit,int Available,int Total,double? Min,double? Max,double? First,double? Last);

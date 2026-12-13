@@ -201,7 +201,7 @@ public static class DiagnosticDossier
             ["Befunde sind manuell derselben Akte zugeordnet; Fahrzeugidentität und Gleichzeitigkeit nicht bestätigt.","Priorität ist Prüfreihenfolge, keine Wahrscheinlichkeit. Notizen ändern weder Befund noch Empfehlung. 'Geprüft' bedeutet nur dokumentiert, nicht bestanden oder repariert.","Änderungen an Evidenz setzen die Prüffortschrittszuordnung zurück. Historische Notizen bleiben erhalten.","Keine automatische Fahrzeugabfrage, kein Teiletausch aus dieser Akte. Private Daten vor Weitergabe prüfen.","Digitale Phasenübernahme normalisiert nur drei markierte Stichproben; die zuletzt übernommene Aufzeichnung pro Prüfschritt bleibt in der Akte erhalten."],
             eventEvidence,workflow,archive,input.VehicleProfileId,reference);
     }
-    private static IReadOnlyList<SignalEvidence> CaptureRows(DigitalCapture capture)
+    internal static IReadOnlyList<SignalEvidence> CaptureRows(DigitalCapture capture)
     {
         DigitalSignals.Validate(capture);
         var phases=capture.Samples.Where(s=>s.Marker!="none").ToArray();
@@ -214,12 +214,13 @@ public static class DiagnosticDossier
     {
         var review=Review(input);
         Require(input.Topic=="cruise" && (input.Source=="simulation")== (capture.Source=="simulation"),"Signalaufzeichnung passt nicht zu Thema oder Quelle.");
+        Require(input.Context!="automatic"||capture.Step!="clutch","Kupplungspedalprüfung ist im gewählten Automatik-Kontext nicht anwendbar.");
         var original=SignalMatrix.Analyze(input.Signals!).Evidence;
         var replacement=CaptureRows(capture);
         foreach(var old in original.Where(e=>e.Step==capture.Step))
         {
             var next=replacement.Single(e=>e.Channel==old.Channel);
-            Require(!(old.Before.HasValue&&!next.Before.HasValue || old.During.HasValue&&!next.During.HasValue || old.After.HasValue&&!next.After.HasValue),
+            Require(!SignalMatrix.RemovesKnown(old,next),
                 "Neue Teilprüfung würde bekannte Phasenwerte entfernen. Zuerst vollständig erfassen; keine Vermischung verschiedener Prüfungen.");
         }
         if(review.DigitalEvidence.SingleOrDefault(r=>r.Step==capture.Step) is {} previous)
@@ -232,8 +233,7 @@ public static class DiagnosticDossier
         }
         var existing=original.Where(e=>e.Step!=capture.Step).ToList();
         existing.AddRange(replacement);
-        string Bit(bool? b)=>b is null?"?":b.Value?"1":"0";
-        string csv="step;channel;before;during;after\n"+string.Join("\n",existing.OrderBy(x=>x.Step,StringComparer.Ordinal).ThenBy(x=>x.Channel,StringComparer.Ordinal).Select(e=>$"{e.Step};{e.Channel};{Bit(e.Before)};{Bit(e.During)};{Bit(e.After)}"));
+        string csv=SignalMatrix.Serialize(existing);
         var updated=input with{Signals=csv,DigitalCaptures=[..(input.DigitalCaptures??[]).Where(c=>c.Step!=capture.Step),capture]};_=Review(updated);return updated;
     }
     public static DossierInput Annotate(DossierInput input,string revision,string stepId,string disposition,string note)
