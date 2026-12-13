@@ -225,6 +225,39 @@ var invalidDriverFile=Path.GetTempFileName();try{
         Assert(inspection.Candidate&&inspection.ProbeCandidate&&inspection.ProbeExports?.Entries.All(x=>x.State=="named")==true,"All probe entry points present on a matching registered fixture");
         Assert(!DriverInspection.Inspect(registered with{Api="05.00"}).ProbeCandidate,"API 05.00 stays ineligible for a 04.04 probe");
         Assert(!DriverInspection.Inspect(registered with{Architecture=arch=="x86"?"x64":"x86"}).ProbeCandidate,"Architecture mismatch stays ineligible for a probe");
+        var binding=ProbeDriverBinding.FromInspection(registered,inspection);
+        binding.RequireExpected(file.Sha256!.ToLowerInvariant(),inspectionPath);
+        Assert(binding.DriverId==registered.Id&&binding.LibraryPath==inspectionPath&&binding.Sha256==file.Sha256,
+            "Probe preparation binds the selected registration and the exact inspected DLL bytes");
+        Reject(()=>ProbeDriverBinding.FromInspection(registered,file),"Loose file inspection cannot prepare a registered adapter probe");
+        Reject(()=>ProbeDriverBinding.FromInspection(registered,inspection with{DriverId="different-fixture"}),"An older registration response cannot prepare the selected driver");
+        Reject(()=>ProbeDriverBinding.FromInspection(registered,inspection with{RegisteredLibraryPath=null}),"Older worker report without registry path cannot prepare the bound probe");
+        Reject(()=>ProbeDriverBinding.FromInspection(registered,inspection with{RegisteredLibraryPath=inspectionPath+".different"}),
+            "Changing the registered path invalidates the static inspection");
+        var otherInspectionPath=Path.GetTempFileName();
+        try
+        {
+            File.WriteAllBytes(otherInspectionPath,image);
+            var movedDriver=registered with{LibraryPath=otherInspectionPath};
+            var moved=ProbeDriverBinding.FromInspection(movedDriver,DriverInspection.Inspect(movedDriver));
+            Assert(moved.Sha256==binding.Sha256,"Moving the same fixture bytes does not change the digest");
+            RejectWith<InvalidOperationException>(()=>moved.RequireExpected(binding.Sha256,binding.LibraryPath),"A changed registered path is rejected even with identical bytes");
+        }
+        finally{File.Delete(otherInspectionPath);}
+        if(OperatingSystem.IsWindows())
+        {
+            using var readLease=File.OpenRead(inspectionPath);
+            RejectWith<IOException>(()=>{using var writer=File.Open(inspectionPath,FileMode.Open,FileAccess.Write,FileShare.ReadWrite);},
+                "The Windows read handle denies concurrent modification of the inspected file");
+        }
+        image[^1]=0x55;
+        File.WriteAllBytes(inspectionPath,image);
+        var changed=ProbeDriverBinding.FromInspection(registered,DriverInspection.Inspect(registered));
+        Assert(changed.LibraryPath==binding.LibraryPath&&!ProbeDriverBinding.MatchesHash(changed.Sha256,binding.Sha256),
+            "Replaced bytes are visible even when the registered path and PE shape match");
+        RejectWith<InvalidOperationException>(()=>changed.RequireExpected(binding.Sha256,binding.LibraryPath),"A changed digest fails prepared probe validation");
+        RejectWith<ArgumentException>(()=>ProbeDriverBinding.ValidateExpectation("not a SHA-256",null),"Malformed expected fingerprint rejected before any hardware selection");
+        RejectWith<ArgumentException>(()=>ProbeDriverBinding.ValidateExpectation(binding.Sha256,"relative.dll"),"Relative expected DLL path rejected");
         foreach(string other in new[]{"x86","x64","arm64"})
         {
             File.WriteAllBytes(inspectionPath,ProbePeFixture.Create(other,ProbePeFixture.Names));
@@ -991,7 +1024,8 @@ try
     string journalFile=Path.Combine(probeEvidenceDir.FullName,fixtureId+".jsonl");
     string mismatchedFile=Path.Combine(probeEvidenceDir.FullName,"a2f5acbc82144ca58aebe437db7e9835.jsonl");
     string renamedFile=Path.Combine(probeEvidenceDir.FullName,"renamed.jsonl");
-    var response=new ProbeResult("hardware-probe","test-only-private-driver-id","fixture-fw","fixture-dll","04.04","synthetic fixture",12.5,"ok"){JournalRunId=fixtureId};
+    var response=new ProbeResult("hardware-probe","test-only-private-driver-id","fixture-fw","fixture-dll","04.04","synthetic fixture",12.5,"ok")
+        {JournalRunId=fixtureId,DriverSha256=new string('A',64)};
     var complete=new[]{("Process","Enter"),("Open","Enter"),("Open","Completed"),("Version","Enter"),("Version","Completed"),
         ("Voltage","Enter"),("Voltage","Completed"),("Close","Enter"),("Close","Completed"),("Process","Completed")};
     void WriteJournal(string destination,IEnumerable<(string stage,string state)> phases)=>File.WriteAllLines(destination,
@@ -1005,6 +1039,8 @@ try
         matched.Journal is {Association:"matching-recorded-id",State:"probe-phases-returned"},"Saved probe and its named journal are reviewed only as offline evidence");
     Assert(matched.Journal?.Review.Events[0].Utc==before&&ProbeEvidenceReview.Summary(matched).Contains("Originalzeit 2026-01-01T09:30:00"),
         "Journal events retain their original UTC date and offsets");
+    Assert(matched.Result?.DriverSha256==response.DriverSha256&&ProbeEvidenceReview.Summary(matched).Contains(response.DriverSha256!),
+        "Saved probe projects the DLL fingerprint read from the bound result");
     Assert(!ReportJson.Serialize(matched).Contains(response.DriverId)&&!ReportJson.Serialize(matched).Contains(fixtureId),
         "Offline report omits the private registry driver ID and run ID");
     var mismatch=ProbeEvidenceReview.Load(responseFile,mismatchedFile);
@@ -1012,9 +1048,9 @@ try
     Assert(ProbeEvidenceReview.Load(responseFile,renamedFile).Journal?.Association=="unlinked"&&
         ProbeEvidenceReview.Load(responseFile,null).Journal is null,"A renamed or absent journal does not imply a verified link");
     Assert(ProbeEvidenceReview.Load(null,journalFile) is {Result:null,Journal.Association:"journal-only"},"A journal alone does not provide API or voltage");
-    File.WriteAllText(responseFile,ReportJson.Serialize(response with{JournalRunId=null,SupplyVoltage=null,VoltageStatus="unsupported"}));
+    File.WriteAllText(responseFile,ReportJson.Serialize(response with{JournalRunId=null,DriverSha256=null,SupplyVoltage=null,VoltageStatus="unsupported"}));
     var noVoltage=ProbeEvidenceReview.Load(responseFile,journalFile);
-    Assert(noVoltage.Journal?.Association=="unlinked"&&noVoltage.Result is {SupplyVoltage:null,Assessment.State:"voltage-unavailable"},
+    Assert(noVoltage.Journal?.Association=="unlinked"&&noVoltage.Result is {SupplyVoltage:null,DriverSha256:null,Assessment.State:"voltage-unavailable"},
         "Legacy probe without a run ID loads and a completed Voltage phase does not invent a value");
     string tampered=ReportJson.Serialize(response).Replace("\"supplyVoltage\": 12.5","\"supplyVoltage\": 8");
     File.WriteAllText(responseFile,tampered);
@@ -1033,6 +1069,8 @@ try
     Assert(ProbeEvidenceReview.Load(null,journalFile).Journal?.State=="different-operation","An ECU-channel journal is recognized as a different operation");
     File.WriteAllText(responseFile,ReportJson.Serialize(response with{Source="simulation"}));
     Reject(()=>ProbeEvidenceReview.Load(responseFile,null),"A simulation cannot masquerade as an imported adapter answer");
+    File.WriteAllText(responseFile,ReportJson.Serialize(response with{DriverSha256="not a hash"}));
+    Reject(()=>ProbeEvidenceReview.Load(responseFile,null),"Invalid DLL fingerprint in saved response rejected");
     File.WriteAllText(responseFile,ReportJson.Serialize(response).Replace("\"firmware\":","\"firmware\": \"fixture\", \"firmware\":"));
     Reject(()=>ProbeEvidenceReview.Load(responseFile,null),"Duplicate saved probe keys rejected");
     File.WriteAllText(responseFile,new string('X',ProbeEvidenceReview.MaxResultBytes+1));

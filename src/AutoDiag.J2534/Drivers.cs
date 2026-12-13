@@ -7,6 +7,8 @@ public record ProbeResult(string Source, string DriverId, string Firmware, strin
 {
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public string? JournalRunId{get;init;}
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public string? DriverSha256{get;init;}
     public ProbeAssessment Assessment=>ProbeAssessment.Review(this);
 }
 public static class Drivers
@@ -49,8 +51,11 @@ public static class Drivers
     [UnmanagedFunctionPointer(CallingConvention.StdCall)] private delegate int ReadVersion(uint device,IntPtr firmware,IntPtr dll,IntPtr api);
     [UnmanagedFunctionPointer(CallingConvention.StdCall)] private delegate int Ioctl(uint device,uint command,IntPtr input,out uint value);
     // Only READ_VBATT is permitted here; no CAN channel or ECU access.
-    public static ProbeResult Probe(string id)
+    public static ProbeResult Probe(string id)=>Probe(id,null,null);
+
+    public static ProbeResult Probe(string id,string? expectedSha256,string? expectedLibraryPath)
     {
+        ProbeDriverBinding.ValidateExpectation(expectedSha256,expectedLibraryPath);
         if(!OperatingSystem.IsWindows()) throw new PlatformNotSupportedException("J2534-Probe benötigt Windows.");
         var driver=Discover().SingleOrDefault(x=>x.Id==id) ?? throw new ArgumentException("Treiber-ID nicht gefunden.");
         if(driver.Api!="04.04") throw new NotSupportedException("Nur J2534 04.04 wird in dieser Version geöffnet.");
@@ -63,8 +68,12 @@ public static class Drivers
         try {
             try {held=mutex.WaitOne(0);} catch(AbandonedMutexException) {held=true;throw new InvalidOperationException("Vorheriger Worker abgebrochen. Adapter manuell prüfen und neu verbinden.");}
             if(!held) throw new InvalidOperationException("Eine andere AutoDiag-Probe läuft bereits.");
-            var inspection=DriverInspection.Inspect(driver);
+            // Hold the checked file open for reading across the subsequent native load.
+            using var checkedFile=File.OpenRead(driver.LibraryPath);
+            var inspection=DriverInspection.InspectOpened(driver,checkedFile);
             if(!inspection.ProbeCandidate)throw new InvalidOperationException("Statische DLL-Prüfung für die Adapterprobe nicht bestanden. "+DriverInspection.Summary(inspection));
+            var binding=ProbeDriverBinding.FromInspection(driver,inspection);
+            binding.RequireExpected(expectedSha256,expectedLibraryPath);
             var lib=NativeLibrary.Load(driver.LibraryPath);
             try {
                 T Export<T>(string name) where T:Delegate => Marshal.GetDelegateForFunctionPointer<T>(NativeLibrary.GetExport(lib,name));
@@ -76,7 +85,7 @@ public static class Drivers
                         if(!NativeLibrary.TryGetExport(lib,"PassThruIoctl",out var pointer))return null;
                         var ioctl=Marshal.GetDelegateForFunctionPointer<Ioctl>(pointer);
                         return device=>{int status=ioctl(device,0x03,IntPtr.Zero,out var millivolts);return (status,millivolts);};
-                    },WorkerStageJournal.Record);
+                    },WorkerStageJournal.Record) with{DriverSha256=binding.Sha256};
             } finally {NativeLibrary.Free(lib);}
         } finally {if(held) mutex.ReleaseMutex();}
     }

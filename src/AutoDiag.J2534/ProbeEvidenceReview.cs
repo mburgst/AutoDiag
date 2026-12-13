@@ -4,7 +4,11 @@ using System.Text.Json;
 namespace AutoDiag.J2534;
 
 public sealed record SavedProbeObservation(string ReportedSource,string Firmware,string DllVersion,string ApiVersion,
-    double? SupplyVoltage,string? VoltageStatus,ProbeAssessment Assessment);
+    double? SupplyVoltage,string? VoltageStatus,ProbeAssessment Assessment)
+{
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public string? DriverSha256{get;init;}
+}
 public sealed record SavedProbeJournal(string State,string Association,JournalReview Review);
 public sealed record ProbeEvidenceReport(string Schema,string Source,SavedProbeObservation? Result,SavedProbeJournal? Journal,string NextCheck,string Limitation);
 
@@ -13,7 +17,7 @@ public static class ProbeEvidenceReview
 {
     public const int MaxResultBytes=16384;
     private static readonly string[] ResultFields=["source","driverId","firmware","dllVersion","apiVersion","status",
-        "supplyVoltage","voltageStatus","assessment","journalRunId"];
+        "supplyVoltage","voltageStatus","assessment","journalRunId","driverSha256"];
     private static readonly string[] ProbeStages=["Open","Version","Voltage","Close"];
 
     public static ProbeEvidenceReport Load(string? resultPath,string? journalPath)
@@ -67,15 +71,17 @@ public static class ProbeEvidenceReview
         }
         string? run=ReadText("journalRunId",32,true);
         if(run is not null&&!Guid.TryParseExact(run,"N",out _))throw new InvalidDataException("Ungültige Journal-ID in der Adapterantwort.");
+        string? sha=ReadText("driverSha256",64,true);
+        if(sha is not null&&!ProbeDriverBinding.IsSha256(sha))throw new InvalidDataException("Ungültiger DLL-Fingerabdruck in der Adapterantwort.");
         // The serialized assessment is informational. Recompute from the imported fields.
         return new(source,driver,ReadText("firmware",256)!,ReadText("dllVersion",256)!,ReadText("apiVersion",256)!,
-            ReadText("status",512)!,volts,ReadText("voltageStatus",256,true)){JournalRunId=run};
+            ReadText("status",512)!,volts,ReadText("voltageStatus",256,true)){JournalRunId=run,DriverSha256=sha};
     }
 
     private static ProbeEvidenceReport Build(ProbeResult? result,JournalReview? journal,string? journalName)
     {
         var observation=result is null?null:new SavedProbeObservation(result.Source,result.Firmware,result.DllVersion,result.ApiVersion,
-            result.SupplyVoltage,result.VoltageStatus,result.Assessment);
+            result.SupplyVoltage,result.VoltageStatus,result.Assessment){DriverSha256=result.DriverSha256};
         SavedProbeJournal? evidence=null;
         if(journal is not null)
         {
@@ -119,7 +125,8 @@ public static class ProbeEvidenceReview
     {
         string result=report.Result is {} r
             ?$"Adapterantwort · API {r.ApiVersion} · Firmware {r.Firmware} · DLL {r.DllVersion}\nSpannung {(r.SupplyVoltage is double value?value.ToString("F2",System.Globalization.CultureInfo.CurrentCulture)+" V":"unbekannt")} · {r.VoltageStatus??"unbekannt"}"+
-                (r.Assessment.Detail==report.NextCheck?"":"\n"+r.Assessment.Detail)
+                (r.Assessment.Detail==report.NextCheck?"":"\n"+r.Assessment.Detail)+
+                (r.DriverSha256 is null?"":"\nDLL SHA-256 "+r.DriverSha256)
             :"Keine Adapterantwort ausgewählt.";
         string journal=report.Journal is {} j?JournalSummary(j):"Kein Worker-Journal ausgewählt.";
         return $"Gespeicherter Befund · {report.Source}\n{report.NextCheck}\n\n{result}\n\n{journal}\n\n{report.Limitation}";

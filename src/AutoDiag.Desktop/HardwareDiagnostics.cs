@@ -28,6 +28,8 @@ public sealed partial class MainViewModel
     private async Task CheckDriver()
     {
         if(HardwareBusy||HardwareLocked)return;
+        ClearProbePreparation();
+        InvalidateHardware();
         var driver=SelectedDriver;var path=WorkerPath;
         if(driver is null||!OperatingSystem.IsWindows()||!File.Exists(path)){PreflightText="Treiber wählen und passenden Windows-Worker veröffentlichen.";return;}
         BeginHardware();
@@ -38,9 +40,9 @@ public sealed partial class MainViewModel
             if(SelectedDriver?.Id!=driver.Id||WorkerPath!=path)throw new InvalidOperationException("Treiber oder Worker geändert.");
             var info=JsonSerializer.Deserialize<DriverInspectionResult>(r.Output,ReportJson.Options)??throw new InvalidDataException("Leere Antwort.");
             if(info.DriverId!=driver.Id||info.Source!="offline-driver-inspection")throw new InvalidDataException("Falscher Prüftyp.");
-            if(!info.ProbeCandidate)InvalidateHardware();
             PreflightText=DriverInspection.Summary(info);
-        }catch(Exception ex){HandleHardwareFailure(ex);InvalidateHardware();PreflightText="Treiberprüfung fehlgeschlagen: "+ex.Message;}finally{EndHardware();}
+            if(info.ProbeCandidate)ApplyProbePreparation(driver,path,info);
+        }catch(Exception ex){HandleHardwareFailure(ex);PreflightText="Treiberprüfung fehlgeschlagen: "+ex.Message;}finally{EndHardware();}
     }
     private async Task QueryRoute()
     {

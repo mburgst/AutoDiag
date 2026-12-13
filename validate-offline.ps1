@@ -37,10 +37,27 @@ if ($pe.source -ne 'offline-driver-file' -or -not $pe.isDll -or $pe.api -ne 'unr
     ($pe.probeExports.entries | Where-Object name -eq 'PassThruReadVersion').state -ne 'missing') {
     throw "File inspection did not distinguish a managed DLL from a probe candidate. Private logs: $logDir"
 }
+$fixtureDll = 'src/AutoDiag.J2534/bin/Release/net10.0/AutoDiag.J2534.dll'
+$fixtureHash = (Get-FileHash -LiteralPath $fixtureDll).Hash.ToLowerInvariant()
+Invoke-OfflineCheck 'driver-file-check-pinned' ($cli + @('driver-file-check',$fixtureDll,'--sha256',$fixtureHash))
+$verifiedPin = Get-Content -Raw -LiteralPath (Join-Path $logDir 'driver-file-check-pinned.stdout.txt') | ConvertFrom-Json
+if (-not $verifiedPin.matchesExpectedSha256 -or $verifiedPin.probeCandidate -or $verifiedPin.registeredLibraryPath) {
+    throw "File hash comparison incorrectly prepared a registered probe. Private logs: $logDir"
+}
+Invoke-OfflineCheck 'driver-file-check-changed-hash' ($cli + @('driver-file-check',$fixtureDll,'--sha256',('0' * 64))) -ExpectedExit 1
+$badPin = Get-Content -Raw -LiteralPath (Join-Path $logDir 'driver-file-check-changed-hash.stdout.txt') | ConvertFrom-Json
+if ($badPin.matchesExpectedSha256 -ne $false -or $badPin.sha256 -ne $verifiedPin.sha256) {
+    throw "Mismatched file digest did not return its own finding. Private logs: $logDir"
+}
 Invoke-OfflineCheck 'probe-requires-explicit-confirmation' ($cli + @('probe','offline-test-placeholder')) -ExpectedExit 1
 $deniedProbe = Get-Content -Raw -LiteralPath (Join-Path $logDir 'probe-requires-explicit-confirmation.stderr.txt') | ConvertFrom-Json
 if ($deniedProbe.type -ne 'ArgumentException' -or $deniedProbe.error -notlike '*--confirm erforderlich*') {
     throw "Unconfirmed probe did not stop at the public argument check. Private logs: $logDir"
+}
+Invoke-OfflineCheck 'probe-rejects-malformed-pin' ($cli + @('probe','offline-test-placeholder','--confirm','--sha256','invalid-fixture-hash')) -ExpectedExit 1
+$invalidPin = Get-Content -Raw -LiteralPath (Join-Path $logDir 'probe-rejects-malformed-pin.stderr.txt') | ConvertFrom-Json
+if ($invalidPin.type -ne 'ArgumentException' -or $invalidPin.error -notlike '*64 Hexzeichen*') {
+    throw "Malformed fingerprint did not stop at the public argument check. Private logs: $logDir"
 }
 $probeFixtureId = 'c8c2782076654b3b9184f650b288aa32'
 $probeResponse = Join-Path $logDir 'test-adapter-probe.json'

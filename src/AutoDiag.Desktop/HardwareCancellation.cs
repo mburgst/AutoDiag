@@ -22,9 +22,9 @@ public sealed partial class MainViewModel
     }
     private void BeginHardware(){_hardwareCancellation=new();HardwareOperationInfo="Worker läuft. Abbruch möglich; keine automatische Wiederholung.";HardwareBusy=true;}
     private void EndHardware(){_hardwareCancellation?.Dispose();_hardwareCancellation=null;HardwareBusy=false;}
-    public void RequestHardwareCancellation(){if(!CanCancelHardware)return;_hardwareCancellation!.Cancel();InvalidateHardware();ConfirmHardware=false;HardwareOperationInfo="Abbruch angefordert. Prozessende abwarten; Adapter anschließend manuell prüfen und neu verbinden.";Notify(nameof(CanCancelHardware));}
+    public void RequestHardwareCancellation(){if(!CanCancelHardware)return;_hardwareCancellation!.Cancel();InvalidateHardware();ClearProbePreparation();HardwareOperationInfo="Abbruch angefordert. Prozessende abwarten; Adapter anschließend manuell prüfen und neu verbinden.";Notify(nameof(CanCancelHardware));}
     private void HandleHardwareFailure(Exception ex){
-        InvalidateHardware();ConfirmHardware=false;
+        InvalidateHardware();ClearProbePreparation();
         if(ex is WorkerTerminationException){_hardwareLocked=true;Notify(nameof(HardwareLocked));Notify(nameof(HardwareIdle));}
         HardwareOperationInfo=ex is WorkerTerminationException?ex.Message:ex is OperationCanceledException or TimeoutException?"Abbruch/Timeout. Adapter manuell prüfen und neu verbinden. "+ex.Message:"Worker-Prüfung fehlgeschlagen: "+ex.Message;
     }
