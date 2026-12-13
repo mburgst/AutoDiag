@@ -164,5 +164,37 @@ $noRef = Get-Content -Raw -LiteralPath (Join-Path $logDir 'dossier-definition-re
 if ($noRef.type -ne 'InvalidDataException' -or $noRef.error -notlike '*historische Modulreferenz*') {
     throw "Matcher did not report the missing historical reference. Private logs: $logDir"
 }
+$fixtureConditions = 'Offline fixture <before and after> with identical normalization'
+$currentHash = (Get-FileHash -LiteralPath $updatedCase).Hash
+Invoke-OfflineCheck 'dossier-recheck' ($cli + @('dossier','recheck',$digitizedCase,$updatedCase,$fixtureConditions,$fixtureConditions))
+$recheck = Get-Content -Raw -LiteralPath (Join-Path $logDir 'dossier-recheck.stdout.txt') | ConvertFrom-Json
+$resume = $recheck.steps | Where-Object step -eq 'resume'
+$engine = $resume.after.channels | Where-Object address -eq '01'
+if ($recheck.schema -ne 'autodiag.cruise-recheck.v1' -or $recheck.afterRevision -ne $updated.evidenceRevision -or
+    $recheck.setup.conditionsState -ne 'reported-same' -or $recheck.setup.referenceState -ne 'same-historical-reference' -or
+    $resume.state -ne 'same-documented-phases' -or $engine.phases[1].state -ne 'inactive' -or
+    $engine.phases[1].relativeMilliseconds -ne 120 -or $null -ne $engine.phases[1].enteredAt -or $recheck.inhibitCheck.id -ne 'gra-inhibit') {
+    throw "GRA recheck lost fixture context or phase provenance. Private logs: $logDir"
+}
+Invoke-OfflineCheck 'dossier-recheck-missing-conditions' ($cli + @('dossier','recheck',$digitizedCase,$updatedCase))
+$noConditions = Get-Content -Raw -LiteralPath (Join-Path $logDir 'dossier-recheck-missing-conditions.stdout.txt') | ConvertFrom-Json
+if ($noConditions.setup.conditionsState -ne 'undocumented' -or $noConditions.next.id -ne 'capture-conditions') {
+    throw "Missing comparison conditions did not become the next task. Private logs: $logDir"
+}
+$recheckReport = Join-Path $logDir 'test-gra-recheck.html'
+Invoke-OfflineCheck 'dossier-recheck-html' ($cli + @('dossier','recheck-html',$digitizedCase,$updatedCase,$recheckReport,$fixtureConditions,$fixtureConditions))
+$html = Get-Content -Raw -LiteralPath $recheckReport
+if ($html -notmatch '&lt;before and after&gt;' -or $html -match '<before and after>' -or $html -notmatch 'Sperrgrund') {
+    throw "The recheck HTML report lost its conditions or the inhibit task. Private logs: $logDir"
+}
+Invoke-OfflineCheck 'dossier-recheck-avoid-overwrite' ($cli + @('dossier','recheck-html',$digitizedCase,$updatedCase,$recheckReport)) -ExpectedExit 1
+if ((Get-Content -Raw -LiteralPath $recheckReport) -ne $html -or (Get-FileHash -LiteralPath $updatedCase).Hash -ne $currentHash) {
+    throw "The recheck overwrote protected input or output. Private logs: $logDir"
+}
+Invoke-OfflineCheck 'dossier-recheck-reject-profile-mismatch' ($cli + @('dossier','recheck',$unboundCase,$updatedCase)) -ExpectedExit 1
+$wrongPair = Get-Content -Raw -LiteralPath (Join-Path $logDir 'dossier-recheck-reject-profile-mismatch.stderr.txt') | ConvertFrom-Json
+if ($wrongPair.type -ne 'InvalidDataException' -or $wrongPair.error -notlike '*unterschiedliche lokale Fahrzeugzuordnungen*') {
+    throw "The recheck did not refuse incompatible profile assignments. Private logs: $logDir"
+}
 Write-Host "Offline checks completed. Private logs: $logDir"
 Write-Host 'No adapter was opened. GUI smoke test and GD101 validation still required. Review logs before sharing.'

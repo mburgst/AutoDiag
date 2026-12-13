@@ -61,3 +61,19 @@ New code uses existing original AutoDiag Core rules, DigitalSignals, SignalMatri
 ## Revision comparison
 
 Use `dossier diff BEFORE AFTER` or **Frühere Akte zum Vergleich öffnen**. The selected file is the earlier revision by operator choice, not a verified timestamp. Comparison covers normalized primary evidence and added/removed/changed recommendations or journal entries; it does not compare all raw bytes or all freeze frames. Only matching source and topic accepted; no independently confirmed vehicle identity. A recommendation that no longer appears does not establish a successful repair.
+
+### Cruise-control follow-up plan
+
+Open the later cruise dossier and choose **Frühere Akte zum Vergleich öffnen**. In **GRA-Nachprüfplan**, record the conditions separately for both dossiers and select **Nachprüfplan aktualisieren**. Record ignition and engine state, control sequence, observation source and the measurement definition used. Use the same wording only if the conditions were actually documented as equal. An unbound manual pair requires vehicle association. Cases bound to different profiles or drawn from incompatible sources are rejected. A gearbox difference takes priority over signal interpretation. A changed historical module reference prompts a separate identity and definition check.
+
+The plan shows both marked three-phase observations per relevant channel, with missing phases and reported non-support visible. Digital observations carry their original relative offsets and any recorded UTC entry times. Matrix entries have unknown timing. Identical digital phases can occur in two revisions when another part of the dossier changes. A later plausible RESUME pattern leads to an independent recheck. The GRA enable and inhibit reasons remain a separate check even when all input patterns look plausible.
+
+Conditions and the plan stay in the current comparison until the case is opened again or changed. The private dossier HTML includes the currently displayed plan. Review the entered conditions before exporting or sharing. Both CLI operations use the existing bounded dossier loader and the same plan.
+
+```powershell
+dotnet run --project src/AutoDiag.Cli -- dossier recheck BEFORE AFTER
+dotnet run --project src/AutoDiag.Cli -- dossier recheck BEFORE AFTER BEFORE_CONDITIONS AFTER_CONDITIONS
+dotnet run --project src/AutoDiag.Cli -- dossier recheck-html BEFORE AFTER NEW_HTML BEFORE_CONDITIONS AFTER_CONDITIONS
+```
+
+In the CLI, quote each condition description as one argument. To generate a plan with undocumented conditions, omit both arguments. Save the two observations as separate dossiers before comparing. The plan ranks follow-up steps and keeps each input intact. Successful offline review grants no vehicle access.

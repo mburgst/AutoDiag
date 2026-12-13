@@ -51,7 +51,15 @@ public sealed partial class MainViewModel
     public string DossierProgress=>_dossierReview is {} r?$"{r.Steps.Count(s=>s.ReviewState=="reviewed")} / {r.Steps.Count} dokumentiert · {r.Steps.Count(s=>s.ReviewState=="blocked")} blockiert · {r.Steps.Count(s=>s.ReviewState=="deferred")} zurückgestellt · {r.StaleNotes} ältere Notizen":"–";
     private string _dossierDiff="Kein Vergleich ausgewählt.";
     public string DossierDiff{get=>_dossierDiff;private set{_dossierDiff=value;Notify();}}
-    public void CompareDossier(DossierInput before){DossierDiff="Keine gültige Auswertung.";DossierDiff=DossierComparison.Summary(DossierComparison.Compare(before,ExportDossier()));}
+    public void CompareDossier(DossierInput before)
+    {
+        ClearDossierComparison();
+        var comparison=DossierComparison.Compare(before,ExportDossier(),includeCruiseRecheck:true);
+        DossierDiff=DossierComparison.Summary(comparison);
+        _cruiseRecheck=comparison.CruiseRecheck;
+        _recheckBaseline=_cruiseRecheck is null?null:before;
+        Notify(nameof(DossierRecheckAvailable));Notify(nameof(DossierRecheckSummary));
+    }
     public bool DossierReady=>_dossier is not null;
     public bool DossierVehicleAssociationOpen=>_dossier is {Source:"manual-unverified",VehicleProfileId:null};
     public string DossierVehicleProfileText=>_dossier?.VehicleProfileId is {} id
@@ -106,6 +114,7 @@ public sealed partial class MainViewModel
         InitializeGuidedRecovery();
         InitializeDossierSignalEditor();
         InitializeDossierDefinitionWorkbench();
+        InitializeDossierRecheck();
         DossierLoadVehicleProfilesCommand=new ActionCommand(_=>
         {
             try
@@ -162,7 +171,8 @@ public sealed partial class MainViewModel
         var investigation=InvestigationPlan.FromCase(review,hypotheses);
         var session=DiagnosticSession.FromCase(review,acquisition);
         _workflowReview=review.Workflow;_sessionReview=session;
-        _acquisition=acquisition;_dossier=input;_dossierReview=review;_hypotheses=hypotheses;_investigation=investigation;DossierDiff="Akte geändert oder neu geöffnet; Vergleich erneut auswählen.";
+        _acquisition=acquisition;_dossier=input;_dossierReview=review;_hypotheses=hypotheses;_investigation=investigation;
+        ClearDossierComparison();
         ResetDossierSignalEditor(input);
         ResetDossierDefinitionWorkbench();
         DossierVehicleSelection=null;
@@ -178,6 +188,6 @@ public sealed partial class MainViewModel
     }
     public DossierInput ExportDossier()=>_dossier??throw new InvalidOperationException("Zuerst Akte beginnen.");
     public string DossierHtml()=>_dossierReview is {} dossier&&_acquisition is {} plan
-        ? MeasurementAcquisitionPlan.CaseHtml(dossier,plan):throw new InvalidOperationException("Zuerst Akte beginnen.");
+        ? MeasurementAcquisitionPlan.CaseHtml(dossier,plan,_cruiseRecheck):throw new InvalidOperationException("Zuerst Akte beginnen.");
     public void DossierFileStatus(string value)=>DossierStatus=value;
 }

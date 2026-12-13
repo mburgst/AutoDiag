@@ -240,7 +240,7 @@ public partial class MainWindow:Window
     {
         if(DataContext is not MainViewModel vm)return;
         try{var files=await StorageProvider.OpenFilePickerAsync(new(){Title="Frühere private Diagnoseakte zum Vergleich",AllowMultiple=false,FileTypeFilter=[InventoryJson]});if(files.Count==0)return;vm.CompareDossier(DiagnosticDossier.Load(files[0].TryGetLocalPath()??throw new InvalidOperationException("Lokale Datei erforderlich.")));}
-        catch(Exception ex){vm.DossierFileStatus("Vergleich fehlgeschlagen: "+ex.Message);}
+        catch(Exception ex){vm.ClearDossierComparison();vm.DossierFileStatus("Vergleich fehlgeschlagen: "+ex.Message);}
     }
     private async void OpenEventPackage_Click(object? sender,RoutedEventArgs e)
     {

@@ -7,16 +7,21 @@ public sealed record DossierReferenceChange(string Kind,string? BeforeEntryId,st
 public sealed record DossierDiff(string Schema,string Source,string Topic,string BeforeRevision,string AfterRevision,
     IReadOnlyList<DossierEvidenceChange> EvidenceChanges,IReadOnlyList<DossierStepChange> StepChanges,
     string? BeforeRecommendation,string? AfterRecommendation,IReadOnlyList<string> Limits,RepeatSignalReview? RepeatSignals=null,
-    [property:System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] DossierReferenceChange? ReferenceChange=null);
+    [property:System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] DossierReferenceChange? ReferenceChange=null)
+{
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public CruiseRecheckReview? CruiseRecheck{get;init;}
+}
 
 // Comparison of saved analysis revisions, not a time series or verified repair comparison.
 public static class DossierComparison
 {
-    public static DossierDiff Compare(DossierInput before,DossierInput after)
+    public static DossierDiff Compare(DossierInput before,DossierInput after)=>Compare(before,after,false);
+
+    public static DossierDiff Compare(DossierInput before,DossierInput after,bool includeCruiseRecheck)
     {
         var a=DiagnosticDossier.Review(before);var b=DiagnosticDossier.Review(after);
-        if(a.Source!=b.Source||a.Topic!=b.Topic||a.Primary.Source!=b.Primary.Source)throw new InvalidDataException("Vergleich nur bei gleicher Quelle und gleichem Thema.");
-        if(a.VehicleProfileId!=b.VehicleProfileId)throw new InvalidDataException("Akten haben unterschiedliche lokale Fahrzeugzuordnungen.");
+        RequireCompatible(a,b);
         var ae=a.Primary.Evidence.ToDictionary(e=>e.Id,StringComparer.Ordinal);var be=b.Primary.Evidence.ToDictionary(e=>e.Id,StringComparer.Ordinal);
         var evidence=new List<DossierEvidenceChange>();
         foreach(var id in ae.Keys.Union(be.Keys,StringComparer.Ordinal).Order(StringComparer.Ordinal))
@@ -33,14 +38,26 @@ public static class DossierComparison
                 x.ReviewState!=y.ReviewState||x.Note!=y.Note?"journal-changed":null;
             if(kind is not null)steps.Add(new(id,kind,x,y));
         }
+        var repeat=a.Topic=="cruise"&&before.Context==after.Context?RepeatEvidence.FromCases(a,b,before.Context,after.Context):null;
+        var reference=CompareReference(a.ReferenceEvidence?.Snapshot,b.ReferenceEvidence?.Snapshot);
         return new("autodiag.dossier-diff.v1",a.Source,a.Topic,a.EvidenceRevision,b.EvidenceRevision,evidence,steps,a.Recommended?.Id,b.Recommended?.Id,
             [a.VehicleProfileId is {} profile?$"Beide Akten sind dem lokalen Profil {profile} manuell zugeordnet.":"Beide Akten wurden ohne lokale Profilzuordnung geöffnet.",
              "Reihenfolge durch Bediener gewählt, keine Zeit- oder Fahrzeugidentität bestätigt.","Nicht erneut vorgeschlagen bedeutet nicht behoben. Unterschiede können aus geänderter Eingabe, Kontext, Regeln oder Prüfumfang entstehen.","Vergleich der Primärevidenz und Prüfschritte, keine vollständige Differenz aller Rohdaten oder Freeze Frames."],
-            a.Topic=="cruise"&&before.Context==after.Context?RepeatEvidence.FromCases(a,b,before.Context,after.Context):null,
-            CompareReference(a.ReferenceEvidence?.Snapshot,b.ReferenceEvidence?.Snapshot));
+            repeat,reference)
+        {
+            CruiseRecheck=includeCruiseRecheck&&a.Topic=="cruise"?CruiseRecheckPlan.FromPair(before,after,a,b,repeat,reference):null
+        };
     }
 
-    private static DossierReferenceChange? CompareReference(DossierReferenceSnapshot? before,DossierReferenceSnapshot? after)
+    internal static void RequireCompatible(DossierReview a,DossierReview b)
+    {
+        if(a.Source!=b.Source||a.Topic!=b.Topic||a.Primary.Source!=b.Primary.Source)
+            throw new InvalidDataException("Vergleich nur bei gleicher Quelle und gleichem Thema.");
+        if(a.VehicleProfileId!=b.VehicleProfileId)
+            throw new InvalidDataException("Akten haben unterschiedliche lokale Fahrzeugzuordnungen.");
+    }
+
+    internal static DossierReferenceChange? CompareReference(DossierReferenceSnapshot? before,DossierReferenceSnapshot? after)
     {
         if(before is null&&after is null)return null;
         if(before is not null&&after is not null&&ReportJson.Serialize(before)==ReportJson.Serialize(after))return null;

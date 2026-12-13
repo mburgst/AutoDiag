@@ -10,11 +10,16 @@ internal static class DossierCommands
             DiagnosticDossier.SaveNew(path,input);
             return new {source=input.Source,path,privacy="private-review-before-sharing"};
         }
-        if(args.Length<2||args[1]=="help")return new {commands=new[]{"demo","review FILE","diff BEFORE AFTER","cruise CSV GEARBOX NEW_FILE","preview-signals CASE CSV [GEARBOX]","update-signals CASE CSV NEW_FILE [GEARBOX]","telemetry TOPIC FILE CONTEXT NEW_FILE","attach-faults CASE FAULTS NEW_FILE","attach-events CASE PACKAGE NEW_FILE","attach-workflow CASE PACKAGE NEW_FILE","remove-workflow CASE NEW_FILE","remove-reference CASE NEW_FILE","definition-match CASE CATALOG","archive-signals CASE EARLIER LABEL NEW_FILE","signal-archive CASE","merge-digital CASE DIGITAL NEW_FILE","note CASE REVISION STEP_ID DISPOSITION TEXT NEW_FILE","html CASE NEW_HTML [CATALOG]"},mode="offline-only"};
+        if(args.Length<2||args[1]=="help")return new {commands=new[]{"demo","review FILE","diff BEFORE AFTER","cruise CSV GEARBOX NEW_FILE","preview-signals CASE CSV [GEARBOX]","update-signals CASE CSV NEW_FILE [GEARBOX]","telemetry TOPIC FILE CONTEXT NEW_FILE","attach-faults CASE FAULTS NEW_FILE","attach-events CASE PACKAGE NEW_FILE","attach-workflow CASE PACKAGE NEW_FILE","remove-workflow CASE NEW_FILE","remove-reference CASE NEW_FILE","definition-match CASE CATALOG","recheck BEFORE AFTER [BEFORE_CONDITIONS AFTER_CONDITIONS]","recheck-html BEFORE AFTER NEW_HTML [BEFORE_CONDITIONS AFTER_CONDITIONS]","archive-signals CASE EARLIER LABEL NEW_FILE","signal-archive CASE","merge-digital CASE DIGITAL NEW_FILE","note CASE REVISION STEP_ID DISPOSITION TEXT NEW_FILE","html CASE NEW_HTML [CATALOG]"},mode="offline-only"};
         switch(args[1])
         {
             case "demo" when args.Length==2:return DiagnosticDossier.Demo();
             case "diff" when args.Length==4:return DossierComparison.Compare(DiagnosticDossier.Load(args[2]),DiagnosticDossier.Load(args[3]));
+            case "recheck" when args.Length is 4 or 6:return Recheck(args,4);
+            case "recheck-html" when args.Length is 5 or 7:
+                var recheck=Recheck(args,5);
+                DiagnosticDossier.SaveNewText(args[4],CruiseRecheckPlan.Html(recheck));
+                return new {source=recheck.Source,path=args[4],privacy="private-review-before-sharing"};
             case "review" when args.Length==3:return DiagnosticDossier.Review(DiagnosticDossier.Load(args[2]));
             case "cruise" when args.Length==5:
                 return Save(args[4],DiagnosticDossier.NewCruise(ReadSignalMatrix(args[2]),args[3]));
@@ -43,6 +48,10 @@ internal static class DossierCommands
             default:throw new ArgumentException("Ungültiger Aktenbefehl. dossier help zeigt die verfügbaren Befehle und Parameter.");
         }
     }
+
+    private static CruiseRecheckReview Recheck(string[] args,int conditionsIndex)=>
+        CruiseRecheckPlan.Review(DiagnosticDossier.Load(args[2]),DiagnosticDossier.Load(args[3]),
+            args.ElementAtOrDefault(conditionsIndex),args.ElementAtOrDefault(conditionsIndex+1));
 
     private static string ReadSignalMatrix(string path)
     {

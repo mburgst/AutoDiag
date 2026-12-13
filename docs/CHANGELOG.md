@@ -11,6 +11,7 @@
 - Die Diagnoseakte kann einen historischen Referenzstand desselben Profils mitsamt Originalzeit und berichteten ECU-Identitäten speichern. Widersprüche ergeben einen Journalhinweis, und der Revisionsvergleich zeigt die geänderte Referenzzuordnung. [Diagnoseakte](DIAGNOSTIC-DOSSIER.md)
 - Die Tempomatakte bietet eine akteneigene Vorschau für Signalkorrekturen mit getrenntem Übernahmeschritt. Teilentwürfe können bekannte Werte oder erfasste Phasenherkunft nicht stillschweigend entfernen. [Akteneditor und CLI](DIAGNOSTIC-DOSSIER.md)
 - Der Messwertplan kann einen lokalen Katalog exakt gegen die historische ECU-Referenz der Akte prüfen. Widersprüche, fehlende Identitäten und abweichende Profile erscheinen gesondert. Ein Treffer bleibt ein unbestätigter Kandidat und ist im privaten HTML-Bericht nachvollziehbar. [Definitionsabgleich](MEASUREMENT-DEFINITIONS.md)
+- Der GRA-Nachprüfplan in Desktop und CLI zeigt die Phasen beider Akten mit Herkunft und bekannten Eingabezeiten, dokumentiert die Standbedingungen und schlägt eine gezielte Prüfung vor. Der private HTML-Bericht kann den Plan aufnehmen. [Nachprüfplan](DIAGNOSTIC-DOSSIER.md#cruise-control-follow-up-plan)
 
 ## 0.2.0
 

@@ -668,6 +668,60 @@ Assert(RepeatEvidence.Review(flowRepeatBefore,DiagnosticDossier.NewCruise(Signal
 Reject(()=>RepeatEvidence.Review(flowRepeatBefore,flowRepeatAfter with{Context="unknown"}),"Repeat context mismatch rejected");
 Reject(()=>RepeatEvidence.Review(flowRepeatBefore,flowRepeatAfter with{Source="simulation"}),"Repeat source mismatch rejected");
 Assert(DossierComparison.Compare(flowRepeatBefore,flowRepeatAfter).RepeatSignals?.ChangedKnown==1,"Case diff includes normalized repeat review");
+{
+    const string fixtureProfile="0123456789abcdef0123456789abcdef";
+    const string conditions="Künstliche Standprobe <Test> · Zündung an · Motor aus · gleicher Katalog";
+    var started=new DateTimeOffset(2026,1,1,8,0,0,TimeSpan.Zero);
+    DigitalCapture Capture(bool response,DateTimeOffset time,string source="manual-unverified")=>
+        new("autodiag.digital.v2",source,"resume",
+            [new(0,false,false,"before",time),new(900,true,response,"during",time.AddSeconds(1)),new(2000,false,false,"after",time.AddSeconds(2))]);
+    var basis=DiagnosticDossier.NewCruise("step;channel;before;during;after\nbrake-pedal;01;0;1;0","automatic") with{VehicleProfileId=fixtureProfile};
+    var before=DiagnosticDossier.MergeDigital(basis,Capture(false,started));
+    var after=DiagnosticDossier.MergeDigital(basis,Capture(true,started.AddMinutes(10)));
+    var plan=CruiseRecheckPlan.Review(before,after,conditions," "+conditions+" ");
+    var resume=plan.Steps.Single(x=>x.Step=="resume");
+    Assert(plan.Schema=="autodiag.cruise-recheck.v1"&&plan.Source=="manual-unverified"&&plan.Setup.VehicleProfileId==fixtureProfile&&
+        plan.Setup.ConditionsState=="reported-same"&&plan.Setup.BeforeConditions==conditions,"Recheck preserves both explicit stand conditions and manual vehicle association");
+    Assert(resume.State=="later-expected-pattern"&&plan.Next.Id=="resume"&&plan.Preparation.Count==0,"A later plausible RESUME pattern leads to an independent recheck before general gaps");
+    Assert(plan.BeforeRevision==DiagnosticDossier.Review(before).EvidenceRevision&&plan.AfterRevision==DiagnosticDossier.Review(after).EvidenceRevision&&
+        plan.InhibitCheck.Id=="gra-inhibit"&&plan.Setup.ReferenceState=="undocumented","Comparison is tied to both revisions and keeps the separate inhibition check");
+    Assert(resume.Before.Source=="manual-unverified/digital"&&resume.Before.Channels.Single(x=>x.Address=="01").Phases[1] is
+        {State:"inactive",RelativeMilliseconds:900,EnteredAt:var t}&&t==started.AddSeconds(1)&&
+        resume.After.Channels.Single(x=>x.Address=="01").Phases[1].State=="active","Recheck carries the original per-phase value, relative time and UTC entry time");
+    Assert(plan.Steps.Single(x=>x.Step=="clutch") is {State:"not-applicable",After.Channels:[{Phases.Count:0}]},"Automatic transmission excludes clutch even when a step exists in the comparison");
+    Assert(CruiseRecheckPlan.Review(before,after).Next.Id=="capture-conditions"&&
+        CruiseRecheckPlan.Review(before,after,conditions,"Künstlich abweichend").Setup.ConditionsState=="reported-different","Unknown and changed stand conditions stay distinct");
+    Assert(CruiseRecheckPlan.Review(before,after with{Context="manual"}).Next.Id=="gearbox-context"&&
+        CruiseRecheckPlan.Review(before with{Context="unknown"},after with{Context="unknown"},conditions,conditions).Steps.Single(x=>x.Step=="clutch").State=="gearbox-required",
+        "Different gearboxes block the comparison and unknown applicability remains open");
+    Assert(CruiseRecheckPlan.Review(before,before,conditions,conditions).Next.Id=="same-revision","Opening identical evidence does not establish a follow-up");
+    var unchangedDigital=before with{Signals=before.Signals+"\nset;01;0;0;0"};
+    Assert(CruiseRecheckPlan.Review(before,unchangedDigital,conditions,conditions).Steps.Single(x=>x.Step=="resume").State=="same-documented-phases",
+        "A revision change can carry the exact same marked digital observation");
+    var earlierUnbound=before with{VehicleProfileId=null};
+    Assert(CruiseRecheckPlan.Review(earlierUnbound,after with{VehicleProfileId=null},conditions,conditions).Next.Id=="vehicle-profile","Unbound manual cases require independent vehicle assignment before interpretation");
+    Reject(()=>CruiseRecheckPlan.Review(before,after with{VehicleProfileId="11111111111111111111111111111111"}),"Recheck rejects different profile IDs");
+    Reject(()=>CruiseRecheckPlan.Review(before,DiagnosticDossier.Demo()),"Recheck refuses mixed simulations and manual inputs");
+    Reject(()=>CruiseRecheckPlan.Review(before,after,new string('X',CruiseRecheckPlan.MaxConditionsLength+1),conditions),"Recheck bounds operator-provided conditions");
+    Reject(()=>CruiseRecheckPlan.Review(before,after,"Test\nfalse line",conditions),"Recheck conditions cannot inject a report line");
+    var imported=DiagnosticDossier.MergeDigital(basis,Capture(true,started.AddMinutes(10),"offline-unverified"));
+    Assert(CruiseRecheckPlan.Review(before,imported,conditions,conditions).Steps.Single(x=>x.Step=="resume").State=="source-differs","A digital import and local manual entry retain different provenance");
+    var complete=Capture(true,started.AddMinutes(20));
+    var unavailable=complete with{Samples=[complete.Samples[0],complete.Samples[1] with{Engine=null,EngineReportedUnsupported=true},complete.Samples[2]]};
+    var unavailableCase=DiagnosticDossier.MergeDigital(basis,unavailable);
+    var support=CruiseRecheckPlan.Review(before,unavailableCase,conditions,conditions).Steps.Single(x=>x.Step=="resume");
+    Assert(support.State=="reported-unsupported"&&support.After.Channels.Single(x=>x.Address=="01").Phases[1].State=="reported-unsupported"&&
+        CruiseRecheckPlan.Review(before,basis,conditions,conditions).Steps.Single(x=>x.Step=="resume").State=="incomplete-evidence",
+        "Reported unsupported and unknown phases produce distinct follow-up steps");
+    Assert(plan.Steps.Single(x=>x.Step=="brake-pedal").After.Channels.Single().Phases.All(x=>x.EnteredAt is null&&x.RelativeMilliseconds is null),
+        "Matrix-only observations preserve unknown timing");
+    Assert(!ReportJson.Serialize(DossierComparison.Compare(before,after)).Contains("cruiseRecheck")&&
+        DossierComparison.Compare(before,after,includeCruiseRecheck:true).CruiseRecheck?.AfterRevision==plan.AfterRevision,
+        "Ordinary diff stays compatible and desktop opt-in shares the comparison");
+    var html=MeasurementAcquisitionPlan.CaseHtml(DiagnosticDossier.Review(after),MeasurementAcquisitionPlan.Review(after),plan);
+    Assert(html.Contains("GRA-Nachpr")&&html.Contains("&lt;Test&gt;")&&!html.Contains("<Test>"),"Private HTML includes the report and escapes manual conditions");
+    Reject(()=>MeasurementAcquisitionPlan.CaseHtml(DiagnosticDossier.Review(before),MeasurementAcquisitionPlan.Review(before),plan),"HTML rejects a recheck from another active revision");
+}
 
 // v0.9.17 correlation, deterministic telemetry lab and grouped navigation.
 var corrInput=EventRecording(Enumerable.Range(0,6).Select(i=>EventFrame(i,i*i,3*i*i+7)).ToArray());
@@ -1219,6 +1273,9 @@ try
     var newEntry=store.ArchiveReference(left.Id,fixtureCapture with{CapturedAt=fixtureTime.AddMinutes(2)},"Stationary test data","Later fixture");
     var switched=store.AttachDossierReference(associated,newEntry.Id);
     var caseDiff=DossierComparison.Compare(associated,switched);
+    var changedReference=CruiseRecheckPlan.Review(associated,switched,"Künstliche Standprobe","Künstliche Standprobe");
+    Assert(changedReference.Setup.ReferenceChange?.AfterEntryId==newEntry.Id&&changedReference.Next.Id=="reference-changed",
+        "Changed historical reference prompts identity and definition review before signal interpretation");
     Assert(caseDiff.EvidenceChanges.Count==0&&caseDiff.ReferenceChange is {Kind:"replaced"} change&&
         change.BeforeEntryId==selected.Id&&change.AfterEntryId==newEntry.Id,"Dossier comparison exposes a replaced reference even if signals and next check match");
     File.Move(referencePath,Path.Combine(dossierReferenceDir.FullName,"isolated.db"));

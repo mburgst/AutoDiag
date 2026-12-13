@@ -472,7 +472,20 @@
           </StackPanel></Border>
           <Border Classes="panel"><StackPanel Spacing="8"><TextBlock Classes="h2" Text="Gesamtbefund / Evidenz"/><TextBlock Text="{Binding DossierSummary}" TextWrapping="Wrap"/></StackPanel></Border>
           <Border Classes="panel"><StackPanel Spacing="8"><TextBlock Classes="h2" Text="Hypothesen und Gegenbefunde"/><TextBlock Classes="muted" Text="Qualitative Hinweise, keine Fehlerwahrscheinlichkeit. Gegenbefunde schließen intermittierende Fehler nicht aus." TextWrapping="Wrap"/><CheckBox IsChecked="{Binding ShowOpenHypotheses,Mode=TwoWay}" Content="Auch offene Hypothesen anzeigen"/><TextBlock Text="{Binding DossierHypotheses}" TextWrapping="Wrap"/></StackPanel></Border>
-          <Border Classes="panel" IsEnabled="{Binding DossierReady}"><StackPanel Spacing="8"><TextBlock Classes="h2" Text="Vergleich mit gespeicherter Akte"/><Button Content="Frühere Akte zum Vergleich öffnen" Click="CompareDossier_Click" HorizontalAlignment="Left"/><TextBlock Text="{Binding DossierDiff}" TextWrapping="Wrap"/></StackPanel></Border>
+          <Border Classes="panel" IsEnabled="{Binding DossierReady}"><StackPanel Spacing="8">
+            <TextBlock Classes="h2" Text="Vergleich mit gespeicherter Akte"/>
+            <Button Content="Frühere Akte zum Vergleich öffnen" Click="CompareDossier_Click" HorizontalAlignment="Left"/>
+            <Expander Header="GRA-Nachprüfplan" IsExpanded="True" IsVisible="{Binding DossierRecheckAvailable}">
+              <StackPanel Spacing="6">
+                <TextBlock Text="Standbedingungen für beide Akten festhalten. Zündung, Motorzustand, Bedienfolge, Quelle und Messwertdefinition angeben." TextWrapping="Wrap"/>
+                <TextBox Text="{Binding DossierRecheckBeforeConditions,Mode=TwoWay}" Watermark="Standbedingungen der früheren Akte" MaxLength="500"/>
+                <TextBox Text="{Binding DossierRecheckAfterConditions,Mode=TwoWay}" Watermark="Standbedingungen der aktuellen Akte" MaxLength="500"/>
+                <Button Content="Nachprüfplan aktualisieren" Command="{Binding DossierRefreshRecheckCommand}" HorizontalAlignment="Left"/>
+                <TextBox Text="{Binding DossierRecheckSummary,Mode=OneWay}" IsReadOnly="True" TextWrapping="Wrap" Height="220"/>
+              </StackPanel>
+            </Expander>
+            <TextBlock Text="{Binding DossierDiff}" TextWrapping="Wrap"/>
+          </StackPanel></Border>
         </StackPanel></ScrollViewer></TabItem>
         <TabItem Header="{Binding NavVirtualLab}"><ScrollViewer><StackPanel Margin="12,16,6,6" Spacing="12">
           <TextBlock Classes="h1" Text="Virtuelles ECU-Labor"/>

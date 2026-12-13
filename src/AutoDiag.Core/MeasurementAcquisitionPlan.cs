@@ -102,11 +102,17 @@ public static class MeasurementAcquisitionPlan
         var dossier=DiagnosticDossier.Review(input);
         return CaseHtml(dossier,FromCase(input,dossier,catalog));
     }
-    public static string CaseHtml(DossierReview dossier,AcquisitionReview plan)
+    public static string CaseHtml(DossierReview dossier,AcquisitionReview plan)=>CaseHtml(dossier,plan,null);
+
+    public static string CaseHtml(DossierReview dossier,AcquisitionReview plan,CruiseRecheckReview? recheck)
     {
         if(plan.DefinitionCheck is {} check&&(dossier.EvidenceRevision!=check.EvidenceRevision||dossier.ReferenceEvidence?.Snapshot.EntryId!=check.ReferenceEntryId))
             throw new InvalidDataException("Definitionsabgleich gehört zu einer anderen Aktenrevision oder Referenz.");
-        return WorkshopHtml.Render("AutoDiag · Diagnoseakte",dossier.Source,DiagnosticSession.Summary(DiagnosticSession.FromCase(dossier,plan))+"\n\nGesamtbefund\n"+DiagnosticDossier.Summary(dossier)+"\n\nMesswertplan\n"+Summary(plan)+"\n\nElektrische Prüfhilfe\n"+ElectricalReview.Summary(ElectricalReview.FromPlan(plan)));
+        if(recheck is not null&&(dossier.Topic!="cruise"||dossier.Source!=recheck.Source||dossier.EvidenceRevision!=recheck.AfterRevision))
+            throw new InvalidDataException("GRA-Nachprüfplan gehört zu einer anderen Aktenrevision.");
+        var body=DiagnosticSession.Summary(DiagnosticSession.FromCase(dossier,plan))+"\n\nGesamtbefund\n"+DiagnosticDossier.Summary(dossier)+"\n\nMesswertplan\n"+Summary(plan)+"\n\nElektrische Prüfhilfe\n"+ElectricalReview.Summary(ElectricalReview.FromPlan(plan));
+        if(recheck is not null)body+="\n\n"+CruiseRecheckPlan.Summary(recheck);
+        return WorkshopHtml.Render("AutoDiag · Diagnoseakte",dossier.Source,body);
     }
     public static string Summary(AcquisitionReview r)=>$"{r.Source} · {r.Topic} · Revision {r.EvidenceRevision[..12]}\nNächster Messhinweis: {r.Next?.Label??"–"} · {r.Next?.NextCheck??"Keine offene Messwerterfassung ausgewählt."}\n\n"+
         (r.DefinitionCheck is {} check?DossierDefinitionMatching.Summary(check)+"\n\n":"")+
