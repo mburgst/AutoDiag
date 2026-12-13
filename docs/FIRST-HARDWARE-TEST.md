@@ -11,6 +11,8 @@ Status: Windows offline build, worker and interface tests completed. The GD101 a
 
 Use **Hardware → Adapterprobe simulieren** to rehearse before the first approved connection. For the command line, use `probe-lab list`, `probe-lab run SCENARIO` or `probe-lab suite`. The rehearsal uses the same Open, Version, optional Voltage and Close sequence as the real probe, with synthetic bindings. It covers a missing voltage function, an API mismatch, voltages outside the accepted range, and failures during opening, reading and closing. The results remain in the simulator. The rehearsal is also part of `prepare-hardware.ps1 -SkipRegistryDiscovery`.
 
+The [development status](CODEX-STATUS.md) records the completed end-to-end offline rehearsal from an original test DLL through the packaged workers to the saved response and journal review. The underlying run files are kept locally outside Git.
+
 ## B. Individual supervised tests (each explicitly authorized)
 
 In GUI use the Hardware page. CLI equivalents, with the architecture from A:
