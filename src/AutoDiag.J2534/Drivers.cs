@@ -3,7 +3,10 @@ using System.Text;
 using Microsoft.Win32;
 namespace AutoDiag.J2534;
 public record Driver(string Id, string Name, string Vendor, string RegistryView, string Api, string LibraryPath, bool FileExists, string Architecture);
-public record ProbeResult(string Source, string DriverId, string Firmware, string DllVersion, string ApiVersion, string Status, double? SupplyVoltage=null, string? VoltageStatus=null);
+public record ProbeResult(string Source, string DriverId, string Firmware, string DllVersion, string ApiVersion, string Status, double? SupplyVoltage=null, string? VoltageStatus=null)
+{
+    public ProbeAssessment Assessment=>ProbeAssessment.Review(this);
+}
 public static class Drivers
 {
     public static IReadOnlyList<Driver> Discover()
@@ -58,7 +61,8 @@ public static class Drivers
         try {
             try {held=mutex.WaitOne(0);} catch(AbandonedMutexException) {held=true;throw new InvalidOperationException("Vorheriger Worker abgebrochen. Adapter manuell prüfen und neu verbinden.");}
             if(!held) throw new InvalidOperationException("Eine andere AutoDiag-Probe läuft bereits.");
-            if(!DriverInspection.Inspect(driver).Candidate)throw new InvalidOperationException("Statische DLL-Prüfung nicht bestanden.");
+            var inspection=DriverInspection.Inspect(driver);
+            if(!inspection.ProbeCandidate)throw new InvalidOperationException("Statische DLL-Prüfung für die Adapterprobe nicht bestanden. "+DriverInspection.Summary(inspection));
             var lib=NativeLibrary.Load(driver.LibraryPath);
             try {
                 T Export<T>(string name) where T:Delegate => Marshal.GetDelegateForFunctionPointer<T>(NativeLibrary.GetExport(lib,name));

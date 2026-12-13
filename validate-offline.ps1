@@ -18,6 +18,18 @@ Invoke-OfflineCheck 'checks' @('run','--project','tests/AutoDiag.Checks','-c','R
 $cli = @('run','--project','src/AutoDiag.Cli','-c','Release','--no-build','--')
 Invoke-OfflineCheck 'adapter-lab' ($cli + @('adapter-lab','suite'))
 Invoke-OfflineCheck 'lifecycle-lab' ($cli + @('lifecycle-lab','suite'))
+Invoke-OfflineCheck 'driver-file-check' ($cli + @('driver-file-check','src/AutoDiag.J2534/bin/Release/net10.0/AutoDiag.J2534.dll'))
+$pe = Get-Content -Raw -LiteralPath (Join-Path $logDir 'driver-file-check.stdout.txt') | ConvertFrom-Json
+if ($pe.source -ne 'offline-driver-file' -or -not $pe.isDll -or $pe.api -ne 'unregistered' -or
+    $pe.sha256 -notmatch '^[0-9A-F]{64}$' -or $pe.probeCandidate -or $pe.probeExports.requiredPresent -or
+    ($pe.probeExports.entries | Where-Object name -eq 'PassThruReadVersion').state -ne 'missing') {
+    throw "File inspection did not distinguish a managed DLL from a probe candidate. Private logs: $logDir"
+}
+Invoke-OfflineCheck 'probe-requires-explicit-confirmation' ($cli + @('probe','offline-test-placeholder')) -ExpectedExit 1
+$deniedProbe = Get-Content -Raw -LiteralPath (Join-Path $logDir 'probe-requires-explicit-confirmation.stderr.txt') | ConvertFrom-Json
+if ($deniedProbe.type -ne 'ArgumentException' -or $deniedProbe.error -notlike '*--confirm erforderlich*') {
+    throw "Unconfirmed probe did not stop at the public argument check. Private logs: $logDir"
+}
 Invoke-OfflineCheck 'uds-lab' ($cli + @('lab','suite'))
 Invoke-OfflineCheck 'reference-comparison' ($cli + @('reference-compare','examples/reference-baseline-demo.json','examples/reference-candidate-demo.json'))
 Invoke-OfflineCheck 'reference-plan' ($cli + @('reference-plan','examples/reference-baseline-demo.json','cruise'))

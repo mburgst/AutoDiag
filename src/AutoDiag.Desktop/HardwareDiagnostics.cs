@@ -23,7 +23,7 @@ public sealed partial class MainViewModel
     public string RealFaultText{get=>_realFaultText;private set{_realFaultText=value;Notify();Notify(nameof(FilteredStandardFaults));Notify(nameof(StandardFaultSummary));}}
     public ICommand SnapshotCommand{get;private set;}=null!;
     public ICommand ReadDtcCommand{get;private set;}=null!;
-    private void InitializeHardwareDiagnostics(){InitializeAdapterLab();InitializeHardwareCancellation();RouteCommand=new ActionCommand(async _=>await QueryRoute());DriverCheckCommand=new ActionCommand(async _=>await CheckDriver());SnapshotCommand=new ActionCommand(async _=>await QueryEcu(false));ReadDtcCommand=new ActionCommand(async _=>await QueryEcu(true));}
+    private void InitializeHardwareDiagnostics(){InitializeAdapterLab();InitializeHardwareCancellation();InitializeDriverFileInspection();RouteCommand=new ActionCommand(async _=>await QueryRoute());DriverCheckCommand=new ActionCommand(async _=>await CheckDriver());SnapshotCommand=new ActionCommand(async _=>await QueryEcu(false));ReadDtcCommand=new ActionCommand(async _=>await QueryEcu(true));}
     private void InvalidateHardware(){_lastFaultReport=null;RealFaultText="Kein aktueller gültiger Mode-03-Befund.";_probedDriverId=null;_snapshotDriverId=null;_routeDriverId=null;ConfirmStationary=false;Notify(nameof(HardwareChecklist));}
     private async Task CheckDriver()
     {
@@ -38,8 +38,8 @@ public sealed partial class MainViewModel
             if(SelectedDriver?.Id!=driver.Id||WorkerPath!=path)throw new InvalidOperationException("Treiber oder Worker geändert.");
             var info=JsonSerializer.Deserialize<DriverInspectionResult>(r.Output,ReportJson.Options)??throw new InvalidDataException("Leere Antwort.");
             if(info.DriverId!=driver.Id||info.Source!="offline-driver-inspection")throw new InvalidDataException("Falscher Prüftyp.");
-            if(!info.Candidate)InvalidateHardware();
-            PreflightText=info.Detail+"\nPE: "+info.PeArchitecture+" · API: "+info.Api+"\nSHA256: "+(info.Sha256??"nicht verfügbar");
+            if(!info.ProbeCandidate)InvalidateHardware();
+            PreflightText=DriverInspection.Summary(info);
         }catch(Exception ex){HandleHardwareFailure(ex);InvalidateHardware();PreflightText="Treiberprüfung fehlgeschlagen: "+ex.Message;}finally{EndHardware();}
     }
     private async Task QueryRoute()

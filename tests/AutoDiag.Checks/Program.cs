@@ -209,6 +209,59 @@ var invalidDriverFile=Path.GetTempFileName();try{
     Assert(!DriverInspection.Inspect(badDriver).Candidate,"Malformed DLL cannot pass static inspection");
     Assert(!DriverInspection.Inspect(badDriver with{LibraryPath="relative.dll"}).Candidate,"Relative DLL path rejected");
 }finally{File.Delete(invalidDriverFile);}
+{
+    string arch=System.Runtime.InteropServices.RuntimeInformation.ProcessArchitecture.ToString().ToLowerInvariant();
+    string inspectionPath=Path.GetTempFileName();
+    try
+    {
+        var registered=new Driver("registry-fixture","Test","fixture","Registry32","04.04",inspectionPath,true,arch);
+        var image=ProbePeFixture.Create(arch,ProbePeFixture.Names);
+        File.WriteAllBytes(inspectionPath,image);
+        var file=DriverInspection.InspectFile(inspectionPath);
+        Assert(file.Source=="offline-driver-file"&&file.IsDll&&file.Api=="unregistered"&&file.PeArchitecture==arch&&
+            file.ProbeExports is {RequiredPresent:true}&&!file.Candidate&&!file.ProbeCandidate,"Standalone DLL check finds the architecture and exports without assigning registry compatibility");
+        Assert(file.Sha256==Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(image)),"DLL SHA-256 describes the inspected fixture bytes");
+        var inspection=DriverInspection.Inspect(registered);
+        Assert(inspection.Candidate&&inspection.ProbeCandidate&&inspection.ProbeExports?.Entries.All(x=>x.State=="named")==true,"All probe entry points present on a matching registered fixture");
+        Assert(!DriverInspection.Inspect(registered with{Api="05.00"}).ProbeCandidate,"API 05.00 stays ineligible for a 04.04 probe");
+        Assert(!DriverInspection.Inspect(registered with{Architecture=arch=="x86"?"x64":"x86"}).ProbeCandidate,"Architecture mismatch stays ineligible for a probe");
+        foreach(string other in new[]{"x86","x64","arm64"})
+        {
+            File.WriteAllBytes(inspectionPath,ProbePeFixture.Create(other,ProbePeFixture.Names));
+            Assert(DriverInspection.InspectFile(inspectionPath).PeArchitecture==other,"Offline PE reader detects "+other+" without an architecture-matched process");
+        }
+        File.WriteAllBytes(inspectionPath,ProbePeFixture.Create(arch,"PassThruClose","PassThruOpen"));
+        Assert(DriverInspection.Inspect(registered) is {Candidate:true,ProbeCandidate:false,ProbeExports.RequiredPresent:false},"Missing ReadVersion blocks probe before the loader");
+        File.WriteAllBytes(inspectionPath,ProbePeFixture.Create(arch,"PassThruClose","PassThruOpen","PassThruReadVersion"));
+        Assert(DriverInspection.Inspect(registered) is {ProbeCandidate:true,ProbeExports.Entries:[_,_,_,{Name:"PassThruIoctl",State:"missing",Required:false}]},
+            "Missing optional voltage export still permits a version-only probe");
+        void ChangeTarget(byte[] fixture,int index,int rva)=>System.Buffers.Binary.BinaryPrimitives.WriteInt32LittleEndian(fixture.AsSpan(ProbePeFixture.FirstTarget+index*4),rva);
+        ChangeTarget(image,0,0x1140);
+        System.Text.Encoding.ASCII.GetBytes("FixtureTarget.PassThruClose",image.AsSpan(ProbePeFixture.ForwarderText));
+        File.WriteAllBytes(inspectionPath,image);
+        Assert(DriverInspection.Inspect(registered) is {ProbeCandidate:true,ProbeExports.Entries:[_,{Name:"PassThruClose",State:"forwarded"},_,_]},
+            "A declared forwarder is visible and no target DLL is loaded");
+        ChangeTarget(image,1,0x1180);
+        File.WriteAllBytes(inspectionPath,image);
+        Assert(DriverInspection.Inspect(registered) is {ProbeCandidate:false,ProbeExports.Entries:[_,_,_,{Name:"PassThruIoctl",State:"invalid-target"}]},
+            "Non-executable voltage target blocks probe rather than masquerading as a missing optional export");
+        image[ProbePeFixture.FirstOrdinal]=0xff;
+        File.WriteAllBytes(inspectionPath,image);
+        Assert(DriverInspection.Inspect(registered) is {Candidate:true,ProbeCandidate:false,ProbeExports.State:"invalid"},
+            "Corrupt export ordinal fails probe without confusing the PE and registry result");
+    }
+    finally{File.Delete(inspectionPath);}
+    var sample=new ProbeResult("hardware-probe","fixture","test-fw","test-dll","04.04","fixture",12.5,"ok");
+    Assert(sample.Assessment.State=="within-development-limits"&&
+        (sample with{SupplyVoltage=11.8}).Assessment.State=="within-development-limits"&&
+        (sample with{SupplyVoltage=15.5}).Assessment.State=="within-development-limits","Synthetic probe status retains the existing inclusive development bounds");
+    Assert((sample with{SupplyVoltage=11.799}).Assessment.State=="voltage-out-of-range"&&
+        (sample with{SupplyVoltage=15.501}).Assessment.State=="voltage-out-of-range"&&
+        (sample with{SupplyVoltage=double.NaN}).Assessment.State=="voltage-out-of-range","Voltage outside the range or non-finite keeps the next step blocked");
+    Assert((sample with{VoltageStatus="unsupported",SupplyVoltage=null}).Assessment.State=="voltage-unavailable","Unavailable voltage stays distinct from a measured value");
+    Assert((sample with{ApiVersion="05.00"}).Assessment.State=="api-mismatch"&&
+        (sample with{Source="simulation"}).Assessment.State=="invalid-source","API and evidence source require separate accepted values");
+}
 Console.WriteLine("All v0.8 checks passed.");
 
 // v0.9: offline backup/restore and minimal operational metadata.

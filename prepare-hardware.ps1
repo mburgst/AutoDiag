@@ -1,4 +1,4 @@
-param([ValidateSet('x86','x64','arm64')][string]$Architecture='x86')
+param([ValidateSet('x86','x64','arm64')][string]$Architecture='x86',[switch]$SkipRegistryDiscovery)
 $ErrorActionPreference = 'Stop'
 Set-Location $PSScriptRoot
 if ($env:OS -ne 'Windows_NT') { throw 'Windows is required for the GD101 worker.' }
@@ -28,6 +28,10 @@ if ($status.version -ne $version -or $status.nativeMessageSize -ne 4152 -or $sta
 Invoke-Logged 'adapter-lab' $worker @('adapter-lab','suite')
 Invoke-Logged 'lifecycle-lab' $worker @('lifecycle-lab','suite')
 Invoke-Logged 'reference-compare' $worker @('reference-compare','examples/reference-baseline-demo.json','examples/reference-candidate-demo.json')
-Invoke-Logged 'drivers' $worker @('drivers')
+if ($SkipRegistryDiscovery) {
+    Write-Host 'Registry discovery skipped.'
+} else {
+    Invoke-Logged 'drivers' $worker @('drivers')
+}
 Write-Host "Preflight completed; private logs: $logDir"
 Write-Host 'No adapter was opened and no vehicle request was issued. Review logs before sharing.'

@@ -82,13 +82,17 @@ public sealed partial class MainViewModel
             var inspection=await RunHardwareWorker(path,["driver-check",driver.Id],TimeSpan.FromSeconds(10));
             if(inspection.ExitCode!=0)throw new IOException(inspection.Error);
             var candidate=JsonSerializer.Deserialize<DriverInspectionResult>(inspection.Output,ReportJson.Options)??throw new InvalidDataException("Leere Treiberprüfung.");
-            if(!candidate.Candidate||candidate.DriverId!=driver.Id||candidate.Source!="offline-driver-inspection"||SelectedDriver?.Id!=driver.Id||WorkerPath!=path)throw new InvalidOperationException("Statische Treiberprüfung nicht bestanden; keine native Probe.");
+            if(candidate.DriverId!=driver.Id||candidate.Source!="offline-driver-inspection"||SelectedDriver?.Id!=driver.Id||WorkerPath!=path)
+                throw new InvalidDataException("Falsche oder veraltete statische Treiberprüfung.");
+            PreflightText=DriverInspection.Summary(candidate);
+            if(!candidate.ProbeCandidate)throw new InvalidOperationException("Statische DLL-Prüfung für die Adapterprobe nicht bestanden. Details stehen im Prüfergebnis.");
             var result=await RunHardwareWorker(path,["_probe-worker",driver.Id,"--internal-worker"],TimeSpan.FromSeconds(35));
             HardwareToken.ThrowIfCancellationRequested();if(result.ExitCode!=0)throw new InvalidOperationException(result.Error);
             var p=JsonSerializer.Deserialize<ProbeResult>(result.Output,ReportJson.Options)??throw new InvalidDataException("Leere Probe-Antwort.");
             if(p.Source!="hardware-probe"||p.DriverId!=driver.Id||SelectedDriver?.Id!=driver.Id||WorkerPath!=path)throw new InvalidDataException("Falsche oder veraltete Worker-Antwort.");
-            if(p.ApiVersion.Trim()=="04.04"&&p.VoltageStatus=="ok"&&p.SupplyVoltage is double supply&&supply>=11.8&&supply<=15.5)_probedDriverId=driver.Id;
-            ProbeStatus=$"Adapterantwort · keine ECU-Diagnose\nFirmware: {p.Firmware}\nDLL: {p.DllVersion} · API: {p.ApiVersion}\nOBD-Versorgung: {(p.SupplyVoltage is double v?v.ToString("F2",CultureInfo.CurrentCulture)+" V": "nicht verfügbar")} ({p.VoltageStatus})";
+            var assessment=p.Assessment;
+            if(assessment.State=="within-development-limits")_probedDriverId=driver.Id;
+            ProbeStatus=$"Adapterantwort · keine ECU-Diagnose\n{assessment.Detail}\nFirmware: {p.Firmware}\nDLL: {p.DllVersion} · API: {p.ApiVersion}\nOBD-Versorgung: {(p.SupplyVoltage is double v?v.ToString("F2",CultureInfo.CurrentCulture)+" V": "nicht verfügbar")} ({p.VoltageStatus})";
         }catch(Exception ex){HandleHardwareFailure(ex);InvalidateHardware();ProbeStatus="Hardwareprobe fehlgeschlagen: "+ex.Message;}finally{EndHardware();}
     }
 }
