@@ -63,15 +63,23 @@ internal static class ProbeExports
     private static string Target(PEReader pe,DirectoryEntry directory,int address)
     {
         if(address==0)return "missing";
-        var data=pe.GetSectionData(address);
-        if(data.Length==0)return "invalid-target";
+        if(address<0)return "invalid-target";
         long offset=(long)address-directory.RelativeVirtualAddress;
         if(offset<0||offset>=directory.Size)
         {
-            int section=pe.PEHeaders.GetContainingSectionIndex(address);
-            return section>=0&&pe.PEHeaders.SectionHeaders[section].SectionCharacteristics.HasFlag(SectionCharacteristics.MemExecute)
-                ?"named":"invalid-target";
+            int index=pe.PEHeaders.GetContainingSectionIndex(address);
+            if(index<0)return "invalid-target";
+            var section=pe.PEHeaders.SectionHeaders[index];
+            if(!section.SectionCharacteristics.HasFlag(SectionCharacteristics.MemExecute)||section.SizeOfRawData<0)
+                return "invalid-target";
+            long sectionOffset=(long)address-section.VirtualAddress;
+            // A virtual address can be inside an executable section without any corresponding file bytes.
+            if(sectionOffset>=section.SizeOfRawData&&sectionOffset<section.VirtualSize)
+                return "virtual-executable-target";
+            return pe.GetSectionData(address).Length>0?"named":"invalid-target";
         }
+        var data=pe.GetSectionData(address);
+        if(data.Length==0)return "invalid-target";
         int length=(int)Math.Min(Math.Min(directory.Size-offset,data.Length),4096);
         var target=data.GetContent(0,length).AsSpan();
         int end=target.IndexOf((byte)0);

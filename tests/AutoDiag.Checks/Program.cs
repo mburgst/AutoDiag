@@ -278,6 +278,24 @@ var invalidDriverFile=Path.GetTempFileName();try{
         File.WriteAllBytes(inspectionPath,image);
         Assert(DriverInspection.Inspect(registered) is {ProbeCandidate:false,ProbeExports.Entries:[_,_,_,{Name:"PassThruIoctl",State:"invalid-target"}]},
             "Non-executable voltage target blocks probe rather than masquerading as a missing optional export");
+        var virtualOnly=ProbePeFixture.Create(arch,0x200,0,ProbePeFixture.Names);
+        File.WriteAllBytes(inspectionPath,virtualOnly);
+        var runtimeDependent=DriverInspection.Inspect(registered);
+        Assert(runtimeDependent is {Candidate:true,ProbeCandidate:false,ProbeExports.State:"read"}&&
+            runtimeDependent.ProbeExports.Entries.All(x=>x.State=="virtual-executable-target"),
+            "All export addresses in a zero-raw executable section have a distinct blocked status");
+        Assert(DriverInspection.Summary(runtimeDependent).Contains("virtuellen Bereich ohne Dateidaten")&&
+            DriverInspection.Summary(runtimeDependent).Contains("Adapterprobe gesperrt"),"Static summary explains why virtual export targets do not qualify");
+        var partlyVirtual=ProbePeFixture.Create(arch,0x300,0x200,ProbePeFixture.Names);
+        ChangeTarget(partlyVirtual,1,0x2240);
+        File.WriteAllBytes(inspectionPath,partlyVirtual);
+        Assert(DriverInspection.Inspect(registered) is
+            {ProbeCandidate:false,ProbeExports.RequiredPresent:true,ProbeExports.Entries:[_,_,_,{Name:"PassThruIoctl",State:"virtual-executable-target"}]},
+            "A declared voltage export in the virtual tail blocks the probe even when required targets are readable");
+        ChangeTarget(partlyVirtual,1,0x2900);
+        File.WriteAllBytes(inspectionPath,partlyVirtual);
+        Assert(DriverInspection.Inspect(registered) is {ProbeCandidate:false,ProbeExports.Entries:[_,_,_,{Name:"PassThruIoctl",State:"invalid-target"}]},
+            "An unmapped address still produces an invalid target");
         image[ProbePeFixture.FirstOrdinal]=0xff;
         File.WriteAllBytes(inspectionPath,image);
         Assert(DriverInspection.Inspect(registered) is {Candidate:true,ProbeCandidate:false,ProbeExports.State:"invalid"},

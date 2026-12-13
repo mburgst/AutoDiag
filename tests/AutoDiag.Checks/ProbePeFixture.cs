@@ -7,7 +7,9 @@ internal static class ProbePeFixture
     public const int FirstTarget=0x428,FirstOrdinal=0x470,ForwarderText=0x540;
     public static readonly string[] Names=["PassThruClose","PassThruIoctl","PassThruOpen","PassThruReadVersion"];
 
-    public static byte[] Create(string architecture,params string[] exports)
+    public static byte[] Create(string architecture,params string[] exports)=>Create(architecture,0x200,0x200,exports);
+
+    public static byte[] Create(string architecture,int codeVirtualSize,int codeRawSize,params string[] exports)
     {
         var image=new byte[0x800];
         const int pe=0x80,optional=pe+24,edata=0x400,exportRva=0x1000;
@@ -22,8 +24,8 @@ internal static class ProbePeFixture
         int directories=optional+(pe32?96:112);
         U32(directories-4,16);
         U32(directories,exportRva);U32(directories+4,0x180);
-        Section(optional+optionalSize,".edata",exportRva,edata,0x40000040);
-        Section(optional+optionalSize+40,".text",0x2000,0x600,0x60000020);
+        Section(optional+optionalSize,".edata",exportRva,edata,0x200,0x200,0x40000040);
+        Section(optional+optionalSize+40,".text",0x2000,codeRawSize==0?0:0x600,codeVirtualSize,codeRawSize,0x60000020);
 
         U32(edata+16,1);
         U32(edata+20,exports.Length);U32(edata+24,exports.Length);
@@ -40,10 +42,10 @@ internal static class ProbePeFixture
 
         void U16(int position,int value)=>BinaryPrimitives.WriteUInt16LittleEndian(image.AsSpan(position),(ushort)value);
         void U32(int position,int value)=>BinaryPrimitives.WriteInt32LittleEndian(image.AsSpan(position),value);
-        void Section(int position,string name,int virtualAddress,int rawOffset,int characteristics)
+        void Section(int position,string name,int virtualAddress,int rawOffset,int virtualSize,int rawSize,int characteristics)
         {
             Encoding.ASCII.GetBytes(name,image.AsSpan(position));
-            U32(position+8,0x200);U32(position+12,virtualAddress);U32(position+16,0x200);U32(position+20,rawOffset);U32(position+36,characteristics);
+            U32(position+8,virtualSize);U32(position+12,virtualAddress);U32(position+16,rawSize);U32(position+20,rawOffset);U32(position+36,characteristics);
         }
     }
 }

@@ -47,6 +47,7 @@ Record engine code, gearbox (manual/automatic), exact ECU identity and software 
 
 - Missing driver: verify installation, registry view, API and absolute DLL path.
 - Architecture mismatch: publish correct worker, not a random replacement DLL.
+- Export target in an executable virtual range without corresponding file bytes: AutoDiag reports `virtual-executable-target` and keeps the probe blocked. The export directory declares an address in the image. This file layout leaves the callable entry point and ABI unverified. Keep the existing DLL and record its hash for manufacturer follow-up.
 - Native worker timeout: no automatic retry; ensure worker exited, inspect connection, then manually reconnect if appropriate.
 - Unsupported/unstable voltage: no ECU queries; check vehicle supply.
 - No route reply: protocol, filter, ignition and adapter behavior are open hypotheses; not proof of a defective ECU or cruise switch.

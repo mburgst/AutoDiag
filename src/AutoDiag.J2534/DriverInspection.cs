@@ -69,10 +69,13 @@ public static class DriverInspection
             x.Name+(x.Required?"":" (Spannungsabfrage)")+" · "+(x.State switch
             {
                 "named"=>"deklariert", "forwarded"=>"weitergeleitet, Ziel offen", "missing"=>"fehlt",
+                "virtual-executable-target"=>"Ziel im ausführbaren virtuellen Bereich ohne Dateidaten",
                 "invalid-target"=>"ungültiger Verweis", _=>"nicht auswertbar"
             })));
+        string blocked=exports?.Entries.Any(x=>x.State=="virtual-executable-target")==true
+            ?"\nAdapterprobe gesperrt. Die Datei enthält an diesen Zieladressen keinen statisch prüfbaren Einstiegspunkt.":"";
         return report.Detail+"\nPE "+report.PeArchitecture+" · "+(report.IsDll?"DLL":"kein DLL-Abbild")+" · API "+(report.Api=="unregistered"?"unregistriert":report.Api)+
-            "\nSHA-256 "+(report.Sha256??"unbekannt")+"\n"+entries+
+            "\nSHA-256 "+(report.Sha256??"unbekannt")+"\n"+entries+blocked+
             "\nHerstellervertrauen, tatsächliche Treiber-ABI und Adapter bleiben separat zu prüfen.";
     }
 }
