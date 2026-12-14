@@ -1,1 +1,18 @@
-<Project Sdk="Microsoft.NET.Sdk"><PropertyGroup><OutputType>WinExe</OutputType></PropertyGroup><ItemGroup><PackageReference Include="Avalonia" Version="11.3.23"/><PackageReference Include="Avalonia.Desktop" Version="11.3.23"/><PackageReference Include="Avalonia.Themes.Fluent" Version="11.3.23"/></ItemGroup><ItemGroup><ProjectReference Include="../AutoDiag.Core/AutoDiag.Core.csproj"/><ProjectReference Include="../AutoDiag.J2534/AutoDiag.J2534.csproj"/></ItemGroup><ItemGroup><ProjectReference Include="../AutoDiag.History/AutoDiag.History.csproj"/></ItemGroup></Project>
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <ApplicationIcon>Assets/AutoDiag.ico</ApplicationIcon>
+  </PropertyGroup>
+  <ItemGroup>
+    <AvaloniaResource Include="Assets/AutoDiag.ico" />
+    <AvaloniaResource Include="Assets/AutoDiag.png" />
+    <PackageReference Include="Avalonia" Version="11.3.23" />
+    <PackageReference Include="Avalonia.Desktop" Version="11.3.23" />
+    <PackageReference Include="Avalonia.Themes.Fluent" Version="11.3.23" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="../AutoDiag.Core/AutoDiag.Core.csproj" />
+    <ProjectReference Include="../AutoDiag.J2534/AutoDiag.J2534.csproj" />
+    <ProjectReference Include="../AutoDiag.History/AutoDiag.History.csproj" />
+  </ItemGroup>
+</Project>

@@ -2,6 +2,7 @@
 
 ## Unveröffentlicht nach v0.9.26
 
+- AutoDiag hat ein eigenes Symbol mit Fahrzeugfront und Messkurve für die Windows-EXE, die Taskleiste, das Fenster und den App-Header.
 - Erster vollständiger Windows-Release-Build und ausgeführte C#-Regressionen. Erwartung zum Datenschutzfehler und Prüfung des gerenderten HTML-Texts korrigiert, Nullable-Warnungen an den Validierungspfaden bereinigt.
 - Einspaltig scrollbare Desktop-Navigation, lesbare Kopfzeile im hellen Theme und bereinigtes Binding bei leerer Journal-Auswahl. Tatsächlicher Offline-UI-Test mit Simulation, Akte, Erfassung, CSV, Sicherung und Wiederherstellung. [Prüfprotokoll](CODEX-STATUS.md)
 - Die geführte Tempomatakte bietet gezielte Auswahl des Prüfschritts. Neue manuelle Digitalaufnahmen protokollieren Eingabezeit und gemeldete Nichtunterstützung je Beobachtung. Altaufnahmen behalten ihr Schema und ihre bisherige Zeitsemantik. [Geführte Standprüfung](GUIDED-RECOVERY.md)

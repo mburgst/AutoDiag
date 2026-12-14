@@ -1,4 +1,4 @@
-<Window xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:local="using:AutoDiag.Desktop" x:Class="AutoDiag.Desktop.MainWindow" x:CompileBindings="False" Title="{Binding ShellTitle}" WindowStartupLocation="CenterScreen" Width="1180" Height="790" MinWidth="900" MinHeight="650">
+<Window xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:local="using:AutoDiag.Desktop" x:Class="AutoDiag.Desktop.MainWindow" x:CompileBindings="False" Title="{Binding ShellTitle}" Icon="/Assets/AutoDiag.ico" WindowStartupLocation="CenterScreen" Width="1180" Height="790" MinWidth="900" MinHeight="650">
   <Window.KeyBindings><KeyBinding Gesture="Ctrl+K" Command="{Binding ToggleLauncherCommand}"/></Window.KeyBindings>
   <Window.Styles>
     <Style Selector="TextBlock.h1"><Setter Property="FontSize" Value="26"/><Setter Property="FontWeight" Value="SemiBold"/></Style>
@@ -11,7 +11,14 @@
     <ThemeVariantScope Grid.Row="0" RequestedThemeVariant="Dark">
     <Border Background="#17283D" Padding="22,15">
       <Grid ColumnDefinitions="*,Auto,Auto,Auto">
-        <StackPanel><TextBlock Text="AutoDiag" FontSize="25" FontWeight="Bold" Foreground="#F3F7FD"/><TextBlock Text="{Binding ShellSubtitle}" FontSize="11" Foreground="#A8BBD3"/></StackPanel>
+        <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
+          <Image Source="/Assets/AutoDiag.png" Width="48" Height="48" VerticalAlignment="Center"
+                 RenderOptions.BitmapInterpolationMode="HighQuality"/>
+          <StackPanel Grid.Column="1" VerticalAlignment="Center">
+            <TextBlock Text="AutoDiag" FontSize="25" FontWeight="Bold" Foreground="#F3F7FD"/>
+            <TextBlock Text="{Binding ShellSubtitle}" FontSize="11" Foreground="#A8BBD3"/>
+          </StackPanel>
+        </Grid>
         <Border Grid.Column="1" Background="#523C1C" Padding="12,7" CornerRadius="6" VerticalAlignment="Center" Margin="0,0,14,0"><TextBlock Text="{Binding ShellSafety}" Foreground="#FFD68B" FontWeight="SemiBold"/></Border>
         <Button Grid.Column="2" Content="{Binding NavigationButton}" ToolTip.Tip="Ctrl+K" Command="{Binding ToggleLauncherCommand}" VerticalAlignment="Center" Margin="0,0,8,0"/><Button Grid.Column="3" Content="{Binding ShellTheme}" Command="{Binding ThemeCommand}" VerticalAlignment="Center"/>
       </Grid>
