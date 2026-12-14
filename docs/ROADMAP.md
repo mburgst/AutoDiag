@@ -2,6 +2,8 @@
 
 ## Nach v0.9.26 — aktive Prioritäten
 
+- GD101 V2.3 lässt sich mit dem geprüften x86-Treiber bis zur Bestätigung vorbereiten. Der nächste getrennt freizugebende Schritt ist die einmalige Adapterprobe mit Version, Versorgungsspannung und dokumentiertem Schließen. Fahrzeugkommunikation und reale GRA-Signale bleiben offen.
+
 - Windows-Offline-Baseline ausgeführt. Release-Build der vollständigen Solution, C#-Suite, Offline-CLI und die zentralen Avalonia-Abläufe auf Mindestgröße wurden praktisch geprüft. Prüfumfang und offene UI-Szenarien stehen im [Entwicklungsstand](CODEX-STATUS.md).
 - Die geführte GRA-Erfassung unterstützt die gezielte Auswahl offener Schritte, UTC-Eingabezeiten und ausdrücklich gemeldete Nichtunterstützung. Standprüfungen bleiben an die ursprüngliche Aktenrevision gebunden. Diagnoseakten können ausdrücklich einer stabilen lokalen SQLite-Profil-ID zugeordnet werden. Die physische Fahrzeugidentität erfordert unabhängige Evidenz.
 - Unabhängige Referenzaufnahmen lassen sich ausdrücklich demselben lokalen Profil zuordnen. In der Fahrzeughistorie sind ein symptombezogener Plan aus einer Aufnahme und ein zeitlicher Vergleich bei gleichem Werkzeug, Kontext und gleicher Provenienz verfügbar. Der Ablauf verwendet die dokumentierte Originalzeit und bindet keine Live-Routen.

@@ -16,7 +16,7 @@
 - Eine gespeicherte Adapterantwort und ein Worker-Journal lassen sich gemeinsam oder einzeln offline prüfen. Der Bericht hält Spannungsstatus, Phasenabschluss und Dateizuordnung getrennt fest. [Erstinbetriebnahme](FIRST-HARDWARE-TEST.md)
 - Die GD101-Trockenübung prüft zwölf synthetische Szenarien mit derselben Phasenfolge wie die Adapterprobe. Desktop und CLI zeigen auch fehlende Spannungswerte und kombinierte Lese- und Schließfehler. [Erstinbetriebnahme](FIRST-HARDWARE-TEST.md)
 - Vor der ersten Adapterprobe merkt der Desktop die statisch geprüfte registrierte DLL mit Pfad und SHA-256 vor. Der Worker prüft die Werte vor dem Laden erneut. Der Fingerabdruck bleibt in der gespeicherten Probeantwort nachvollziehbar. [Erstinbetriebnahme](FIRST-HARDWARE-TEST.md)
-- Die statische Treiberprüfung weist Exportziele in ausführbaren virtuellen Bereichen ohne Dateidaten gesondert aus. AutoDiag zeigt für die installierte GODIAG-DLL den konkreten Prüfblocker. Die Vorprüfung erteilt für solche Ziele keine Freigabe.
+- Die statische Treiberprüfung weist virtuelle Exportziele ohne Dateidaten gesondert aus. Für die in der Windows-Sandbox untersuchte GODIAG-DLL V2.3 kann der x86-Worker die Adapterprobe vorbereiten. Registrierung, Pfad, SHA-256 und vier Exportbefunde müssen passen. Erst nach ausdrücklicher Bestätigung prüft der Worker beim Laden alle vier Ziele erneut.
 
 ## 0.2.0
 
