@@ -11,8 +11,15 @@ public record DriverInspectionResult(string Source,string DriverId,string Api,st
     public string? RegisteredLibraryPath{get;init;}
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public bool? MatchesExpectedSha256{get;init;}
-    public bool ProbeCandidate=>Candidate&&ProbeExports is {RequiredPresent:true} exports&&
-        exports.Entries.Any(x=>x.Name=="PassThruIoctl"&&x.State is "missing" or "named" or "forwarded");
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public string? LoaderEvidence { get; init; }
+    public bool ProbeCandidate => LoaderEvidence switch
+    {
+        Gd101LoaderReview.Evidence => Gd101LoaderReview.Matches(this),
+        null => Candidate && ProbeExports is { RequiredPresent: true } exports &&
+            exports.Entries.Any(x => x.Name == "PassThruIoctl" && x.State is "missing" or "named" or "forwarded"),
+        _ => false
+    };
 }
 
 public static class DriverInspection
@@ -58,8 +65,11 @@ public static class DriverInspection
         var exports=dll?ProbeExports.Inspect(pe):null;
         string detail=driver is null?"Dateiprüfung ohne Registry-Zuordnung.":
             candidate?"PE/DLL und Prozessarchitektur plausibel.":"API, DLL-Format oder Architektur passt nicht zum aktuellen Prozess.";
-        return new(source,id,api,discovered,machine,dll,hash,match,candidate,detail)
+        var report = new DriverInspectionResult(source,id,api,discovered,machine,dll,hash,match,candidate,detail)
             {ProbeExports=exports,RegisteredLibraryPath=driver?.LibraryPath};
+        return Gd101LoaderReview.Matches(report)
+            ? report with { LoaderEvidence = Gd101LoaderReview.Evidence }
+            : report;
     }
 
     public static string Summary(DriverInspectionResult report)
@@ -72,10 +82,14 @@ public static class DriverInspection
                 "virtual-executable-target"=>"Ziel im ausführbaren virtuellen Bereich ohne Dateidaten",
                 "invalid-target"=>"ungültiger Verweis", _=>"nicht auswertbar"
             })));
-        string blocked=exports?.Entries.Any(x=>x.State=="virtual-executable-target")==true
-            ?"\nAdapterprobe gesperrt. Die Datei enthält an diesen Zieladressen keinen statisch prüfbaren Einstiegspunkt.":"";
+        string review = "";
+        if (report.LoaderEvidence == Gd101LoaderReview.Evidence && report.ProbeCandidate)
+            review = "\nGD101 V2.3 erkannt. Alle vier Ziele wurden in der Windows-Sandbox aufgelöst. " +
+                "Der Worker prüft sie nach deiner Bestätigung erneut, bevor er den Adapter öffnet.";
+        else if (exports?.Entries.Any(x => x.State == "virtual-executable-target") == true)
+            review = "\nAdapterprobe gesperrt. Die Datei enthält an diesen Zieladressen keinen statisch prüfbaren Einstiegspunkt.";
         return report.Detail+"\nPE "+report.PeArchitecture+" · "+(report.IsDll?"DLL":"kein DLL-Abbild")+" · API "+(report.Api=="unregistered"?"unregistriert":report.Api)+
-            "\nSHA-256 "+(report.Sha256??"unbekannt")+"\n"+entries+blocked+
+            "\nSHA-256 "+(report.Sha256??"unbekannt")+"\n"+entries+review+
             "\nHerstellervertrauen, tatsächliche Treiber-ABI und Adapter bleiben separat zu prüfen.";
     }
 }

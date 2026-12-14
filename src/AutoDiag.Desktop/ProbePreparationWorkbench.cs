@@ -33,5 +33,6 @@ public sealed partial class MainViewModel
         Notify(nameof(CanConfirmProbe));
         Notify(nameof(CanStartProbe));
         Notify(nameof(ProbePreparationStatus));
+        Notify(nameof(HardwareChecklist));
     }
 }

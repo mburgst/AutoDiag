@@ -74,8 +74,15 @@ public static class Drivers
             if(!inspection.ProbeCandidate)throw new InvalidOperationException("Statische DLL-Prüfung für die Adapterprobe nicht bestanden. "+DriverInspection.Summary(inspection));
             var binding=ProbeDriverBinding.FromInspection(driver,inspection);
             binding.RequireExpected(expectedSha256,expectedLibraryPath);
-            var lib=NativeLibrary.Load(driver.LibraryPath);
+            if (inspection.LoaderEvidence is not null && (expectedSha256 is null || expectedLibraryPath is null))
+                throw new InvalidOperationException("GD101 V2.3 benötigt SHA-256 und DLL-Pfad aus der registrierten Treiberprüfung.");
+            var lib = inspection.LoaderEvidence == Gd101LoaderReview.Evidence
+                ? NativeLibrary.Load(driver.LibraryPath, typeof(Drivers).Assembly,
+                    DllImportSearchPath.UseDllDirectoryForDependencies | DllImportSearchPath.System32)
+                : NativeLibrary.Load(driver.LibraryPath);
             try {
+                if (inspection.LoaderEvidence == Gd101LoaderReview.Evidence)
+                    Gd101LoaderReview.VerifyLoadedImage(lib);
                 T Export<T>(string name) where T:Delegate => Marshal.GetDelegateForFunctionPointer<T>(NativeLibrary.GetExport(lib,name));
                 var open=Export<Open>("PassThruOpen");var close=Export<Close>("PassThruClose");var version=Export<ReadVersion>("PassThruReadVersion");
                 return AdapterProbeSequence.Run("hardware-probe",id,

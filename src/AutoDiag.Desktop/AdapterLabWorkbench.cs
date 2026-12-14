@@ -39,10 +39,10 @@ public sealed partial class MainViewModel
         {
             var id = SelectedDriver?.Id;
             var state = HardwareBusy ? "Hardwareprüfung läuft." : "Keine Hardwareprüfung läuft.";
-            return "1. .NET-Build und Regressionstests lokal ausführen (prepare-hardware.ps1).\n" +
-                "2. Treiber auswählen: " + (id is null ? "offen" : "ausgewählt") + "\n" +
-                "3. Passenden Worker bereitstellen: " + (File.Exists(WorkerPath) ? "Datei vorhanden; Status/ABI separat prüfen" : "Datei fehlt") + "\n" +
-                "4. Statische DLL-Prüfung und Adapterprobe: " + (id is not null && _probedDriverId == id ? "Probe in dieser Sitzung akzeptiert" : "offen") + "\n" +
+            return "1. Installierte Treiber suchen und auswählen · " + (id ?? "offen") + "\n" +
+                "2. Passender Worker · " + (File.Exists(WorkerPath) ? "Datei vorhanden" : "Datei fehlt") + "\n" +
+                "3. DLL statisch prüfen · " + (_probePreparation is null ? "offen" : "Treiber und SHA-256 vorgemerkt") + "\n" +
+                "4. Adapterprobe · " + (id is not null && _probedDriverId == id ? "Probe in dieser Sitzung akzeptiert" : "offen") + "\n" +
                 "5. Einzelne PID-00-Abfrage im Stand: " + (id is not null && _routeDriverId == id ? "positive Antwort in dieser Sitzung" : "offen") + "\n" +
                 "6. Standard-Messwertaufnahme: " + (id is not null && _snapshotDriverId == id ? "akzeptierter Snapshot in dieser Sitzung" : "offen") + "\n" +
                 "7. OEM-GRA-Signale: verifizierte Route und Definitionen fehlen.\n" + state;

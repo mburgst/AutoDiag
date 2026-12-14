@@ -286,6 +286,48 @@ var invalidDriverFile=Path.GetTempFileName();try{
             "All export addresses in a zero-raw executable section have a distinct blocked status");
         Assert(DriverInspection.Summary(runtimeDependent).Contains("virtuellen Bereich ohne Dateidaten")&&
             DriverInspection.Summary(runtimeDependent).Contains("Adapterprobe gesperrt"),"Static summary explains why virtual export targets do not qualify");
+        if (OperatingSystem.IsWindows())
+        {
+            // Model the x86 worker's report in the desktop process without loading a driver.
+            string gd101Path = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFilesX86),
+                "GODIAG", "GODIAG J2534 Driver", "GODIAG_PT32.dll");
+            var reviewed = runtimeDependent with
+            {
+                DriverId = "Registry32:04.04:GODIAG - J2534", RegisteredLibraryPath = gd101Path,
+                PeArchitecture = "x86", DiscoveredArchitecture = "x86",
+                Sha256 = "962412642248AF65BF8AE8182C6D9A1C26D7173474FB114807D5C8D2D703E2CF",
+                LoaderEvidence = "gd101-v2.3-x86-sandbox"
+            };
+            var gd101 = registered with { Id = reviewed.DriverId, Architecture = "x86", LibraryPath = gd101Path };
+            var restored = System.Text.Json.JsonSerializer.Deserialize<DriverInspectionResult>(
+                ReportJson.Serialize(reviewed), ReportJson.Options)!;
+            Assert(restored.ProbeCandidate && restored.ProbeExports is {RequiredPresent:false} &&
+                ProbeDriverBinding.FromInspection(gd101,restored).Sha256 == reviewed.Sha256,
+                "GD101 V2.3 worker report prepares the bound probe while preserving static uncertainty");
+            Assert(DriverInspection.Summary(restored).Contains("GD101 V2.3 erkannt") &&
+                !DriverInspection.Summary(restored).Contains("Adapterprobe gesperrt"),
+                "GD101 summary distinguishes the reviewed image from blocked virtual exports");
+            Assert(!(reviewed with {LoaderEvidence=null}).ProbeCandidate &&
+                !(reviewed with {LoaderEvidence="unknown"}).ProbeCandidate,
+                "A legacy worker or unknown observation cannot authorize a virtual target");
+            Assert(!(reviewed with {Sha256="823853E4C5080B1FC69DBCF228CEEFA68752CE782E9F373927EDEB9E15722F12"}).ProbeCandidate &&
+                !(reviewed with {Sha256=runtimeDependent.Sha256}).ProbeCandidate,
+                "GD101 V2.1 and unrelated hashes stay blocked");
+            Assert(!(reviewed with {RegisteredLibraryPath=inspectionPath}).ProbeCandidate &&
+                !(reviewed with {DriverId="Registry64:04.04:GODIAG - J2534"}).ProbeCandidate &&
+                !(reviewed with {Source="offline-driver-file"}).ProbeCandidate,
+                "GD101 requires its registered location, driver ID and registered inspection");
+            Assert(!(reviewed with {Api="05.00"}).ProbeCandidate && !(reviewed with {PeArchitecture="x64"}).ProbeCandidate &&
+                !(reviewed with {MatchesProcess=false}).ProbeCandidate && !(reviewed with {Candidate=false}).ProbeCandidate,
+                "GD101 loader evidence cannot override API or worker checks");
+            var virtualEntries = reviewed.ProbeExports!.Entries.ToArray();
+            virtualEntries[3] = virtualEntries[3] with { State="missing" };
+            Assert(!(reviewed with {ProbeExports=new("read",virtualEntries)}).ProbeCandidate,
+                "GD101 requires all four reviewed virtual targets including voltage");
+            virtualEntries[3] = virtualEntries[0];
+            Assert(!(reviewed with {ProbeExports=new("read",virtualEntries)}).ProbeCandidate,
+                "Duplicate exports cannot replace a reviewed GD101 entry");
+        }
         var partlyVirtual=ProbePeFixture.Create(arch,0x300,0x200,ProbePeFixture.Names);
         ChangeTarget(partlyVirtual,1,0x2240);
         File.WriteAllBytes(inspectionPath,partlyVirtual);
