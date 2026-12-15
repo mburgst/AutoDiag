@@ -2,6 +2,8 @@
 
 ## Nach v0.9.26 — aktive Prioritäten
 
+- [ELM327-Fehlerspeicher](ELM327.md) über die Übersicht und den Reiter Fehlerspeicher. Nächster Nachweis nach separater Freigabe am stehenden Q5 mit stabiler Versorgung. Bestätigung der Adaptereinstellungen, PID 00, zweite Spannungsprobe, Mode 03 und Portabschluss im privaten Protokoll prüfen. Bei einem Stopp die konkrete Phase auswerten. Kein automatischer Wechsel zu einer anderen Adresse oder zu J2534.
+
 - [GD101 direkt öffnen](ELM327.md) über die neue Schaltfläche in der Kopfleiste. Beim nächsten einzeln freigegebenen Standtest die tatsächliche USB-Auswahl, Anzeige der Adapterantwort und bestätigtes Schließen prüfen. Die Live-Erfassung von Hebel und Bremse bleibt offen.
 
 - [Standprotokoll](Q5-STANDPROTOKOLL.md) ordnet Abbrüche nach Prüfbedarf. Der [Signalvergleich](GRA-ZYKLEN.md) zeigt Auffälligkeiten im Ausfallzyklus und Gegenbefunde getrennt. Beim nächsten Termin die aktuelle Versorgung separat klären und pro Start Hebelstellung, tatsächlich bekannte Funktion und eventuellen Abbruch dokumentieren. Für die spätere Signalprüfung fehlen weiterhin bestätigte Kennungen, Routen und unabhängige Definitionen.
