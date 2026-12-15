@@ -152,15 +152,23 @@ public static class GraCycles
 
     private static string Next(GraComparisonRow[] rows,GraReview a,GraReview b,GraFollowUp plan)
     {
+        if(plan.SupplyStops.Length>0)
+            return $"Stopp · {string.Join(" und ",plan.SupplyStops)} · Manuelle Spannung außerhalb 11,8–15,5 V. Versorgung separat klären.";
         if(a.BrakeDifferences.Length>0 || b.BrakeDifferences.Length>0)
             return "Bremskanäle weichen innerhalb einer Aufnahme ab. Betroffene Phasen und Polarität beider Kanäle prüfen.";
         if(rows.Any(r=>DigitalSignals.Pedal(r.Step) && r.ChangedPhases.Length>0))
             return "Bremssignal unterscheidet sich. Pedalstellung und zweiten Bremskanal in derselben Phase vergleichen.";
-        foreach(var r in rows.Where(r=>r.Module=="01" && r.ChangedPhases.Length>0))
+        foreach(var r in rows.Where(r=>r.State=="changed" && !DigitalSignals.Pedal(r.Step)))
         {
-            var column=rows.FirstOrDefault(c=>c.Module=="16" && c.Step==r.Step);
-            if(column is {State:"same",A.State:"expected",B.State:"expected"})
-                return $"{r.Step.ToUpperInvariant()} · Motorwert unterschiedlich, Lenksäule in beiden Zyklen wie erwartet. Zuordnung, Weiterleitung und Freigabe prüfen.";
+            var counterpart=rows.FirstOrDefault(c=>c.Module!=r.Module && c.Step==r.Step);
+            if(counterpart is not {State:"same",A.State:"expected",B.State:"expected"})continue;
+            var contrast=plan.Contrasts.FirstOrDefault(c=>c.Module==r.Module && c.Step==r.Step);
+            var name=GraFollowUp.Name(r.Module,r.Step);
+            if(contrast?.Pattern is "working-only" or "both")
+                return $"{name} · Bedienfolge und Polarität mit der funktionierenden Gegenprobe abgleichen.";
+            if(r.Module=="16")
+                return $"{name} · Lenksäule unterschiedlich, Motor in beiden Zyklen wie erwartet. Zuordnung und Bedienphasen prüfen.";
+            return $"{name} · Motorwert unterschiedlich, Lenksäule in beiden Zyklen wie erwartet. Zuordnung, Weiterleitung und Freigabe prüfen.";
         }
         if(rows.Any(r=>r.ChangedPhases.Length>0))return "Markierte Phasen mit der Bedienfolge abgleichen. Motor und Lenksäule getrennt beurteilen.";
         if(rows.Any(r=>r.State=="blocked"))return "Zuordnung der gesperrten Spuren überprüfen. Dafür ist keine Änderung ableitbar.";

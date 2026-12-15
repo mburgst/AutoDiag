@@ -1,8 +1,35 @@
 namespace AutoDiag.Core;
 
+public sealed record GraContrast(string Module,string Step,string FailedSlot,string Pattern,string Finding);
+
 // A checklist for the automatic stand test. It is not a list of supported DIDs or requests.
 public sealed record GraFollowUp(int Complete,int Planned,string FunctionContext,string[] Open)
 {
+    public GraContrast[] Contrasts { get; init; }=[];
+    public static bool OutsideSupplyRange(decimal? volts)=>volts is <11.8m or >15.5m;
+    public string[] SupplyStops { get; init; }=[];
+
+    // Compare each full track with the expected operating sequence. The symptom is reported,
+    // never inferred from the lever position or from the order in which the files were opened.
+    private static IEnumerable<GraContrast> CompareReports(GraComparisonRow[] rows,string first,string second)
+    {
+        if(first=="unknown" || second=="unknown" || first==second)yield break;
+        var (failed,working)=first=="failed"?("A","B"):("B","A");
+        foreach(var row in rows)
+        {
+            if(row.State is not ("changed" or "same") || row.A==null || row.B==null)continue;
+            bool failureExpected=(failed=="A"?row.A:row.B).State=="expected";
+            bool workingExpected=(working=="A"?row.A:row.B).State=="expected";
+            if(failureExpected && workingExpected)continue;
+            var (pattern,text)=workingExpected
+                ? ("failed-only",$"Nur bei gemeldetem Ausfall ({failed}) auffällig.")
+                : failureExpected
+                    ? ("working-only",$"Nur bei gemeldeter Funktion ({working}) auffällig. Gegenbefund zur Ausfallvermutung.")
+                    : ("both","In beiden Zyklen auffällig. Die Auffälligkeit allein trennt die Zustände nicht.");
+            yield return new(row.Module,row.Step,failed,pattern,Name(row.Module,row.Step)+" · "+text);
+        }
+    }
+
     private static readonly (string Module,string Step)[] Targets=[
         ("01","brake-light"),("01","brake-pedal"),
         ("01","on"),("16","on"),("01","set"),("16","set"),
@@ -65,6 +92,13 @@ public sealed record GraFollowUp(int Complete,int Planned,string FunctionContext
             :first.ReportedCruise==second.ReportedCruise
                 ?"Gleiche Funktion gemeldet. Eine Gegenprobe mit anderem Verhalten fehlt."
                 :$"Ausfall für {(first.ReportedCruise=="failed"?"A":"B")} gemeldet. Unterschiede belegen keine Ursache.";
-        return new(complete,Targets.Length,function,open.ToArray());
+        var stops=new List<string>();
+        if(OutsideSupplyRange(first.SupplyVolts))stops.Add("A");
+        if(OutsideSupplyRange(second.SupplyVolts))stops.Add("B");
+        return new(complete,Targets.Length,function,open.ToArray())
+        {
+            Contrasts=CompareReports(rows,first.ReportedCruise,second.ReportedCruise).ToArray(),
+            SupplyStops=stops.ToArray()
+        };
     }
 }

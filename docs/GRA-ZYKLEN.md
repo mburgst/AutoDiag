@@ -33,6 +33,20 @@ AutoDiag erkennt den Zündwechsel nicht selbst. Die App prüft die Angaben forma
 - **Gesperrt** bedeutet, dass die Zuordnung für diese Spur keinen Vergleich erlaubt. Die Detailzeile nennt den Grund. Bei einem anderen Softwarestand von 01 kann 16 weiterhin vergleichbar sein. Unterschiedliche Fahrzeugprofile oder Quellen schließen den gesamten Vergleich aus.
 - Die Versorgungsspannung ist eine manuelle Zusatzangabe. Zwei Einzelwerte belegen weder einen Spannungsverlauf noch eine Ursache für den Ausfall. Es erfolgt keine Übernahme aus der Hardwareansicht.
 
+## Passt die Auffälligkeit zum gemeldeten Ausfall?
+
+Wenn für einen Zyklus eine funktionierende GRA und für den anderen ein Ausfall gemeldet wurde, vergleicht AutoDiag den Verlauf jeder vollständigen, vergleichbaren Spur mit der erwarteten Bedienfolge. Die Dateireihenfolge ist frei wählbar.
+
+| Beispiel für 01 SET | Einordnung |
+| --- | --- |
+| Nur beim gemeldeten Ausfall auffällig | Bedienphasen und passende Spur in 16 prüfen. Bei erwarteter Reaktion in 16 und abweichender Reaktion in 01 bleiben Zuordnung, Weiterleitung und Freigabe offen. |
+| Nur bei gemeldeter Funktion auffällig | Gegenbefund zur Vermutung, dass gerade diese Auffälligkeit den Ausfall erklärt. Zuerst Bedienfolge und Polarität kontrollieren. |
+| In beiden Zyklen auffällig | Die Auffälligkeit allein trennt die beiden Situationen nicht. Unterschiede einzelner Phasen bleiben sichtbar. |
+
+Im JSON stehen diese Fälle unter `plan.contrasts` als `failed-only`, `working-only` und `both`. `failedSlot` bezeichnet den gemeldeten Ausfall. Fehlende, gesperrte und unvollständige Spuren erhalten keine Zuordnung zum Symptom. Das gilt auch bei gleichem oder unbekanntem Funktionsbericht. Eine leere Liste belegt keine fehlerfreie GRA. Die zwei Bremskanäle werden einzeln berücksichtigt. Für ihren direkten Vergleich im selben Zyklus sind weiterhin dieselben Antworten erforderlich.
+
+Bei manuellen Spannungsangaben außerhalb 11,8–15,5 V stehen die betroffenen Zyklen in `plan.supplyStops`. Die Klärung der Versorgung hat Vorrang. Die Signalbefunde bleiben für die Offline-Auswertung erhalten.
+
 ## Prüfplan für die Gegenprobe
 
 Der Monitor zählt zwölf geplante Spuren. Bremslicht und Bremspedal gehören zu 01. EIN, SET, RESUME, CANCEL und AUS werden für 01 und 16 getrennt geprüft. Das ist der Umfang des Prüfplans. Ob das Fahrzeug jede dieser Spuren bereitstellt, bleibt offen. Zusätzliche PLUS- und MINUS-Spuren erscheinen im Vergleich außerhalb dieser Zählung.

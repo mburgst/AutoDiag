@@ -76,7 +76,7 @@ public sealed partial class MainViewModel
     public string MonitorPlan=>MonitorComparison?.Plan is {} plan
         ? $"{plan.Complete} von {plan.Planned} geplanten Spuren vergleichbar · "+plan.FunctionContext : "";
     public string MonitorOpen=>MonitorComparison?.Plan is {} plan
-        ? string.Join("\n",plan.Open.Select(p=>"• "+p)) : "";
+        ? string.Join("\n",plan.Contrasts.Select(c=>c.Finding).Concat(plan.Open.Select(p=>"• "+p))) : "";
     public int MonitorFirstSpan=>MonitorPair?1:3;
     public MonitorTrack[] MonitorRows=>AttentionOnly?_monitorTracks.Where(t=>t.Attention).ToArray():_monitorTracks;
     public bool AttentionOnly { get=>_attentionOnly; set { _attentionOnly=value; Notify(); RefreshMonitorRows(); } }

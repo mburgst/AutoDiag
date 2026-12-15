@@ -16,6 +16,23 @@ internal static class GraCycleChecks
         var a=GraCycleLab.Example("set","A");
         var b=GraCycleLab.Example("set","B");
         var pair=GraCycles.Compare(a,b);
+        GraCycle Report(GraCycle cycle,string state)=>cycle with {Context=cycle.Context with {ReportedCruise=state}};
+        check(pair.Plan.Contrasts is [{Module:"01",Step:"set",FailedSlot:"B",Pattern:"failed-only"}] &&
+            OfflineTestSheet.Cruise(pair).Contains("Nur bei gemeldetem Ausfall (B)"),"Directional SET result on sheet");
+        check(GraCycles.Compare(b,a).Plan.Contrasts is [{FailedSlot:"A",Pattern:"failed-only"}],"Symptom follows record when reversed");
+        var counter=GraCycles.Compare(Report(a,"failed"),Report(b,"working"));
+        check(counter.Plan.Contrasts is [{FailedSlot:"A",Pattern:"working-only"}] &&
+            counter.NextCheck.Contains("Bedienfolge") && !counter.NextCheck.Contains("Weiterleitung"),"Unexpected SET only when reported working is counterevidence");
+        check(GraCycles.Compare(a,Report(b,"unknown")).Plan.Contrasts.Length==0 &&
+            GraCycles.Compare(a,Report(b,"working")).Plan.Contrasts.Length==0,"No symptom comparison without different known reports");
+        foreach(var scenario in new[]{"same","partial","gap","software"})
+            check(GraCycleLab.Run(scenario).Plan.Contrasts.Length==0,"No invented symptom contrast "+scenario);
+        check(GraCycleLab.Run("brake").Plan.Contrasts is [{Step:"brake-pedal",Pattern:"failed-only"}],"Brake contrast compares decoded polarity");
+        var lows=GraCycles.Compare(a with {Context=a.Context with {SupplyVolts=11.79m}},b with {Context=b.Context with {SupplyVolts=15.501m}});
+        check(lows.Plan.SupplyStops is ["A","B"] && lows.NextCheck.StartsWith("Stopp") && lows.Changed==1,
+            "Manual supply warnings retain signal findings");
+        check(!GraFollowUp.OutsideSupplyRange(null) && !GraFollowUp.OutsideSupplyRange(11.8m) &&
+            !GraFollowUp.OutsideSupplyRange(15.5m),"Unknown is not out of range and boundaries inclusive");
         check(pair.Rows[1] is {Module:"16",Step:"set",State:"same"} && pair.NextCheck.Contains("Lenksäule"),
             "SET counterpart adjacent to changed engine value");
         check(GraCycles.Compare(b,a).A.Revision==pair.B.Revision && pair.B.Revision!=pair.A.Revision,
@@ -39,6 +56,7 @@ internal static class GraCycleChecks
         check(GraCycles.Compare(a,unknown).B is {CapturedUtc:null,Context.SupplyVolts:null},"No invented time or voltage");
         var flat=GraCycles.Compare(a with {Capture=b.Capture with {CapturedUtc=a.Capture.CapturedUtc}},b);
         check(flat.Same==12 && flat.NextCheck.Contains("auffällige"),"Identical unexpected SET patterns require review");
+        check(flat.Plan.Contrasts is [{Pattern:"both"}],"Anomaly in both recordings does not isolate failure");
         var withoutColumn=b with {Capture=b.Capture with {Modules=[b.Capture.Modules[0]],
             Sequences=b.Capture.Sequences.Where(s=>s.Module=="01").ToArray()}};
         check(GraCycles.Compare(a,withoutColumn) is {Changed:1,Incomplete:5,Same:6} mixed &&
@@ -59,6 +77,10 @@ internal static class GraCycleChecks
             d.Id=="01.set"?d with {Provenance="other source"}:d).ToArray()}};
         check(GraCycles.Compare(a,changedDefinition) is {Blocked:1,Changed:0},"Changed provenance blocks track");
         var pending=ReplaceSet(set with {Phases=[set.Phases[0],new(4500,"unsupported",null),set.Phases[2]]});
+        var partialSet=ReplaceSet(set with {Phases=[set.Phases[0],set.Phases[1],new(set.Phases[2].Milliseconds,"timeout",null)]});
+        var incompleteSet=GraCycles.Compare(a,partialSet);
+        check(incompleteSet is {Changed:0,Incomplete:1,Plan.Contrasts.Length:0} &&
+            !incompleteSet.NextCheck.Contains("Weiterleitung"),"Partial difference cannot isolate complete signal path");
         check(GraCycles.Compare(a,pending).Rows[0].B?.Points[1] is {Active:null,Quality:"unsupported"},
             "Unsupported phase remains distinct from timeout");
         var mod=b.Capture.Modules[0];

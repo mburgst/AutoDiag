@@ -65,6 +65,7 @@ public sealed class OfflineTestSheet
         sheet.Heading("Nächste Prüfung");
         sheet.Text(result.NextCheck);
         sheet.Text(result.Plan.FunctionContext);
+        foreach(var contrast in result.Plan.Contrasts)sheet.Text(contrast.Finding);
         sheet.Heading($"Vergleichbar · {result.Plan.Complete} von {result.Plan.Planned} geplanten Spuren");
         sheet.Text("01 Motor · 16 Lenksäule · jeweils vor / bei / nach Betätigung · ? unbekannt");
         sheet.StartTable("Spur","A","B","Vergleich");
