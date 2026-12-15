@@ -31,7 +31,32 @@ public sealed record SupplyReplay(string Source,string Origin,SupplyObservation[
         UnmappedMemberHandling=JsonUnmappedMemberHandling.Disallow
     };
     public const int MaxBytes=32_768;
-    public static SupplyReplay Load(string path)=>Parse(OfflineEvidenceFiles.ReadJson(path,MaxBytes));
+    public static SupplyReplay Load(string path)
+    {
+        var data=OfflineEvidenceFiles.ReadJson(path,MaxBytes);
+        ReadOnlySpan<byte> bytes=data;
+        if(bytes.StartsWith(Encoding.UTF8.Preamble))bytes=bytes[3..];
+        // Only a standalone input may be an elm-probe answer. Embedded series retain the v1 contract.
+        if(bytes.Length<=ElmEvidence.MaxBytes)
+        {
+            try
+            {
+                var reader=new Utf8JsonReader(bytes,new JsonReaderOptions{MaxDepth=5});
+                while(reader.Read())
+                {
+                    if(reader.TokenType!=JsonTokenType.PropertyName || reader.CurrentDepth!=1)continue;
+                    if(reader.ValueTextEquals("schema"))break;
+                    if(!reader.ValueTextEquals("initialHex"))continue;
+                    var elm=ElmEvidence.Parse(bytes);
+                    var point=new SupplyPoint(elm.VoltageUtc,elm.Voltage,elm.Opened&&!elm.Closed?"close-failed":elm.State);
+                    var series=SupplyHistory.Describe(elm.Source=="simulation"?"simulation":ElmReading.Live,[point]);
+                    return Parse(JsonSerializer.SerializeToUtf8Bytes(series,ReportJson.Options));
+                }
+            }
+            catch(JsonException ex){throw new InvalidDataException("Ungültige Spannungsdatei.",ex);}
+        }
+        return Parse(bytes);
+    }
 
     public static SupplyReplay FromSeries(SupplyReview series)
     {

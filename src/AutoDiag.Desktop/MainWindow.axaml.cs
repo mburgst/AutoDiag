@@ -17,7 +17,7 @@ public partial class MainWindow:Window
     private static readonly FilePickerFileType InventoryJson = new("AutoDiag JSON") {Patterns=["*.json"]};
     private async void SaveSupply_Click(object? sender,RoutedEventArgs e)
     {
-        if(DataContext is not MainViewModel vm || !vm.HardwareIdle || vm.CurrentSupply is not {} snapshot)return;
+        if(DataContext is not MainViewModel vm || vm.HardwareBusy || vm.CurrentSupply is not {} snapshot)return;
         try
         {
             var file=await StorageProvider.SaveFilePickerAsync(new(){Title="Private Spannungsreihe als neue Datei speichern",

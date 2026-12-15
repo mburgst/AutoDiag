@@ -11,9 +11,9 @@ public sealed record ElmPort(string Port, string Binding)
     public const string Gd101UsbKey = @"USB\VID_E327&PID_2534";
     public string Label => $"{Port}  ·  GD101  ·  115 200 Baud";
 
-    public bool Valid() => Port is { Length: >= 4 and <= 6 } && Port.StartsWith("COM", StringComparison.Ordinal)
-        && Port[3] != '0' && Port.AsSpan(3).IndexOfAnyExceptInRange('0', '9') < 0
-        && Binding is { Length: 64 } && Binding.All(Uri.IsHexDigit);
+    internal static bool ValidName(string port) => port is { Length: >= 4 and <= 6 } && port.StartsWith("COM", StringComparison.Ordinal)
+        && port[3] != '0' && port.AsSpan(3).IndexOfAnyExceptInRange('0', '9') < 0;
+    public bool Valid() => ValidName(Port) && Binding is { Length: 64 } && Binding.All(Uri.IsHexDigit);
 
     public static ElmPort? FromWindows(string instance, string? service, string port, IReadOnlyList<string> mappedDevices)
     {
@@ -92,6 +92,24 @@ public static partial class Elm327
         return lines.Length switch { 0 => "", 1 => lines[0], _ => null };
     }
 
+    internal static bool Ready(List<byte> initial)=>initial.Count==0 || Body(initial,null) is "" or "ELM327 v1.3a";
+
+    internal static string? ReadIdentity(List<byte> bytes)
+    {
+        var reported=Body(bytes,"ATI");
+        return reported!=null && IdentityPattern().IsMatch(reported)?reported:null;
+    }
+
+    internal static (string State,decimal? Volts) ReadVoltage(List<byte> bytes)
+    {
+        string? reply=Body(bytes,"ATRV");
+        if(reply=="?")return ("voltage-unsupported",null);
+        var match=VoltagePattern().Match(reply??"");
+        if(!match.Success || !decimal.TryParse(match.Groups[1].Value,NumberStyles.AllowDecimalPoint,
+            CultureInfo.InvariantCulture,out var value) || value>40m)return ("voltage-invalid",null);
+        return (value is >=11.8m and <=15.5m?"within-development-limits":"voltage-out-of-range",value);
+    }
+
     private static bool Receive(IElmLink link, List<byte> bytes, bool initial = false)
     {
         long start = link.Milliseconds, last = start;
@@ -150,26 +168,20 @@ public static partial class Elm327
 
         string Read()
         {
-            if (!Receive(link, initial, true) ||
-                (initial.Count > 0 && Body(initial, null) is not ("" or "ELM327 v1.3a")))
+            if (!Receive(link, initial, true) || !Ready(initial))
                 return "unexpected-input";
             link.Send(ElmRequest.Identify);
             if (!Receive(link, id)) return id.Count == 0 ? "identity-timeout" : "identity-invalid";
-            var reported = Body(id, "ATI");
-            if (reported == null || !IdentityPattern().IsMatch(reported)) return "identity-invalid";
-            identity = reported;
+            identity = ReadIdentity(id);
+            if (identity == null) return "identity-invalid";
             if (!simulation) identityUtc = DateTimeOffset.UtcNow;
 
             link.Send(ElmRequest.ReadVoltage);
             if (!Receive(link, volts)) return volts.Count == 0 ? "voltage-timeout" : "voltage-invalid";
-            string? reply = Body(volts, "ATRV");
-            if (reply == "?") return "voltage-unsupported";
-            var match = VoltagePattern().Match(reply ?? "");
-            if (!match.Success || !decimal.TryParse(match.Groups[1].Value, NumberStyles.AllowDecimalPoint,
-                    CultureInfo.InvariantCulture, out var value) || value > 40m) return "voltage-invalid";
-            voltage = value;
-            if (!simulation) voltageUtc = DateTimeOffset.UtcNow;
-            return value is >= 11.8m and <= 15.5m ? "within-development-limits" : "voltage-out-of-range";
+            var decoded=ReadVoltage(volts);
+            voltage=decoded.Volts;
+            if (!simulation && voltage!=null) voltageUtc = DateTimeOffset.UtcNow;
+            return decoded.State;
         }
     }
 }

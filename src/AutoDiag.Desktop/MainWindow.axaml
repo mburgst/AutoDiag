@@ -144,14 +144,14 @@
                 </StackPanel>
               </Expander>
               <WrapPanel>
-                <Button Content="Q5-Standprotokoll" Command="{Binding OpenStandLogCommand}" IsEnabled="{Binding HardwareIdle}" Margin="0,0,8,4"/>
-                <Button Content="Gespeicherte Spannung unter Berichte prüfen" Command="{Binding NavigateCommand}" CommandParameter="5" IsEnabled="{Binding HardwareIdle}"/>
+                <Button Content="Q5-Standprotokoll" Command="{Binding OpenStandLogCommand}" IsEnabled="{Binding !HardwareBusy}" Margin="0,0,8,4"/>
+                <Button Content="Gespeicherte Spannung unter Berichte prüfen" Command="{Binding NavigateCommand}" CommandParameter="5" IsEnabled="{Binding !HardwareBusy}"/>
               </WrapPanel>
               <StackPanel Spacing="5" IsVisible="{Binding HasSupply}">
                 <TextBlock Text="{Binding SupplySummary}" TextWrapping="Wrap" Foreground="#ADE6F0"/>
                 <TextBlock Text="Bisherige Proben · letzte vier Werte in UTC · keine Dauerüberwachung. Bei Fahrzeug- oder Zündwechsel zurücksetzen." TextWrapping="Wrap" Foreground="#BDD0E5"/>
                 <WrapPanel>
-                  <Button Content="Messreihe privat speichern" Click="SaveSupply_Click" IsEnabled="{Binding HardwareIdle}" Margin="0,0,8,4"/>
+                  <Button Content="Messreihe privat speichern" Click="SaveSupply_Click" IsEnabled="{Binding !HardwareBusy}" Margin="0,0,8,4"/>
                   <Button Content="Messreihe und Vorbereitung zurücksetzen" Command="{Binding ClearSupplyCommand}" IsEnabled="{Binding HardwareIdle}"/>
                 </WrapPanel>
                 <TextBlock Text="{Binding SupplyFileStatus}" TextWrapping="Wrap" Foreground="#BDD0E5"/>
@@ -174,8 +174,27 @@
                   </StackPanel>
                 </Grid>
                 <TextBlock Text="{Binding ElmStatus}" Foreground="#F3F7FD" TextWrapping="Wrap"/>
+                <StackPanel Spacing="4" IsVisible="{Binding CanSaveElm}">
+                  <Button Content="ELM-Einzelbefund privat speichern …" Click="SaveElm_Click" Background="#435C79" Foreground="White"/>
+                  <TextBlock Text="JSON mit Anschluss und Antwortbytes · unverschlüsselt" Foreground="#BDD0E5" TextWrapping="Wrap"/>
+                  <TextBlock Text="{Binding ElmFileStatus}" Foreground="#F3F7FD" TextWrapping="Wrap"/>
+                </StackPanel>
               </StackPanel>
             </Border>
+            <Expander Header="Gespeicherten ELM-Einzelbefund offline prüfen" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch">
+              <StackPanel Spacing="7">
+                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="6" IsEnabled="{Binding !HardwareBusy}">
+                  <TextBox Text="{Binding ElmArchivePath,Mode=TwoWay}" Watermark="ELM-Einzelbefund · JSON"/>
+                  <Button Grid.Column="1" Content="Öffnen …" Click="OpenElm_Click"/>
+                </Grid>
+                <WrapPanel>
+                  <Button Content="Datei auswerten" Command="{Binding ReviewElmCommand}" IsEnabled="{Binding !HardwareBusy}" Margin="0,0,6,0"/>
+                  <Button Content="Prüfblatt sichern …" IsVisible="{Binding HasElmArchive}" Click="SaveElmSheet_Click"/>
+                </WrapPanel>
+                <TextBlock Text="{Binding ElmArchiveStatus}" TextWrapping="Wrap"/>
+                <SelectableTextBlock Text="{Binding ElmArchiveText}" TextWrapping="Wrap" IsVisible="{Binding HasElmArchive}"/>
+              </StackPanel>
+            </Expander>
             <Border Classes="panel" Padding="12">
               <StackPanel Spacing="8">
                 <TextBlock Text="Offline ausprobieren" FontWeight="SemiBold"/>

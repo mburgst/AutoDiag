@@ -46,7 +46,7 @@
           <Button Command="{Binding RemoveSeriesCommand}" Content="Momentaufnahme entfernen"/>
         </StackPanel>
         <Grid RowDefinitions="Auto,Auto" ColumnDefinitions="*,Auto" ColumnSpacing="6" RowSpacing="5">
-          <TextBox IsVisible="{Binding !HasLogSnapshot}" Text="{Binding LogSupply,Mode=TwoWay}" Watermark="Spannungsreihe · JSON"/>
+          <TextBox IsVisible="{Binding !HasLogSnapshot}" Text="{Binding LogSupply,Mode=TwoWay}" Watermark="Spannungsreihe oder ELM-Befund · JSON"/>
           <Button IsVisible="{Binding !HasLogSnapshot}" Grid.Column="1" HorizontalAlignment="Stretch" Content="Spannung wählen" Tag="supply" Click="PickLogFile"/>
           <TextBox Grid.Row="1" Text="{Binding LogSignals,Mode=TwoWay}" Watermark="GRA-Zyklus · JSON"/>
           <Button Grid.Row="1" Grid.Column="1" HorizontalAlignment="Stretch" Content="GRA-Zyklus wählen" Tag="gra" Click="PickLogFile"/>

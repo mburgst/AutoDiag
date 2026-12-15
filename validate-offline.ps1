@@ -89,6 +89,27 @@ $abort = Get-Content -Raw -LiteralPath (Join-Path $logDir 'stand-session-abort.s
 if (!$abort.a.hasStop -or $null -ne $abort.a.supply -or $null -ne $abort.a.ignitionUtc) { throw 'Timeout record lost or missing data fabricated.' }
 Invoke-OfflineCheck 'stand-session-reject-mixed' ($cli + @('stand-session','review',$manual,$logB)) 1
 Invoke-OfflineCheck 'elm-lab' ($cli + @('elm-lab','suite'))
+$elmAnswer = Join-Path $logDir 'elm-answer.json'
+$elmSheet = Join-Path $logDir 'elm-sheet.html'
+Invoke-OfflineCheck 'elm-capture' ($cli + @('elm-lab','capture','low'))
+Copy-Item -LiteralPath (Join-Path $logDir 'elm-capture.stdout.txt') -Destination $elmAnswer
+Invoke-OfflineCheck 'elm-review' ($cli + @('elm-review',$elmAnswer,$elmSheet))
+$elmReview = Get-Content -Raw -LiteralPath (Join-Path $logDir 'elm-review.stdout.txt') | ConvertFrom-Json
+if ($elmReview.source -ne 'simulation' -or !$elmReview.stop -or $elmReview.voltage -ne 11.79 -or
+    $elmReview.phases.Count -ne 4 -or !(Select-String -Quiet -LiteralPath $elmSheet -Pattern '11,79 V') -or
+    (Select-String -Quiet -LiteralPath $elmSheet -Pattern '31312E3739560D3E|DEMO')) {
+    throw "Invalid ELM replay or raw data exposed. Private logs: $logDir"
+}
+Invoke-OfflineCheck 'elm-review-no-overwrite' ($cli + @('elm-review',$elmAnswer,$elmSheet)) -ExpectedExit 1
+Invoke-OfflineCheck 'elm-review-series' ($cli + @('supply-review',$elmAnswer))
+$elmPoint = Get-Content -Raw -LiteralPath (Join-Path $logDir 'elm-review-series.stdout.txt') | ConvertFrom-Json
+if ($elmPoint.source -ne 'simulation' -or $elmPoint.firstStop -ne 1 -or $elmPoint.min -ne 11.79) {
+    throw "ELM supply projection failed. Private logs: $logDir"
+}
+$altered = Get-Content -Raw -LiteralPath $elmAnswer | ConvertFrom-Json
+$altered.voltage = 12.6
+$altered | ConvertTo-Json | Set-Content -LiteralPath (Join-Path $logDir 'elm-altered.json') -Encoding utf8
+Invoke-OfflineCheck 'elm-reject-contradiction' ($cli + @('elm-review',(Join-Path $logDir 'elm-altered.json'))) -ExpectedExit 1
 $elm = Get-Content -Raw -LiteralPath (Join-Path $logDir 'elm-lab.stdout.txt') | ConvertFrom-Json
 $low = $elm.runs | Where-Object scenario -eq 'low'
 if ($elm.source -ne 'simulation' -or $elm.total -ne 11 -or $elm.passed -ne $elm.total -or

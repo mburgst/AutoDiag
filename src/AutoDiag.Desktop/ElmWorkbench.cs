@@ -97,6 +97,7 @@ public sealed partial class MainViewModel
 
     private void InitializeElm()
     {
+        InitializeElmEvidence();
         ElmDiscoverCommand = new ActionCommand(async _ => await RunElm(false));
         ElmReadCommand = new ActionCommand(async _ => await RunElm(true));
         ElmSimulateCommand = new ActionCommand(_ =>
@@ -117,10 +118,13 @@ public sealed partial class MainViewModel
         Notify(nameof(ElmSource));
         Notify(nameof(ElmAccent));
         Notify(nameof(ElmStatus));
+        ElmFileStatus="";
+        Notify(nameof(CanSaveElm));
     }
 
     private void NotifyElmControls()
     {
+        Notify(nameof(CanSaveElm));
         Notify(nameof(CanConfirmElm));
         Notify(nameof(CanReadElm));
     }
@@ -166,9 +170,14 @@ public sealed partial class MainViewModel
                     : "GD101 gefunden. Bitte den Anschluss auswählen.");
                 return;
             }
-            var result = JsonSerializer.Deserialize<ElmReading>(worker.Output, ReportJson.Options);
-            if (result?.Source != ElmReading.Live || result.Port != selected!.Port)
-                throw new InvalidDataException("Antwort passt nicht zum ausgewählten Anschluss.");
+            ElmReading result;
+            try { result=ElmEvidence.ParseWorker(worker.Output,selected!); }
+            catch(InvalidDataException)
+            {
+                // A contradictory response also cannot confirm a clean release.
+                LockHardware();
+                throw;
+            }
             ShowSupply(_supply.Append(selected!,result));
             if(result.Stop)_standStop=result.Advice.StartsWith("Stopp",StringComparison.Ordinal) ? result.Advice : "Stopp · "+result.Advice;
             ShowElm(result, result.Advice);

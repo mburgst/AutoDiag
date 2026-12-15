@@ -1,4 +1,5 @@
 using AutoDiag.Core;
+using AutoDiag.J2534;
 using System.Text;
 using System.Text.Json;
 
@@ -6,11 +7,21 @@ internal static class ElmChecks
 {
     internal static void Run(Action<bool,string> check)
     {
+        static ElmEvidence Review(ElmReading reading)=>ElmEvidence.Parse(JsonSerializer.SerializeToUtf8Bytes(reading,ReportJson.Options));
+        void Invalid(Action action,string reason)
+        {
+            try{action();}catch(InvalidDataException){check(true,reason);return;}
+            throw new Exception(reason);
+        }
         foreach (var example in ElmLab.Scenarios)
         {
             var run = ElmLab.Run(example.Id);
             check(run.Passed && run.Result.Source == "simulation" && run.Result.Port == "DEMO" &&
                 run.Result.IdentityUtc == null && run.Result.VoltageUtc == null, "ELM simulation: " + example.Id);
+            var replay=Review(run.Result);
+            check(replay is {Source:"simulation",Phases.Length:4} && replay.State==example.Expected &&
+                replay.Stop==run.Result.Stop && replay.Identity==run.Result.Identity && replay.Voltage==run.Result.Voltage &&
+                replay.Phases.All(x=>x.Utc==null),"Offline ELM phase replay: "+example.Id);
         }
         var low = ElmLab.Run("low").Result;
         check(low is { Identity: "ELM327 v1.3a", Voltage: 11.79m, Closed: true, Stop: true } &&
@@ -41,6 +52,56 @@ internal static class ElmChecks
 
         // All links below use an in-memory clock and fragmented bytes only.
         ElmReading Run(Fixture fixture) => Elm327.Probe(fixture, selected);
+        var observed=Run(new Fixture());
+        var response=ReportJson.Serialize(observed);
+        check(ElmEvidence.ParseWorker(response,selected)==observed,"ELM validates the selected worker reply against its bytes and capture times");
+        Invalid(()=>ElmEvidence.ParseWorker(response,selected with{Port="COM5"}),"ELM mismatched port refused");
+        Invalid(()=>ElmEvidence.ParseWorker(ReportJson.Serialize(low),selected),"ELM simulation cannot become a live result");
+        Invalid(()=>ElmEvidence.ParseWorker(ReportJson.Serialize(observed with{VoltageUtc=null}),selected),"ELM worker needs a timestamp on a value");
+        var historical=Review(observed with{VoltageUtc=null});
+        check(historical.VoltageUtc==null && historical.Source=="offline-unverified","Unknown historical time remains unknown");
+        Invalid(()=>Review(observed with{Identity="ELM327 v3.0"}),"ELM identity must match the captured bytes");
+        Invalid(()=>Review(observed with{Voltage=12.4m}),"Incorrect voltage rejected even inside limits");
+        Invalid(()=>Review(low with{State="within-development-limits"}),"Forged ELM voltage assessment rejected");
+        Invalid(()=>Review(observed with{State="voltage-timeout",Voltage=null,VoltageUtc=null}),"ELM timeout cannot contain voltage bytes");
+        Invalid(()=>Review(observed with{VoltageUtc=observed.IdentityUtc!.Value.AddSeconds(-1)}),"ELM timestamps out of sequence");
+        Invalid(()=>Review(observed with{IdentityUtc=observed.IdentityUtc!.Value.ToOffset(TimeSpan.FromHours(1))}),"ELM local timestamp refused");
+        Invalid(()=>Review(observed with{Opened=false}),"ELM reply cannot predate opening");
+        Invalid(()=>Review(observed with{InitialHex="3F3E"}),"Unclear initial input blocks reported follow-up");
+        Invalid(()=>Review(observed with{VoltageHex="12Z"}),"ELM malformed hex");
+        Invalid(()=>Review(observed with{InitialHex=new string('A',514)}),"ELM per-phase cap");
+        Invalid(()=>Review(low with{Port="COM4"}),"ELM simulation cannot claim a real port");
+        Invalid(()=>ElmEvidence.Parse(Encoding.UTF8.GetBytes(response.Insert(1,"\"stop\":true,"))),"ELM duplicate field");
+        Invalid(()=>ElmEvidence.Parse(Encoding.UTF8.GetBytes(response.Insert(1,"\"extra\":true,"))),"ELM unknown field");
+        Invalid(()=>ElmEvidence.Parse(Encoding.UTF8.GetBytes(response.Replace("\"baud\": 115200","\"baud\": 38400"))),"ELM altered baud");
+        Invalid(()=>ElmEvidence.Parse(Encoding.UTF8.GetBytes(response.Replace("\"stop\": false","\"stop\": true"))),"ELM altered stop");
+        Invalid(()=>ElmEvidence.Parse(new byte[ElmEvidence.MaxBytes+1]),"ELM bounded import");
+        var incomplete=Review(observed with{State="voltage-invalid",Voltage=null,VoltageUtc=null});
+        check(incomplete.Stop && incomplete.Voltage==null,"Syntactically valid bytes cannot restore a value after incomplete reception");
+        var output=JsonSerializer.SerializeToNode(observed,ReportJson.Options)!;
+        output["advice"]="discard-untrusted-notice";
+        var summary=ElmEvidence.Parse(Encoding.UTF8.GetBytes(output.ToJsonString()));
+        var visible=summary.Html()+ReportJson.Serialize(summary);
+        check(summary is {Source:"offline-unverified",Voltage:12.50m,Stop:false} && summary.Phases[1].Utc==observed.IdentityUtc &&
+            summary.Phases[2].Utc==observed.VoltageUtc && !visible.Contains("discard-untrusted-notice") &&
+            !visible.Contains(selected.Port) && !visible.Contains(observed.IdentityHex) && !visible.Contains(observed.VoltageHex),
+            "ELM summary preserves capture times without raw bytes, port or arbitrary advice");
+        var path=Path.Combine(Path.GetTempPath(),Guid.NewGuid().ToString("N")+".json");
+        try
+        {
+            var cleanup=observed with{Closed=false};
+            ElmEvidence.SaveNew(cleanup,path);
+            var single=ElmEvidence.Load(path);
+            var series=SupplyReplay.Load(path);
+            check(single.Stop && single.Phases[^1].Attention && series is {FirstStop:1,Origin:ElmReading.Live,Points:[{State:"close-failed",Volts:12.5m}]} &&
+                series.Points[0].Utc==observed.VoltageUtc,"ELM close failure persists in stand-session supply input");
+            try{ElmEvidence.SaveNew(observed,path);throw new Exception("ELM overwrite");}
+            catch(IOException){check(ElmEvidence.Load(path).Stop,"ELM original file protected");}
+            var stand=StandSessions.Create(Guid.NewGuid().ToString("N"),"First",null,"on","unknown","none","",series,null);
+            check(StandSessions.Review(stand).A.HasStop && !ReportJson.Serialize(stand).Contains(observed.IdentityHex),
+                "Stand log contains a stopped single point without ELM raw data");
+        }
+        finally{File.Delete(path);}
         foreach (var input in new[] { "NO DATA\r>", ">\r>", "OK", "\0>", "ATRV\r12.6V\r>", "ELM327 v1.3a\r", new string('x', 256) })
         {
             var link = new Fixture { Initial = input };
@@ -70,6 +131,8 @@ internal static class ElmChecks
         var failure = new Fixture { BreakVoltage=true, BreakClose=true };
         check(Run(failure) is { State:"communication-error", Identity:not null, Voltage:null, Closed:false, Stop:true } &&
               failure.CloseCount == 1 && failure.Commands.Count == 2, "ELM handles read and cleanup failures without retry");
+        check(Review(Run(new Fixture{BreakVoltage=true,BreakClose=true})) is
+            {State:"communication-error",Identity:not null,Voltage:null,Closed:false,Stop:true},"ELM combined read and release failure survives replay");
     }
 
     private sealed class Fixture : IElmLink
