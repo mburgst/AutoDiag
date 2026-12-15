@@ -2,6 +2,8 @@
 
 ## Unveröffentlicht nach v0.9.26
 
+- [Digitales Standprotokoll und Gegenprobe](Q5-STANDPROTOKOLL.md) mit manuell bestätigtem Fahrzeugprofil, Hebelstellung vor Zündung, gemeldeter Funktion und Abbruchgrund. Optionale Kopien der Spannungsreihe und des GRA-Zyklus. Vergleich, Übergang zum Signalmonitor und privater HTML-Export. CLI über `stand-session`.
+
 - [Standprotokoll für den Q5](Q5-STANDPROTOKOLL.html), sichere lokale Neuanlage von zwei separaten HTML-Prüfblättern und Offline-Replay für exportierte Spannungsreihen unter Berichte. CLI über `supply-review` und `gra-cycle html`. Der GRA-Vergleich ergänzt die zwölf geplanten Spuren um gezielte Hinweise zu fehlenden Phasen und zum gemeldeten Ausfall.
 
 - [Signalmonitor und Zündzyklen](GRA-ZYKLEN.md) für Einzelaufnahmen und A/B-Vergleiche. Drei Bedienphasen pro Spur, separate Teildifferenzen, Herkunfts- und Profilprüfung, privates Zyklusformat und sechs Simulationen. CLI über `gra-cycle`. Keine neuen Hardwarezugriffe.

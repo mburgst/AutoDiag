@@ -1,5 +1,7 @@
 # Local Windows development package
 
+Unter **Berichte → Q5 · Standprotokoll und Gegenprobe** zwei Starts simulieren oder einen einzelnen Standtest dokumentieren. [Digitales Standprotokoll](Q5-STANDPROTOKOLL.md).
+
 [Standprotokoll für den Q5 ausdrucken](Q5-STANDPROTOKOLL.html). Unter **Berichte** lassen sich gespeicherte Spannungsreihen offline auswerten und als privates HTML-Blatt sichern.
 
 Unter **Signalvergleich → Vergleich simulieren** zeigt der [Signalmonitor](GRA-ZYKLEN.md) zwei getrennte Zündzyklen mit Beispieldaten.

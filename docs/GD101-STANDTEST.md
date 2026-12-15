@@ -1,5 +1,7 @@
 # AutoDiag · Standtest am Q5
 
+Über **Q5-Standprotokoll** öffnet sich die [digitale Erfassung](Q5-STANDPROTOKOLL.md) unter Berichte. Auch ein Abbruch vor dem ersten Messwert lässt sich dort dokumentieren. Ausstehende Bestätigungen werden beim Seitenwechsel zurückgesetzt.
+
 Das [Standprotokoll zum Ausdrucken](Q5-STANDPROTOKOLL.html) enthält Platz für einen Zündzyklus, die beobachtete Tempomatfunktion und den letzten tatsächlich ausgeführten Schritt. Unbekannte Werte offen lassen. Die Stellung EIN am Hebel belegt keine funktionierende Regelung.
 
 ## Ohne Fahrzeug üben

@@ -1,5 +1,7 @@
 # Tempomat · Signalmonitor und Zündzyklen
 
+Für den Zusammenhang mit der Schalterstellung vor dem Start und der Versorgung lässt sich eine gespeicherte GRA-Zyklusdatei ausdrücklich einem [digitalen Standprotokoll](Q5-STANDPROTOKOLL.md) desselben Profils und Zyklus zuordnen.
+
 ## In einer Minute ausprobieren
 
 Öffne **Signalvergleich** oder suche mit **Strg+K** nach **Signalmonitor**. Wähle **SET fällt im Motor aus** und klicke **Vergleich simulieren**. Für diese Übung brauchst du weder Adapter noch Fahrzeug.

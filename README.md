@@ -1,5 +1,7 @@
 # AutoDiag 0.9.26 — lokale Fahrzeugdiagnose-Workbench
 
+**Q5-Standtest dokumentieren** · [Digitales Standprotokoll](docs/Q5-STANDPROTOKOLL.md) unter **Berichte → Q5 · Standprotokoll und Gegenprobe**. Über **Zwei Starts simulieren** das unterschiedliche Verhalten bei gleicher Ausgangsstellung durchspielen.
+
 **Für den Standtest ausdrucken** · [Q5-Standprotokoll](docs/Q5-STANDPROTOKOLL.html). Unter **Berichte** eine gespeicherte Spannungsreihe auswerten. Unter **Signalvergleich** einen privaten Prüfplan aus zwei GRA-Zyklen erstellen.
 
 **Sporadischer Tempomatausfall** · Unter **Signalvergleich → Vergleich simulieren** zwei Zündzyklen nebeneinander ansehen. [Signalmonitor mit sechs Offline-Beispielen](docs/GRA-ZYKLEN.md).
