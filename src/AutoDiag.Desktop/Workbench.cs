@@ -37,7 +37,7 @@ public sealed partial class MainViewModel
     public ICommand LiveStartCommand{get;private set;}=null!;public ICommand LiveStopCommand{get;private set;}=null!;public ICommand LiveSaveCommand{get;private set;}=null!;public ICommand LiveLoadCommand{get;private set;}=null!;public ICommand LiveReplayCommand{get;private set;}=null!;public ICommand LiveCsvCommand{get;private set;}=null!;
     public string AssessmentText=>string.Join("\n\n",CruiseAnalysis.Evaluate(_session.Report()).Hypotheses.Select(x=>$"{x.Category}\nBeobachtung: {x.Evidence}\nNächster Schritt: {x.NextCheck}"));
     private Driver? _selectedDriver;public Driver? SelectedDriver{get=>_selectedDriver;set{if(HardwareBusy||_selectedDriver==value)return;_selectedDriver=value;ClearProbePreparation();SetProbeResponse(null);InvalidateHardware();PreflightText="Treiber oder Worker geändert; erneut prüfen.";ProbeStatus="Keine aktuelle Hardwareprobe.";EcuStatus="Keine aktuelle ECU-Abfrage.";Notify();Notify(nameof(WorkerPath));Notify(nameof(HardwareChecklist));}}
-    private string _workerRoot=FindWorkerRoot(AppContext.BaseDirectory);public string WorkerRoot{get=>_workerRoot;set{if(HardwareBusy||_workerRoot==value)return;_workerRoot=value;ClearProbePreparation();SetProbeResponse(null);InvalidateHardware();PreflightText="Treiber oder Worker geändert; erneut prüfen.";ProbeStatus="Keine aktuelle Hardwareprobe.";EcuStatus="Keine aktuelle ECU-Abfrage.";Notify();Notify(nameof(WorkerPath));Notify(nameof(HardwareChecklist));}}
+    private string _workerRoot=FindWorkerRoot(AppContext.BaseDirectory);public string WorkerRoot{get=>_workerRoot;set{if(HardwareBusy||_workerRoot==value)return;_workerRoot=value;ResetElmSelection();ClearProbePreparation();SetProbeResponse(null);InvalidateHardware();PreflightText="Treiber oder Worker geändert; erneut prüfen.";ProbeStatus="Keine aktuelle Hardwareprobe.";EcuStatus="Keine aktuelle ECU-Abfrage.";Notify();Notify(nameof(WorkerPath));Notify(nameof(HardwareChecklist));}}
     public string WorkerPath=>Path.Combine(WorkerRoot,"probe-"+(SelectedDriver?.Architecture??"x86"),"AutoDiag.Cli.exe");
     private static string FindWorkerRoot(string appDirectory)
     {
@@ -48,7 +48,7 @@ public sealed partial class MainViewModel
         return bundled;
     }
     private bool _confirmHardware;public bool ConfirmHardware{get=>_confirmHardware;set{_confirmHardware=value&&CanConfirmProbe;Notify();Notify(nameof(CanStartProbe));}}
-    private bool _hardwareBusy;public bool HardwareBusy{get=>_hardwareBusy;private set{if(_hardwareBusy==value)return;_hardwareBusy=value;Notify();Notify(nameof(HardwareIdle));Notify(nameof(HardwareChecklist));Notify(nameof(CanCancelHardware));NotifyProbePreparation();}}
+    private bool _hardwareBusy;public bool HardwareBusy{get=>_hardwareBusy;private set{if(_hardwareBusy==value)return;_hardwareBusy=value;Notify();Notify(nameof(HardwareIdle));Notify(nameof(HardwareChecklist));Notify(nameof(CanCancelHardware));NotifyProbePreparation();NotifyElmControls();}}
     public bool HardwareIdle=>!HardwareBusy&&!HardwareLocked;
     private string _probeStatus="Noch keine Hardwareprobe ausgeführt.";public string ProbeStatus{get=>_probeStatus;private set{_probeStatus=value;Notify();}}
     public ICommand ProbeCommand{get;private set;}=null!;

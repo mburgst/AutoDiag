@@ -21,7 +21,18 @@ public sealed partial class MainViewModel
     private void InitializeNavigation()
     {
         ToggleLauncherCommand=new ActionCommand(_=>LauncherOpen=!LauncherOpen);
-        GoNavigationCommand=new ActionCommand(_=>{if(NavigationSelected is {} choice&&NavigationChoices.Contains(choice)){Page=choice.Index;LauncherOpen=false;}});
+        GoNavigationCommand = new ActionCommand(_ =>
+        {
+            if (NavigationSelected is not { } choice || !NavigationChoices.Contains(choice)) return;
+            if (choice.Index == 4 && HardwareIdle)
+            {
+                if (NavigationQuery.Contains("elm", StringComparison.OrdinalIgnoreCase) ||
+                    NavigationQuery.Contains("atrv", StringComparison.OrdinalIgnoreCase)) ConnectionIndex = 1;
+                else if (NavigationQuery.Contains("j2534", StringComparison.OrdinalIgnoreCase)) ConnectionIndex = 0;
+            }
+            Page = choice.Index;
+            LauncherOpen = false;
+        });
         RefreshNavigation();
     }
     private void RefreshNavigation()
