@@ -2,6 +2,9 @@
 
 ## Unveröffentlicht nach v0.9.26
 
+- [GD101-Standtest](GD101-STANDTEST.md) mit schrittweiser Einzelfreigabe in Avalonia, fünf kombinierten Offline-Szenarien, zwei weiteren Adaptertests und privatem Export der letzten 16 Einzelproben. Motorvorschau mit separater Software-Nummer und optionalem Katalogabgleich.
+- Kompatibilitätsänderung für die experimentellen CLI-Fahrzeugabfragen. `obd-route`, `obd-snapshot`, `obd-faults` und `engine-uds` verlangen zusätzlich `--sha256 HASH --dll-path PATH`. Die UI gibt die Bindung der erfolgreichen Adapterprobe weiter und lehnt ältere Worker ohne diese Funktion ab. Bisher gespeicherte Adapterantworten ohne Messzeit sind weiterhin lesbar.
+
 - Die GRA-Auswertung nennt abweichende Bremsphasen auch bei lückenhaften Aufnahmen. Sie berücksichtigt abweichende Lenksäulenwerte auch dann, wenn der Motorwert wie erwartet reagiert. Zwei zusätzliche Simulationen decken diese Fälle ab. Die Prüfung des Definitionskatalogs erfolgt einmal je Auswertung.
 
 - [GRA-Aufnahme](GRA-CAPTURE.md) verbindet gespeicherte Identitätsantworten und exakt passende lokale Bitdefinitionen mit dem Signalvergleich. Die UDS-Seite zeigt vorher, während und danach für Motor und Lenksäule sowie den nächsten Prüfschritt. Sieben Simulationen, CLI-Dateiimport und getrennte Behandlung beider Bremskanäle. Keine Änderung der Live-Zugriffe.
