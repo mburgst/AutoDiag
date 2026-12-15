@@ -69,6 +69,7 @@ public sealed partial class MainViewModel
             var review = evaluate();
             var source = review.Source == "simulation" ? "SIMULATION" : "OFFLINE · ungeprüft";
             var brake = review.BrakeComparison switch { "agree" => "beide Bremskanäle gleich",
+                "incomplete" when review.BrakeDifferences.Length > 0 => "Bremskanäle weichen ab · Phasen fehlen",
                 "disagree" => "Bremskanäle weichen ab", "incomplete" => "Bremsphasen lückenhaft", _ => "kein Bremspaar" };
             SetGra(review, $"{source} · {brake} · keine Live-Freigabe");
         }

@@ -6,6 +6,11 @@
 
 Im Beispiel **Bremskanäle weichen ab** ändert sich nur das Bremslichtsignal. Der zweite Kanal ist im Beispiel aktiv-low kodiert. AutoDiag rechnet beide auf aktiv = betätigt um. Zwei übereinstimmende, dauerhaft aktive Kanäle können trotzdem auffällig sein. Deshalb den Verlauf jeder Zeile zusätzlich zum Paarvergleich lesen.
 
+Zwei weitere Fälle helfen beim Einordnen widersprüchlicher Beobachtungen.
+
+- **SET nur im Motorsteuergerät** zeigt eine Reaktion in 01 und einen unveränderten Wert in 16. Zuerst die Signalzuordnung und Bedienphasen beider Aufnahmen vergleichen. Die Ursache des Unterschieds bleibt offen.
+- **Bremskanäle weichen ab, letzte Phase fehlt** zeigt beim Drücken zwei verschiedene Zustände. Für das Loslassen fehlen beide Werte. Der Gesamtvergleich bleibt unvollständig. Im JSON enthält `brakeDifferences` nur die Phasen mit zwei bekannten, unterschiedlichen Werten aus derselben Antwort. Eine leere Liste allein belegt keine Übereinstimmung.
+
 **Alle eingebauten Fälle sind Simulationen.** Die Daten sind frei erfunden. Die Seite öffnet weder Adapter noch Fahrzeugkanal. Es gibt keine integrierte Audi-Belegung. Für die ELM-Kennung und Versorgung siehe [ELM327](ELM327.md).
 
 ## Vorhandene Antworten auswerten
@@ -25,6 +30,8 @@ $dir = Join-Path $env:LOCALAPPDATA ("AutoDiag\gra-demo-" + [Guid]::NewGuid().ToS
 New-Item -ItemType Directory -Path $dir | Out-Null
 & $cli gra-lab list
 & $cli gra-lab suite
+& $cli gra-lab run column
+& $cli gra-lab run brake-gap
 & $cli gra-lab capture transfer > "$dir\capture.json"
 & $cli gra-lab definitions > "$dir\definitions.json"
 & $cli gra-review "$dir\capture.json" "$dir\definitions.json"

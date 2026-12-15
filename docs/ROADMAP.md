@@ -2,6 +2,9 @@
 
 ## Nach v0.9.26 — aktive Prioritäten
 
+- Vor der weiteren Fahrzeugdiagnose die Bindung an den geprüften DLL-Pfad und SHA-256 vom Adaptertest bis zu den nachfolgenden OBD-Schritten durchgängig prüfen. Die Hardwareseite soll je Schritt die Voraussetzungen, die letzte abgeschlossene Phase und den Grund für einen Stopp zeigen. Die beiden bisherigen Timeouts kamen vom Treiber beim Öffnen, bevor AutoDiags Zeitlimit erreicht war. Keine automatischen Wiederholungen.
+- Bei der [GRA-Aufnahme](GRA-CAPTURE.md) bleiben bekannte Bremsabweichungen auch bei fehlender Folgephase sichtbar. Der nächste Ausbau soll zwei getrennte Zündzyklen bei gleichem Profil und gleicher Signalbelegung vergleichen und die Aufnahmebedingungen neben den Unterschieden zeigen.
+
 - [Steuergeräteidentifikation und GRA-Aufnahme](GRA-CAPTURE.md) sind in Desktop und CLI offline auswertbar. Als Nächstes stehen stabile Versorgung und eine getrennt freigegebene Adapterprüfung an. Erst nach belastbarer Routenklärung und eigener Freigabe die Identität von 01 erheben. Mit genau passendem, unabhängig belegtem Messwertprofil zunächst beide Bremskanäle und den Hauptschalter prüfen, dann SET und weitere Hebelfunktionen. Bei sporadischen Ausfällen getrennte Aufnahmen aus unterschiedlichen Zündzyklen vergleichen.
 
 - [ELM327 über USB](ELM327.md) ergänzt den J2534-Weg in Desktop und CLI. Anschlussauswahl, Kennung und Spannungsanzeige wurden mit synthetischen Daten geprüft. Die getrennten seriellen Einzeltests vor der Integration ergaben `ELM327 v1.3a` und 11,79 V. Die integrierte Erkennung und Einzelprobe am GD101 benötigen noch eine eigene Freigabe und Validierung. Vor Fahrzeugabfragen die Versorgung prüfen. Der externe J1979-Tester zeigt eine ISO15765-Antwort. Die AutoDiag-Route und die beiden J2534-Timeouts bleiben ungeklärt. [Befund und Grenzen](CODEX-STATUS.md)

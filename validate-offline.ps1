@@ -19,7 +19,7 @@ $cli = @('run','--project','src/AutoDiag.Cli','-c','Release','--no-build','--')
 Invoke-OfflineCheck 'adapter-lab' ($cli + @('adapter-lab','suite'))
 Invoke-OfflineCheck 'gra-lab' ($cli + @('gra-lab','suite'))
 $gra = Get-Content -Raw -LiteralPath (Join-Path $logDir 'gra-lab.stdout.txt') | ConvertFrom-Json
-if ($gra.source -ne 'simulation' -or $gra.total -ne 7 -or $gra.passed -ne $gra.total) { throw 'GRA simulation failed.' }
+if ($gra.source -ne 'simulation' -or $gra.total -ne 9 -or $gra.passed -ne $gra.total) { throw 'GRA simulation failed.' }
 Invoke-OfflineCheck 'gra-capture' ($cli + @('gra-lab','capture','transfer'))
 Invoke-OfflineCheck 'gra-definitions' ($cli + @('gra-lab','definitions'))
 foreach ($name in 'gra-capture','gra-definitions') {

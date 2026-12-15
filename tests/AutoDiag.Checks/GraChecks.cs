@@ -39,6 +39,23 @@ internal static class GraChecks
             "GRA software number cannot replace version");
         check(Review(m with {Part=null}).Tracks.All(t=>t.Points.All(p=>p.Active==null)), "GRA incomplete identity blocks decode");
         check(Review().Tracks[1].Signal is {Before:false, During:true, After:false}, "GRA active-low pedal");
+        var partial = seq with { Phases = [new(0,"reply",new("101","AB03")),new(500,"missing",null),
+            new(1000,"reply",new("101","AB00"))] };
+        var paired = Review(pair:partial);
+        check(paired.BrakeComparison=="incomplete" && paired.BrakeDifferences is ["before","after"] &&
+            paired.NextCheck.Contains("vorher, danach"), "GRA retain known disagreements across a gap");
+        var separate = GraRecording.Review(capture with { Sequences = [
+            partial with { Bindings=[seq.Bindings[0]] },partial with { Bindings=[seq.Bindings[1]] }] },catalog);
+        check(separate.BrakeComparison=="not-paired" && separate.BrakeDifferences.Length==0,
+            "GRA even matching timestamps cannot pair independent replies");
+        var stickyCapture = GraLab.Example("expected").Capture;
+        var columnSet = stickyCapture.Sequences.Single(s => s.Module=="16" && s.Bindings[0].Step=="set");
+        columnSet.Phases[2] = columnSet.Phases[2] with { Reply = columnSet.Phases[1].Reply };
+        var stuck = GraRecording.Review(stickyCapture,catalog);
+        check(stuck.NextCheck.Contains("Lenksäule 16 zeigt einen abweichenden Verlauf") && stuck.NextCheck.StartsWith("SET"),
+            "GRA unexpected column release precedes enablement advice");
+        var onlyMotor = GraRecording.Review(capture with { Modules=[m], Sequences=capture.Sequences.Where(s=>s.Module=="01").ToArray() },catalog);
+        check(!onlyMotor.NextCheck.Contains("Lenksäule"), "GRA no column anomaly inferred from absent module");
         check(Review(pair:seq with {Bindings=[seq.Bindings[0]]}).BrakeComparison == "not-paired", "GRA single brake channel");
         check(GraRecording.Review(capture with {Source="offline-unverified"},catalog).Tracks.All(t=>t.State=="missing"),
             "GRA no synthetic profiles for UDS");
@@ -66,7 +83,7 @@ internal static class GraChecks
             ("7F1931","unrelated"),("62ABCD","response-mismatch"),("62ABCE01","response-mismatch")})
         {
             var bad = Trial(hex);
-            check(bad.BrakeComparison=="incomplete" && bad.Tracks.All(t=>t.Points[1].Active==null && t.Points[1].Quality==quality),
+            check(bad.BrakeComparison=="incomplete" && bad.BrakeDifferences.Length==0 && bad.Tracks.All(t=>t.Points[1].Active==null && t.Points[1].Quality==quality),
                 "GRA unknown phase stays unknown " + hex);
         }
     }

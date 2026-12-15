@@ -2,6 +2,8 @@
 
 ## Unveröffentlicht nach v0.9.26
 
+- Die GRA-Auswertung nennt abweichende Bremsphasen auch bei lückenhaften Aufnahmen. Sie berücksichtigt abweichende Lenksäulenwerte auch dann, wenn der Motorwert wie erwartet reagiert. Zwei zusätzliche Simulationen decken diese Fälle ab. Die Prüfung des Definitionskatalogs erfolgt einmal je Auswertung.
+
 - [GRA-Aufnahme](GRA-CAPTURE.md) verbindet gespeicherte Identitätsantworten und exakt passende lokale Bitdefinitionen mit dem Signalvergleich. Die UDS-Seite zeigt vorher, während und danach für Motor und Lenksäule sowie den nächsten Prüfschritt. Sieben Simulationen, CLI-Dateiimport und getrennte Behandlung beider Bremskanäle. Keine Änderung der Live-Zugriffe.
 
 - [ELM327 über USB](ELM327.md) ergänzt J2534 für den GD101. AutoDiag kann geeignete Windows-Anschlüsse suchen, die ELM-Kennung prüfen und die Versorgungsspannung mit Stoppwarnung anzeigen. Elf Szenarien lassen sich in der Oberfläche und über die CLI offline durchspielen. Keine neue Steuergeräteabfrage.

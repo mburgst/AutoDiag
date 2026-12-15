@@ -17,7 +17,10 @@ public sealed record GraIdentity(string Module, string Responder, GraField Part,
 public sealed record GraPoint(int Milliseconds, string Quality, bool? Active, string? Hex);
 public sealed record GraTrack(SignalEvidence Signal, string State, GraBinding Binding, SignalDefinition? Definition, GraPoint[] Points);
 public sealed record GraReview(string Schema, string Source, string? CapturedUtc, GraIdentity[] Identities,
-    GraTrack[] Tracks, SignalFinding[] Findings, string BrakeComparison, string NextCheck, string Limit);
+    GraTrack[] Tracks, SignalFinding[] Findings, string BrakeComparison, string NextCheck, string Limit)
+{
+    public string[] BrakeDifferences { get; init; } = [];
+}
 
 public static class GraRecording
 {
@@ -123,6 +126,7 @@ public static class GraRecording
 
         var rows = new List<GraTrack>();
         string brake = "not-paired";
+        string[] differences = [];
         foreach (var seq in capture.Sequences)
         {
             if (seq is null || seq.Module is null || !modules.TryGetValue(seq.Module, out var module) ||
@@ -166,29 +170,35 @@ public static class GraRecording
                 {
                     if (phase.Reply is null) return new(phase.Milliseconds, phase.Outcome, null, null);
                     var bytes = Payload(phase.Reply, module.Responder);
-                    var hex = Convert.ToHexString(bytes);
-                    GraPoint Unknown(string quality) => new(phase.Milliseconds, quality, null, hex);
+                    GraPoint Unknown(string quality) => new(phase.Milliseconds, quality, null, Convert.ToHexString(bytes));
                     if (bytes[0] == 0x7F && protocol == "uds")
                         return Unknown(Rejection(UdsRead.Classify(UdsReadOperation.PartNumber, bytes)));
                     if (module.Candidate is null) return Unknown("identity-incomplete");
                     if (def == null) return Unknown("definition-missing");
-                    var decoded = MeasurementDefinitions.Decode(catalog!, def.Id, module.Candidate, hex);
+                    var decoded = MeasurementDefinitions.DecodeValidated(def, module.Candidate, bytes);
                     return new(phase.Milliseconds, decoded.Quality, decoded.Value is null ? null :
-                        (decoded.Value == 1) == binding.ActiveHigh, hex);
+                        (decoded.Value == 1) == binding.ActiveHigh, decoded.RawHex);
                 }
                 var points = seq.Phases.Select(Decode).ToArray();
                 var evidence = new SignalEvidence(binding.Step, seq.Module, points[0].Active, points[1].Active, points[2].Active);
                 rows.Add(new(evidence, SignalMatrix.State(evidence), binding, def, points));
             }
             if (seq.Bindings.Length == 2)
-                brake = rows.TakeLast(2).Any(r => r.State == "missing") ? "incomplete" :
-                    rows[^1].Points.Select(p => p.Active).SequenceEqual(rows[^2].Points.Select(p => p.Active)) ? "agree" : "disagree";
+            {
+                var a = rows[^2].Points;
+                var b = rows[^1].Points;
+                differences = DigitalSignals.Phases.Where((_, i) =>
+                    a[i].Active is bool left && b[i].Active is bool right && left != right).ToArray();
+                brake = rows[^1].State == "missing" || rows[^2].State == "missing" ? "incomplete" :
+                    differences.Length == 0 ? "agree" : "disagree";
+            }
         }
         var matrix = SignalMatrix.Analyze(SignalMatrix.Serialize(rows.Select(r => r.Signal)));
         var findings = matrix.Findings.Where(f => rows.Count(r => r.Signal.Step == f.Step) == (DigitalSignals.Pedal(f.Step) ? 1 : 2)).ToArray();
         return new("autodiag.gra-review.v1", capture.Source, capture.CapturedUtc, modules.Values.ToArray(),
-            rows.ToArray(), findings, brake, Next(modules.GetValueOrDefault("01"), rows, brake),
-            "Nur offline. ASCII-Vorschau und Zuordnung ungeprüft. Keine bestätigte Route, Synchronität der Module, GRA-Freigabe oder Bauteildiagnose.");
+            rows.ToArray(), findings, brake, Next(modules.GetValueOrDefault("01"), rows, brake, differences),
+            "Nur offline. ASCII-Vorschau und Zuordnung ungeprüft. Keine bestätigte Route, Synchronität der Module, GRA-Freigabe oder Bauteildiagnose.")
+            { BrakeDifferences = differences };
     }
 
     private static string Prefix(SignalDefinition d) => string.Concat(d.ResponsePrefixHex.Where(c => !char.IsWhiteSpace(c))).ToUpperInvariant();
@@ -199,16 +209,27 @@ public static class GraRecording
         return Index(a) == Index(b) && a.Bit % 8 == b.Bit % 8 && Prefix(a) == Prefix(b);
     }
 
-    private static string Next(GraIdentity? engine, List<GraTrack> rows, string brake)
+    private static string Next(GraIdentity? engine, List<GraTrack> rows, string brake, string[] differences)
     {
         if (engine?.Candidate is null) return "Motor 01 · Teilenummer und Softwareversion fehlen oder sind nicht eindeutig lesbar.";
         if (engine.Match != "exact-candidate") return "Motor 01 · Exakt passenden Katalog und Herkunft der Signalzuordnung prüfen.";
-        if (brake == "disagree") return "Bremslicht und Bremspedal weichen im selben Datensatz ab. Polarität und Zuordnung beider Kanäle prüfen.";
+        if (differences.Length > 0)
+        {
+            var phases = string.Join(", ", differences.Select(p => p switch
+                { "before" => "vorher", "during" => "während der Betätigung", _ => "danach" }));
+            return $"Bremslicht und Bremspedal weichen ab ({phases}). Polarität und Zuordnung prüfen." +
+                (brake == "incomplete" ? " Fehlende Bremsphasen bleiben offen." : "");
+        }
         string? State(string step, string module) => rows.Find(r => r.Signal.Step == step && r.Signal.Channel == module)?.State;
         foreach (var step in new[]{"brake-light","brake-pedal","on","set","resume","cancel","off","plus","minus"})
         {
             var state = State(step, "01");
-            if (state == "unchanged" && State(step,"16") == "expected")
+            var column = State(step, "16");
+            if (state == "expected" && column is "unchanged" or "unexpected")
+                return $"{step.ToUpperInvariant()} · Motorwert reagiert wie erwartet, Lenksäule 16 " +
+                    (column == "unchanged" ? "bleibt unverändert." : "zeigt einen abweichenden Verlauf.") +
+                    " Signalzuordnung und Bedienphasen beider Aufnahmen prüfen.";
+            if (state == "unchanged" && column == "expected")
                 return $"{step.ToUpperInvariant()} · Lenksäule reagiert, Motorwert unverändert. Zuordnung, Signalweg und Freigabe prüfen.";
             if (state is "unchanged" or "unexpected") return $"Motor 01 · Verlauf für {step} auffällig. Bedienfolge und Polarität prüfen.";
         }

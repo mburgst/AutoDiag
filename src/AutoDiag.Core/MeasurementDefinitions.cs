@@ -88,8 +88,13 @@ public static class MeasurementDefinitions
     {
         Validate(c);
         var d=c.Signals.SingleOrDefault(x=>x.Id==id)??throw new InvalidDataException("Messwertdefinition nicht gefunden.");
-        var bytes=Hex(response); var raw=Convert.ToHexString(bytes);
-        DecodedSignal Result(double? n,string q)=>new(d.Validation=="synthetic"?"simulation":"manual-unverified",d.Id,identity,n,d.Unit,q,raw,d.Provenance);
+        return DecodeValidated(d,identity,Hex(response));
+    }
+
+    // For batch reviews, validate the entire catalog once before resolving any definition.
+    internal static DecodedSignal DecodeValidated(SignalDefinition d, EcuFingerprint identity, byte[] bytes)
+    {
+        DecodedSignal Result(double? n,string q)=>new(d.Validation=="synthetic"?"simulation":"manual-unverified",d.Id,identity,n,d.Unit,q,Convert.ToHexString(bytes),d.Provenance);
         if(identity!=d.Ecu) return Result(null,"identity-mismatch");
         if(bytes.Length!=d.PayloadBytes || !bytes.AsSpan().StartsWith(Hex(d.ResponsePrefixHex))) return Result(null,"response-mismatch");
         ulong value=0;

@@ -10,7 +10,9 @@ public static class GraLab
         ("timeout", "SET ohne mittlere Antwort"),
         ("mismatch", "Motor mit anderem Softwarestand"),
         ("identity", "Nur Identifikation"),
-        ("pending", "Teilenummer ohne finale Antwort")
+        ("pending", "Teilenummer ohne finale Antwort"),
+        ("column", "SET nur im Motorsteuergerät"),
+        ("brake-gap", "Bremskanäle weichen ab, letzte Phase fehlt")
     });
 
     public static (GraCapture Capture, DefinitionCatalog Catalog) Example(string id)
@@ -42,11 +44,12 @@ public static class GraLab
                 GraPhase Sample(int time, int value) => new(start + time, "reply", new(responder, $"AB{value:X2}"));
                 seq.Add(new(address, bindings, [Sample(0,before),
                     motor && id == "timeout" && bindings[0].Step == "set" ? new(start+500,"timeout",null) : Sample(500,during),
-                    Sample(1000,after)]));
+                    id == "brake-gap" && bindings.Length == 2 ? new(start+1000,"timeout",null) : Sample(1000,after)]));
             }
-            if (motor) Record([Bind("brake-light",0),Bind("brake-pedal",1,false)], 2, id == "brake" ? 3 : 1, 2);
+            if (motor) Record([Bind("brake-light",0),Bind("brake-pedal",1,false)], 2, id is "brake" or "brake-gap" ? 3 : 1, 2);
             Record([Bind("on",2)], 2, 6, 6);
-            Record([Bind("set",3)], 6, motor && id == "transfer" ? 6 : 14, 6);
+            bool flatSet = motor ? id == "transfer" : id == "column";
+            Record([Bind("set",3)], 6, flatSet ? 6 : 14, 6);
             Record([Bind("resume",4)], 6, 22, 6);
             Record([Bind("cancel",5)], 6, 38, 6);
             Record([Bind("off",2)], 6, 2, 2);
@@ -73,6 +76,10 @@ public static class GraLab
             "timeout" => set?.State == "missing" && set.Points[1].Quality == "timeout",
             "expected" => result.Tracks.Length == 12 && result.Tracks.All(r => r.State == "expected") && result.BrakeComparison == "agree",
             "brake" => result.BrakeComparison == "disagree" && result.Tracks.Single(x => x.Signal.Step == "brake-pedal").State == "unchanged",
+            "brake-gap" => result.BrakeComparison == "incomplete" && result.BrakeDifferences is ["during"] &&
+                result.NextCheck.Contains("während der Betätigung") && result.Tracks[0].Points[2] is { Quality:"timeout", Active:null },
+            "column" => set?.State == "expected" && result.NextCheck.Contains("Lenksäule 16") &&
+                result.Tracks.Any(r => r.Signal is { Step:"set", Channel:"16" } && r.State == "unchanged"),
             "transfer" => set?.State == "unchanged" && result.Tracks.Any(r => r.Signal is { Step:"set", Channel:"16" } && r.State == "expected"),
             _ => false
         };
