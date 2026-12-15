@@ -1,5 +1,7 @@
 # Local Windows development package
 
+Unter **Signalvergleich → Vergleich simulieren** zeigt der [Signalmonitor](GRA-ZYKLEN.md) zwei getrennte Zündzyklen mit Beispieldaten.
+
 Für den ersten Test am Q5 siehe [GD101-Standtest](GD101-STANDTEST.md). Die Trockenübung unter **Hardware** benötigt weder Adapter noch Treiber.
 
 Use **Hardware → ELM327 · GD101 über USB → Simulieren** for the [offline serial demonstration](ELM327.md). Only an explicitly confirmed adapter check opens a COM port. The serial worker uses Microsoft System.IO.Ports 10.0.0 (MIT).

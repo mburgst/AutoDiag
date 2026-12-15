@@ -1,5 +1,7 @@
 # AutoDiag 0.9.26 — lokale Fahrzeugdiagnose-Workbench
 
+**Sporadischer Tempomatausfall** · Unter **Signalvergleich → Vergleich simulieren** zwei Zündzyklen nebeneinander ansehen. [Signalmonitor mit sechs Offline-Beispielen](docs/GRA-ZYKLEN.md).
+
 **Für den nächsten Q5-Termin** unter **Hardware → J2534 → Standtest simulieren** den Ablauf ohne Kabel üben. [Kurzanleitung zum GD101](docs/GD101-STANDTEST.md). Die Hardwareansicht trennt Adapterprobe, Spannungsreihe und einzeln bestätigte Fahrzeugabfragen. Für alle experimentellen CLI-Fahrzeugabfragen sind DLL-Pfad und SHA-256 der geprüften Treiberdatei erforderlich.
 
 **Steuergeräte und Tempomatsignale offline prüfen** unter **UDS / OEM → Ablauf simulieren**. Neun Fälle zeigen den Abgleich von Teilenummer und Softwarestand, Hebelwerten in 01 und 16 sowie zwei Bremskanälen in 01. [Aufnahmen, Einzelantworten und CLI](docs/GRA-CAPTURE.md). Die tatsächliche Audi-Belegung und die Live-Erfassung fehlen noch.

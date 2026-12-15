@@ -2,6 +2,8 @@
 
 ## Offline ausprobieren
 
+**Im Signalmonitor anzeigen** öffnet die drei Phasen einer ausgewerteten Aufnahme als Grafik. Der [Vergleich von Zündzyklen](GRA-ZYKLEN.md) zeigt zwei Aufnahmen nebeneinander und erklärt, welche Spuren vergleichbar sind.
+
 Öffne **UDS / OEM** oder suche mit **Strg+K** nach **Bremspedal**. Wähle **SET nur an der Lenksäule** und klicke **Ablauf simulieren**. In der Zeile **16 SET** wechselt das Beispiel von aus über aktiv zurück auf aus. **01 SET** bleibt aus. Damit wären Signalzuordnung, Weiterleitung und Freigabe zu prüfen. Aus diesem Verlauf allein ergibt sich kein Bauteildefekt.
 
 Im Beispiel **Bremskanäle weichen ab** ändert sich nur das Bremslichtsignal. Der zweite Kanal ist im Beispiel aktiv-low kodiert. AutoDiag rechnet beide auf aktiv = betätigt um. Zwei übereinstimmende, dauerhaft aktive Kanäle können trotzdem auffällig sein. Deshalb den Verlauf jeder Zeile zusätzlich zum Paarvergleich lesen.

@@ -2,6 +2,8 @@
 
 ## Unveröffentlicht nach v0.9.26
 
+- [Signalmonitor und Zündzyklen](GRA-ZYKLEN.md) für Einzelaufnahmen und A/B-Vergleiche. Drei Bedienphasen pro Spur, separate Teildifferenzen, Herkunfts- und Profilprüfung, privates Zyklusformat und sechs Simulationen. CLI über `gra-cycle`. Keine neuen Hardwarezugriffe.
+
 - [GD101-Standtest](GD101-STANDTEST.md) mit schrittweiser Einzelfreigabe in Avalonia, fünf kombinierten Offline-Szenarien, zwei weiteren Adaptertests und privatem Export der letzten 16 Einzelproben. Motorvorschau mit separater Software-Nummer und optionalem Katalogabgleich.
 - Kompatibilitätsänderung für die experimentellen CLI-Fahrzeugabfragen. `obd-route`, `obd-snapshot`, `obd-faults` und `engine-uds` verlangen zusätzlich `--sha256 HASH --dll-path PATH`. Die UI gibt die Bindung der erfolgreichen Adapterprobe weiter und lehnt ältere Worker ohne diese Funktion ab. Bisher gespeicherte Adapterantworten ohne Messzeit sind weiterhin lesbar.
 

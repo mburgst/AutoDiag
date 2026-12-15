@@ -3,7 +3,7 @@
 ## Nach v0.9.26 — aktive Prioritäten
 
 - [GD101-Standtest](GD101-STANDTEST.md) mit geführter Freigabe, Treiberbindung, Spannungsreihe und Motorvorschau offline umgesetzt. Die Kombination aus GD101, Treiber und Q5 bleibt nach gesonderter Freigabe praktisch zu validieren. Die beiden bisherigen Timeouts kamen vom Treiber beim Öffnen. Keine automatischen Wiederholungen. Bei Erfolg die einzelne Probe und die Rückkehr aus dem Treiber prüfen, erst danach über den nächsten Zugriff entscheiden.
-- Bei der [GRA-Aufnahme](GRA-CAPTURE.md) bleiben bekannte Bremsabweichungen auch bei fehlender Folgephase sichtbar. Der nächste Ausbau soll zwei getrennte Zündzyklen bei gleichem Profil und gleicher Signalbelegung vergleichen und die Aufnahmebedingungen neben den Unterschieden zeigen.
+- [Signalmonitor und Zündzyklen](GRA-ZYKLEN.md) unterstützen eine oder zwei getrennte [GRA-Aufnahmen](GRA-CAPTURE.md) offline. Nächster fachlicher Schritt ist der Abgleich der tatsächlichen Motoridentität mit unabhängig belegten Signaldefinitionen. Für die spätere Gegenprobe zwei getrennte Standaufnahmen mit unterschiedlicher gemeldeter Funktion und denselben Bedienphasen sichern.
 
 - [Steuergeräteidentifikation und GRA-Aufnahme](GRA-CAPTURE.md) sind in Desktop und CLI offline auswertbar. Als Nächstes stehen stabile Versorgung und eine getrennt freigegebene Adapterprüfung an. Erst nach belastbarer Routenklärung und eigener Freigabe die Identität von 01 erheben. Mit genau passendem, unabhängig belegtem Messwertprofil zunächst beide Bremskanäle und den Hauptschalter prüfen, dann SET und weitere Hebelfunktionen. Bei sporadischen Ausfällen getrennte Aufnahmen aus unterschiedlichen Zündzyklen vergleichen.
 
