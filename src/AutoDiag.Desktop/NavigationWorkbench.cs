@@ -18,6 +18,16 @@ public sealed partial class MainViewModel
     public string NavigationCount=>L($"{NavigationChoices.Count} Funktionen",$"{NavigationChoices.Count} functions");
     public ICommand ToggleLauncherCommand{get;private set;}=null!;
     public ICommand GoNavigationCommand{get;private set;}=null!;
+    internal void OpenAdapter()
+    {
+        // The shortcut must never discard measurements, a driver selection or a pending stop.
+        // Switching the connection mode would clear them.
+        if(HardwareIdle && !ElmMode && SelectedDriver==null && !HasSupply &&
+            LastProbeResponse==null && _standStop==null && StartupText.Length==0)
+            ConnectionIndex=1;
+        Page=4;
+        LauncherOpen=false;
+    }
     private void InitializeNavigation()
     {
         ToggleLauncherCommand=new ActionCommand(_=>LauncherOpen=!LauncherOpen);
@@ -26,9 +36,14 @@ public sealed partial class MainViewModel
             if (NavigationSelected is not { } choice || !NavigationChoices.Contains(choice)) return;
             if (choice.Index == 4 && HardwareIdle)
             {
-                if (NavigationQuery.Contains("elm", StringComparison.OrdinalIgnoreCase) ||
+                if (NavigationQuery.Contains("j2534", StringComparison.OrdinalIgnoreCase)) ConnectionIndex = 0;
+                else if (NavigationQuery.Contains("elm", StringComparison.OrdinalIgnoreCase) ||
                     NavigationQuery.Contains("atrv", StringComparison.OrdinalIgnoreCase)) ConnectionIndex = 1;
-                else if (NavigationQuery.Contains("j2534", StringComparison.OrdinalIgnoreCase)) ConnectionIndex = 0;
+                else if(new[]{"gd101","godiag","dongle","verbinden","connect","anschlie","obd"}.Any(word=>NavigationQuery.Contains(word,StringComparison.OrdinalIgnoreCase)))
+                {
+                    OpenAdapter();
+                    return;
+                }
             }
             Page = choice.Index;
             LauncherOpen = false;

@@ -961,6 +961,8 @@ Assert(VirtualTelemetryLab.Create("voltage-dips").Frames.SelectMany(f=>f.Values)
 Reject(()=>VirtualTelemetryLab.Create("unknown"),"Unknown lab scenario rejected");
 Assert(NavigationCatalog.Pages.Select(p=>p.Index).Order().SequenceEqual(Enumerable.Range(0,19)),"Navigation catalog covers every page exactly once");
 Assert(NavigationCatalog.Search("gd101").Single().Index==4&&NavigationCatalog.Search("CSV").Single().Index==15,"Navigation keyword search");
+foreach(var query in new[]{"OBD Dongle","OBD-Adapter verbinden","GODIAG USB","Adapter anschließen","connect adapter"})
+    Assert(NavigationCatalog.Search(query).Single().Index==4,"Find hardware by "+query);
 Assert(NavigationCatalog.Search("diagnose workflow").Single().Index==17&&NavigationCatalog.Search("Control units").Single().Index==1,"Navigation multiword bilingual search");
 Assert(NavigationCatalog.Search("no-such-function").Count==0,"Navigation handles no matches");
 var strictTelemetry=ReportJson.Serialize(corrInput);

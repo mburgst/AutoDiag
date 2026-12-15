@@ -55,17 +55,19 @@ public sealed partial class MainViewModel
     public string ShellDashboard=>L("Diagnoseübersicht","Diagnostic overview");
     public string ShellSubtitleDashboard=>L("Entwicklungsstand · lokale Workbench","Development build · local workbench");
     public string ShellHardwareBusy=>L("Hardwareabfrage läuft …","Hardware request running …");
-    public string ShellFooter=>L("Tempomat: Simulation · Hardware und Aufzeichnungen getrennt","Cruise: simulation · hardware and recordings separate");
+    public string ShellFooter=>L("Einzelabfragen mit Bestätigung · Keine Dauerverbindung","Each request needs confirmation · No persistent connection");
     public string ShellProfile=>L("Beispiel-Fahrzeugprofil","Example vehicle profile");
-    public string ShellSource=>L("Datenquelle","Data source");
-    public string ShellDemo=>L("Simulation","Simulation");
-    public string ShellDemoOnly=>L("Nur Tempomat-Demo","Cruise demo only");
+    public string ShellConnect=>L("OBD-Adapter verbinden","Connect OBD adapter");
+    public string ShellAdapterStart=>L("Zur Adapterprüfung","Set up adapter");
+    public string ShellAdapter=>L("GODIAG GD101 über USB","GODIAG GD101 over USB");
+    public string ShellAdapterHint=>L("ELM327 liest Adapterkennung und Spannung. Für experimentelle Fahrzeugabfragen ist der geprüfte J2534-Treiber erforderlich.",
+        "ELM327 reads adapter ID and voltage. Experimental vehicle queries require a checked J2534 driver.");
     public string ShellProgress=>L("Demo-Prüffortschritt","Demo test progress");
     public string ShellCruiseHint=>L("Geführte Demo und manuelle digitale Signalprüfung. Keine echte GRA-Abfrage.","Guided demo and manual digital signal review. No live cruise-control query.");
     public string ShellHardwareHint=>L("Treiber erkennen, Adapter und Standard-OBD prüfen. Experimentell; keine automatische Abfrage.","Detect drivers, check adapter and standard OBD. Experimental; no automatic query.");
     public string ShellHistoryHint=>L("Lokale Sitzungen, Wartungen und Vorher-/Nachher-Vergleiche.","Local sessions, maintenance and before/after comparisons.");
     public string ShellDemoAction=>L("Tempomat (Demo)","Cruise (demo)");
-    public string ShellHardwareAction=>L("Hardware vorbereiten","Prepare hardware");
+    public string ShellHardwareAction=>L("Hardware öffnen","Open hardware");
     public string SettingsLanguage=>L("Sprache der Navigation und Übersicht","Navigation and overview language");
     public string SettingsLanguageHint=>L("Die Diagnose-Detailseiten und Ausgaben sind weiterhin deutsch. Vollständige Übersetzung folgt.","Detailed diagnostic pages and output remain German. Full translation is pending.");
     public string SettingsTheme=>L("Farbschema","Theme");
@@ -73,7 +75,7 @@ public sealed partial class MainViewModel
     public string SettingsSave=>L("Einstellungen und Fenstergröße speichern","Save preferences and window size");
     public string SettingsReset=>L("Standardwerte laden (noch nicht speichern)","Load defaults (not saved yet)");
     public string SettingsPrivacy=>L("Nur Darstellungsoptionen werden gespeichert. Keine Hardwarefreigaben, Fahrzeugdaten oder Diagnosen.","Only display preferences are saved. No hardware permissions, vehicle data or diagnoses.");
-    private static readonly string[] PreferenceBindings=[nameof(ThemeIndex),nameof(LanguageIndex),nameof(ShowCruiseCard),nameof(ShowHardwareCard),nameof(ShowHistoryCard),nameof(PreferenceStatus),nameof(NavOverview),nameof(NavModules),nameof(NavCruise),nameof(NavFaults),nameof(NavHardware),nameof(NavReports),nameof(NavLive),nameof(NavPlans),nameof(NavCompare),nameof(NavUds),nameof(NavHistory),nameof(NavAdaptive),nameof(NavProtocols),nameof(NavDigital),nameof(NavSettings),nameof(NavMeasurements),nameof(NavFaultCase),nameof(NavDossier),nameof(NavVirtualLab),nameof(ShellTitle),nameof(ShellSubtitle),nameof(ShellSafety),nameof(ShellTheme),nameof(ShellDashboard),nameof(ShellSubtitleDashboard),nameof(ShellHardwareBusy),nameof(ShellFooter),nameof(ShellProfile),nameof(ShellSource),nameof(ShellDemo),nameof(ShellDemoOnly),nameof(ShellProgress),nameof(ShellCruiseHint),nameof(ShellHardwareHint),nameof(ShellHistoryHint),nameof(ShellDemoAction),nameof(ShellHardwareAction),nameof(SettingsLanguage),nameof(SettingsLanguageHint),nameof(SettingsTheme),nameof(SettingsCards),nameof(SettingsSave),nameof(SettingsReset),nameof(SettingsPrivacy)];
+    private static readonly string[] PreferenceBindings=[nameof(ThemeIndex),nameof(LanguageIndex),nameof(ShowCruiseCard),nameof(ShowHardwareCard),nameof(ShowHistoryCard),nameof(PreferenceStatus),nameof(NavOverview),nameof(NavModules),nameof(NavCruise),nameof(NavFaults),nameof(NavHardware),nameof(NavReports),nameof(NavLive),nameof(NavPlans),nameof(NavCompare),nameof(NavUds),nameof(NavHistory),nameof(NavAdaptive),nameof(NavProtocols),nameof(NavDigital),nameof(NavSettings),nameof(NavMeasurements),nameof(NavFaultCase),nameof(NavDossier),nameof(NavVirtualLab),nameof(ShellTitle),nameof(ShellSubtitle),nameof(ShellSafety),nameof(ShellTheme),nameof(ShellDashboard),nameof(ShellSubtitleDashboard),nameof(ShellHardwareBusy),nameof(ShellFooter),nameof(ShellProfile),nameof(ShellConnect),nameof(ShellAdapter),nameof(ShellAdapterStart),nameof(ShellAdapterHint),nameof(ShellProgress),nameof(ShellCruiseHint),nameof(ShellHardwareHint),nameof(ShellHistoryHint),nameof(ShellDemoAction),nameof(ShellHardwareAction),nameof(SettingsLanguage),nameof(SettingsLanguageHint),nameof(SettingsTheme),nameof(SettingsCards),nameof(SettingsSave),nameof(SettingsReset),nameof(SettingsPrivacy)];
     private void ApplyTheme(){if(Application.Current is {} app)app.RequestedThemeVariant=_preferences.Theme switch{"light"=>ThemeVariant.Light,"system"=>ThemeVariant.Default,_=>ThemeVariant.Dark};}
     private void ChangePreferences(UiPreferences value)
     {

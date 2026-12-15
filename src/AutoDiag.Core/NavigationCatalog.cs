@@ -6,7 +6,7 @@ public static class NavigationCatalog
     public static IReadOnlyList<NavigationEntry> Pages{get;}=Array.AsReadOnly(new NavigationEntry[]{
         new(0,"Start","Home","Übersicht","Overview","dashboard start"),
         new(1,"Verbindung","Connection","Steuergeräte","Control units","ecu gateway 01 16 19 abs inventar steuergerätehistorie module history"),
-        new(4,"Verbindung","Connection","Hardware","Hardware","gd101 j2534 treiber adapter usb driver elm327 com port seriell serial atrv versorgungsspannung voltage standtest spannungsverlauf"),
+        new(4,"Verbindung","Connection","Hardware","Hardware","godiag gd101 j2534 treiber obd-adapter dongle verbinden anschließen anschliessen usb driver elm327 com port seriell serial atrv versorgungsspannung voltage standtest spannungsverlauf"),
         new(9,"Verbindung","Connection","UDS / OEM","UDS / OEM","did identity identifikation teilenummer softwarestand bremspedal bremslicht gra-aufnahme"),
         new(12,"Verbindung","Connection","Protokollanalyse","Protocol analysis","kwp tp2.0 freeze frame trace"),
         new(17,"Diagnose","Diagnosis","Diagnoseakte","Diagnostic dossier","hypothese workflow evidenz prüfjournal investigation session cockpit"),

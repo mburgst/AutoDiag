@@ -15,7 +15,8 @@ public sealed partial class MainViewModel
     private ElmReading? _elmResult;
     private ElmScenario _elmExample = ElmLab.Scenarios[0];
     private bool _elmConsent;
-    private string _elmStatus = "Suche nach dem GD101 oder teste den Ablauf offline.";
+    private const string ElmStart = "Noch kein Anschluss gewählt. Mit „Anschlüsse suchen“ beginnen.";
+    private string _elmStatus = ElmStart;
 
     public int ConnectionIndex
     {
@@ -47,7 +48,7 @@ public sealed partial class MainViewModel
             if (!HardwareIdle || _elmPort == value || (value != null && !ElmPorts.Contains(value))) return;
             _elmPort = value;
             ElmConsent = false;
-            ShowElm(null, value == null ? "Anschluss auswählen." : "Windows-Zuordnung gefunden. Der Port ist noch geschlossen.");
+            ShowElm(null, value == null ? "Anschluss auswählen." : $"{value.Port} ausgewählt. Der Port ist noch geschlossen. Zum Lesen einmalig bestätigen.");
             Notify();
             NotifyElmControls();
         }
@@ -137,7 +138,7 @@ public sealed partial class MainViewModel
         Notify(nameof(SelectedElmPort));
         Notify(nameof(ElmPorts));
         NotifyElmControls();
-        ShowElm(null, "Suche nach dem GD101 oder teste den Ablauf offline.");
+        ShowElm(null, ElmStart);
     }
 
     private async Task RunElm(bool read)

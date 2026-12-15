@@ -6,6 +6,12 @@ namespace AutoDiag.Desktop;
 public partial class MainWindow:Window
 {
     public MainWindow(){InitializeComponent();var vm=new MainViewModel();Width=vm.Preferences.Width;Height=vm.Preferences.Height;DataContext=vm;Closing+=(_,e)=>{if(vm.HardwareBusy){e.Cancel=true;vm.RequestHardwareCancellation();}};}
+    private void OpenAdapter_Click(object? sender, RoutedEventArgs e)
+    {
+        if(DataContext is not MainViewModel vm)return;
+        vm.OpenAdapter();
+        HardwareScroll.Offset=default;
+    }
     private void SavePreferences_Click(object? sender, RoutedEventArgs e)
     {
         if(DataContext is MainViewModel vm)
