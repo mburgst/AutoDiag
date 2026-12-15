@@ -2,6 +2,9 @@
 
 ## Unveröffentlicht nach v0.9.26
 
+- [GD101-Probenjournal](GD101-STANDTEST.md) für genau einen vorbereiteten J2534-Versuch im Desktop. Die Offline-Auswertung in Desktop und CLI trennt protokollierte Fehler, Zeitlimits, Abbrüche und fehlende Rückkehr. Abstände zwischen UTC-Ereignissen nur für eindeutig gepaarte Phasen.
+- Das Standprotokoll kann eine geprüfte Spannungsreihe aus J2534 oder ELM327 direkt als Momentaufnahme übernehmen. Die Zuordnung erfordert ein Profil. Eine neue Messreihe ändert die Kopie nicht und erfordert eine neue Vorschau. Bei Profilwechsel wird die Kopie entfernt.
+
 - [Digitales Standprotokoll und Gegenprobe](Q5-STANDPROTOKOLL.md) mit manuell bestätigtem Fahrzeugprofil, Hebelstellung vor Zündung, gemeldeter Funktion und Abbruchgrund. Optionale Kopien der Spannungsreihe und des GRA-Zyklus. Vergleich, Übergang zum Signalmonitor und privater HTML-Export. CLI über `stand-session`.
 
 - [Standprotokoll für den Q5](Q5-STANDPROTOKOLL.html), sichere lokale Neuanlage von zwei separaten HTML-Prüfblättern und Offline-Replay für exportierte Spannungsreihen unter Berichte. CLI über `supply-review` und `gra-cycle html`. Der GRA-Vergleich ergänzt die zwölf geplanten Spuren um gezielte Hinweise zu fehlenden Phasen und zum gemeldeten Ausfall.

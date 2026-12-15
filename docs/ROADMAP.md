@@ -2,6 +2,8 @@
 
 ## Nach v0.9.26 — aktive Prioritäten
 
+- Das optionale J2534-Probenjournal und die direkte Übernahme einer Spannungsreihe sind offline umgesetzt. Beim nächsten separat freigegebenen Versuch den Originalfehler neben der letzten dokumentierten Phase aufbewahren. Bei fehlendem Abschluss keine Treiberlaufzeit oder Ursache unterstellen. Aus dem Standprotokoll lässt sich später gezielt eine Gegenprobe für denselben Q5 auswählen.
+
 - [Digitales Standprotokoll](Q5-STANDPROTOKOLL.md) und [leeres Druckblatt](Q5-STANDPROTOKOLL.html) ergänzen die Auswertung von Spannungsreihen und GRA-Zyklen. Die manuelle Zuordnung zu lokaler Profil-ID und Zündzyklus wird auf Widersprüche geprüft. Die physische Fahrzeugidentität bleibt offen. Als Nächstes nach Freigabe den tatsächlichen Versorgungs- und Adapterbefund dokumentieren. Keine automatische Verknüpfung über Uhrzeit oder ähnliche Werte.
 
 - [GD101-Standtest](GD101-STANDTEST.md) mit geführter Freigabe, Treiberbindung, Spannungsreihe und Motorvorschau offline umgesetzt. Die Kombination aus GD101, Treiber und Q5 bleibt nach gesonderter Freigabe praktisch zu validieren. Die beiden bisherigen Timeouts kamen vom Treiber beim Öffnen. Keine automatischen Wiederholungen. Bei Erfolg die einzelne Probe und die Rückkehr aus dem Treiber prüfen, erst danach über den nächsten Zugriff entscheiden.

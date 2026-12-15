@@ -1,6 +1,8 @@
 # AutoDiag 0.9.26 — lokale Fahrzeugdiagnose-Workbench
 
-**Q5-Standtest dokumentieren** · [Digitales Standprotokoll](docs/Q5-STANDPROTOKOLL.md) unter **Berichte → Q5 · Standprotokoll und Gegenprobe**. Über **Zwei Starts simulieren** das unterschiedliche Verhalten bei gleicher Ausgangsstellung durchspielen.
+**Q5-Standtest dokumentieren** · [Digitales Standprotokoll](docs/Q5-STANDPROTOKOLL.md) unter **Berichte → Q5 · Standprotokoll und Gegenprobe**. Über **Zwei Starts simulieren** das unterschiedliche Verhalten bei gleicher Ausgangsstellung durchspielen. Eine vorhandene Spannungsreihe lässt sich über **Aktuelle Messreihe übernehmen** als feste Kopie zuordnen.
+
+**J2534-Abbruch einordnen** · Optional die nächste vorbereitete Adapterprobe lokal protokollieren. [Probenjournal auswerten](docs/GD101-STANDTEST.md) oder mit der CLI über `probe-review --journal DATEI.jsonl` prüfen. Ein Zeitlimit des Workers allein belegt keinen Fehlercode des Treibers.
 
 **Für den Standtest ausdrucken** · [Q5-Standprotokoll](docs/Q5-STANDPROTOKOLL.html). Unter **Berichte** eine gespeicherte Spannungsreihe auswerten. Unter **Signalvergleich** einen privaten Prüfplan aus zwei GRA-Zyklen erstellen.
 

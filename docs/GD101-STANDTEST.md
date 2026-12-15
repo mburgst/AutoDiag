@@ -53,6 +53,23 @@ Die CLI akzeptiert lokale Dateien im Format `autodiag.supply-review.v1` bis 32 K
 5. **Erst nach positiver Prüfung und eigener Freigabe** ist der einzelne PID-00-Test der nächste Fahrzeugschritt. Die Oberfläche benennt genau die nächste Abfrage. Eine positive Antwort bestätigt ausschließlich die Standard-OBD-Route. Die nachfolgenden Schritte bleiben getrennt. Siehe [Hardwareverfahren](FIRST-HARDWARE-TEST.md).
 6. **Steuergeräteidentifikation getrennt behandeln.** Unter **UDS / OEM → Gespeicherte Antworten oder Aufnahme auswerten** können bereits vorliegende Motorantworten derselben Sitzung geprüft werden. Benötigt werden die Antwort-ID, Teilenummer F187 und Softwarestand F189. Die optionale Software-Nummer F188 bleibt separat. Ein vorhandener Definitionskatalog wird formal abgeglichen. Die Seite sendet keine Anfragen. [Anleitung zur GRA-Auswertung](GRA-CAPTURE.md)
 
+## Bei einer J2534-Störung den Ablauf nachvollziehen
+
+Nach der statischen Treiberprüfung ist **Nächste J2534-Probe lokal protokollieren** optional verfügbar. Die Auswahl erteilt keine Freigabe und startet keine Probe. Sie gilt für einen Versuch. Eine bereits über die Umgebungsvariable aktivierte Protokollierung gilt unabhängig davon weiter.
+
+Nach dem Ende des Workers über **Letztes J2534-Probenjournal offline auswerten** die gespeicherten Phasen lesen. Die Journaldatei liegt unverschlüsselt unter `%LOCALAPPDATA%\AutoDiag\logs\workers`. Sie enthält Zeit, Phase, Status und Schema. Der ursprüngliche Fehlertext und eine etwaige Adapterantwort sind separat zu sichern. Ein Journal kann fehlen oder unvollständig sein. Keine Wiederholung zur Ergänzung fehlender Daten.
+
+| Beobachtung | Was im Standprotokoll festzuhalten ist |
+|---|---|
+| Open mit Fehler | Den genauen Status aus der ursprünglichen Meldung übernehmen. Nur bei belegtem Timeout von PassThruOpen **Timeout beim Öffnen** wählen. |
+| Worker-Zeitlimit, Open ohne Abschluss | **Kommunikationsabbruch** mit Notiz „Open ohne protokollierten Abschluss“. Kein belegter Treiberstatus. |
+| Voltage mit Rückkehr | Wert und Status der passenden Adapterantwort prüfen. Die Rückkehr allein belegt keinen Messwert. |
+| Close mit Fehler oder ohne Abschluss | **Freigabe ungeklärt**. Die beiden Fälle in der Notiz unterscheiden. Keine weitere Operation. |
+
+Die Millisekundenangaben beschreiben Abstände zwischen protokollierten UTC-Zeitpunkten einschließlich Protokollaufwand. Für einen fehlenden Abschluss bleibt die Dauer unbekannt. Die Auswertung weist bei widersprüchlicher Reihenfolge keine Zeitspannen aus. Das Prozessende beweist keine Adapterfreigabe.
+
+Eine vorhandene Spannungsreihe vor dem Umschalten des Verbindungswegs unter **Q5-Standprotokoll → Protokoll erfassen → Aktuelle Messreihe übernehmen** dem ausgewählten Profil manuell zuordnen. Auch die vorherige Messung desselben Adapters kann zu einem anderen Zündzyklus gehören. Die [Anleitung](Q5-STANDPROTOKOLL.md) beschreibt die Prüfung und Sicherung.
+
 ## Grenzen der Vorbereitung
 
 Der aktuelle ELM-Weg endet nach der Adapterprüfung. Der Standtest enthält keine Live-Erfassung von Hebel und Bremse. Für den konkreten Q5 fehlen die bestätigte OEM-Route und die unabhängig belegten Signaldefinitionen zum tatsächlichen Softwarestand. Den beobachteten sporadischen Ausfall später mit getrennten Aufzeichnungen für unterschiedliche Zündzyklen vergleichen. Im Stand kann die Prüfung der Eingänge den Fahrbetrieb und eine Prüfung der tatsächlichen GRA-Freigabe nicht ersetzen.
