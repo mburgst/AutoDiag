@@ -11,7 +11,10 @@ public sealed record SavedProbeObservation(string ReportedSource,string Firmware
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public DateTimeOffset? VoltageUtc{get;init;}
 }
-public sealed record SavedProbeJournal(string State,string Association,JournalReview Review);
+public sealed record SavedProbeJournal(string State,string Association,JournalReview Review)
+{
+    public ProbeTimeline? Timeline {get;init;}
+}
 public sealed record ProbeEvidenceReport(string Schema,string Source,SavedProbeObservation? Result,SavedProbeJournal? Journal,string NextCheck,string Limitation);
 
 // Imported evidence is a separate projection. It is never consumed by hardware eligibility checks.
@@ -100,7 +103,11 @@ public static class ProbeEvidenceReview
             if(result is not null)
                 association=Guid.TryParseExact(result.JournalRunId,"N",out var answerId)&&Guid.TryParseExact(journalName,"N",out var fileId)
                     ?answerId==fileId?"matching-recorded-id":"id-mismatch":"unlinked";
-            evidence=new(JournalState(journal),association,journal);
+            var state=JournalState(journal);
+            evidence=new(state,association,journal)
+            {
+                Timeline=state is "different-operation" or "no-probe-phases"?null:ProbeTimeline.Read(journal)
+            };
         }
         string next=NextCheck(observation,evidence);
         return new("autodiag.probe-evidence-review.v1","offline-unverified",observation,evidence,next,
@@ -125,6 +132,7 @@ public static class ProbeEvidenceReview
         if(result is not null&&journal?.Association=="unlinked")return "Zuordnung des Journals ist offen. Herkunft der Dateien klären und die gespeicherte Adapterantwort separat prüfen.";
         if(journal?.State=="close-failed")return "Das Journal meldet einen Fehler beim Schließen. Adapterzustand und lokale Fehlermeldung prüfen.";
         if(journal?.State=="different-operation")return "Das Journal enthält Phasen einer anderen Operation. Das Journal der Adapterprobe auswählen.";
+        if(journal?.Timeline is {Finding:not "returned"} timeline)return timeline.Advice;
         if(journal?.State is "no-probe-phases" or "incomplete-probe")return "Die Probephasen sind nicht vollständig dokumentiert. Letzten Eintrag, lokale Fehlermeldung und Adapterzustand prüfen.";
         if(result is null)return "Die gespeicherte Adapterantwort ergänzen. Das Journal belegt weder API noch Versorgungsspannung.";
         return result.Assessment.State=="within-development-limits"
@@ -163,6 +171,8 @@ public static class ProbeEvidenceReview
         };
         var events=journal.Review.Events;
         string time=events.Count==0?"":$"\nOriginalzeit {events[0].Utc:O} → {events[^1].Utc:O}";
-        return $"Worker-Journal · {state} · {association}{time}\n"+WorkerJournalReview.Summary(journal.Review);
+        string intervals=journal.Timeline is {Phases.Length:>0} t
+            ?"\nUTC-Abstände inkl. Protokollierung · keine reine Treiberlaufzeit\n"+t.Summary:"";
+        return $"Worker-Journal · {state} · {association}{intervals}{time}\n"+WorkerJournalReview.Summary(journal.Review);
     }
 }

@@ -4,6 +4,16 @@ using AutoDiag.Core;
 namespace AutoDiag.J2534;
 public record WorkerResult(int ExitCode,string Output,string Error,string? RunId=null);
 public sealed class WorkerTerminationException(string message,Exception inner):IOException(message,inner) { }
+// A caller can keep the random journal name even if the operation throws.
+public sealed class WorkerJournalRequest
+{
+    private int _used;
+    public string RunId {get;}=Guid.NewGuid().ToString("N");
+    public string FilePath=>Path.Combine(WorkerStageJournal.DirectoryPath,RunId+".jsonl");
+    internal string Claim()=>Interlocked.Exchange(ref _used,1)==0?RunId:
+        throw new InvalidOperationException("Journal bereits verwendet.");
+}
+
 public static class ProbeWorker
 {
     private const int OutputLimit=2*1024*1024, ErrorLimit=64*1024;
@@ -18,19 +28,21 @@ public static class ProbeWorker
         return (text.ToString(),excess);
     }
     // Native driver code runs outside the UI. No automatic retry after timeout.
-    public static async Task<WorkerResult> RunAsync(string executable,IEnumerable<string> args,TimeSpan timeout,CancellationToken cancel=default)
+    public static async Task<WorkerResult> RunAsync(string executable,IEnumerable<string> args,TimeSpan timeout,CancellationToken cancel=default,
+        WorkerJournalRequest? journalRequest=null)
     {
         if(timeout<=TimeSpan.Zero||timeout>TimeSpan.FromMinutes(2))throw new ArgumentOutOfRangeException(nameof(timeout));
         var values=args.ToArray();
         var category=values.Any(x=>x is "driver-check")?OperationCategory.DriverInspection:values.Any(x=>x is "probe" or "_probe-worker" or "_elm-worker")?OperationCategory.AdapterProbe:values.Any(x=>x is "engine-uds" or "_engine-uds-worker")?OperationCategory.EngineUds:values.Any(x=>x is "obd-route" or "obd-snapshot" or "obd-faults" or "_route-worker" or "_obd-worker" or "_fault-worker")?OperationCategory.StandardObd:OperationCategory.OtherWorker;
         var watch=Stopwatch.StartNew();var outcome=OperationOutcome.Failed;
-        string? runId=OperationalLog.Enabled?Guid.NewGuid().ToString("N"):null;
+        string? runId=journalRequest?.Claim() ?? (OperationalLog.Enabled?Guid.NewGuid().ToString("N"):null);
         void Journal(StageState state){if(runId is null)return;try{WorkerStageJournal.Append(WorkerStageJournal.DirectoryPath,runId,WorkerStage.Process,state);}catch(Exception ex) when(ex is IOException or UnauthorizedAccessException or System.Security.SecurityException){}}
         try{
             cancel.ThrowIfCancellationRequested();
             var start=new ProcessStartInfo(executable){UseShellExecute=false,RedirectStandardOutput=true,RedirectStandardError=true,CreateNoWindow=true};
             foreach(var a in values)start.ArgumentList.Add(a);
             start.Environment.Remove(WorkerStageJournal.RunVariable);
+            if(journalRequest!=null)start.Environment["AUTODIAG_OPERATION_LOG"]="1";
             if(runId is not null)start.Environment[WorkerStageJournal.RunVariable]=runId;
             using var c=CancellationTokenSource.CreateLinkedTokenSource(cancel);c.CancelAfter(timeout);
             Journal(StageState.Enter);

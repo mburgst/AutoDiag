@@ -10,6 +10,8 @@ public sealed partial class MainViewModel
     private string _logName="",_logIgnition="",_logNote="",_logSupply="",_logSignals="",_logA="",_logB="",_logStatus="";
     private int _logLever,_logFunction,_logStop;
     private bool _logConfirmed,_logExpanded,_logEditing;
+    private SupplyReplay? _logSnapshot;
+    private bool _seriesChanged;
     private static readonly string[] LeverValues=["unknown","on","off"];
     private static readonly string[] FunctionValues=["unknown","working","failed"];
     private static readonly string[] StopValues=["none","supply","open-timeout","communication","release"];
@@ -19,7 +21,14 @@ public sealed partial class MainViewModel
     public string LogName {get=>_logName;set=>LogInput(ref _logName,value);}
     public string LogIgnition {get=>_logIgnition;set=>LogInput(ref _logIgnition,value);}
     public string LogNote {get=>_logNote;set=>LogInput(ref _logNote,value);}
-    public string LogSupply {get=>_logSupply;set=>LogInput(ref _logSupply,value);}
+    public string LogSupply {get=>_logSupply;set{LogInput(ref _logSupply,value);Notify(nameof(CanCopySeries));}}
+    public bool HasLogSnapshot=>_logSnapshot!=null;
+    public bool CanCopySeries=>!HardwareBusy && HasSupply && !HasLogSnapshot && string.IsNullOrWhiteSpace(LogSupply);
+    public string LogSnapshotSummary=>_logSnapshot is not {} s?"":$"Momentaufnahme · {s.Label} · {s.Summary}\n"+
+        $"Letzte Probe · {s.Points[^1].Utc?.ToString("O")??"Zeit unbekannt"} · {s.NextCheck}"+
+        (_seriesChanged?"\nDie Messreihe wurde danach geändert oder geleert. Diese Kopie bleibt unverändert.":"");
+    public ICommand CopySeriesCommand {get;private set;}=null!;
+    public ICommand RemoveSeriesCommand {get;private set;}=null!;
     public string LogSignals {get=>_logSignals;set=>LogInput(ref _logSignals,value);}
     public string LogA {get=>_logA;set=>LogInput(ref _logA,value);}
     public string LogB {get=>_logB;set=>LogInput(ref _logB,value);}
@@ -77,10 +86,22 @@ public sealed partial class MainViewModel
 
     private void InitializeStandLog()
     {
+        CopySeriesCommand=new ActionCommand(_=>
+        {
+            if(!CanCopySeries || CurrentSupply is not {} series)return;
+            try
+            {
+                if(HistoryVehicle==null)throw new InvalidOperationException("Zuerst das Fahrzeugprofil in der Historie wählen.");
+                SetLogSnapshot(SupplyReplay.FromSeries(series));
+            }
+            catch(Exception ex){ResetLogResult("Keine Übernahme · "+ex.Message);}
+        });
+        RemoveSeriesCommand=new ActionCommand(_=>SetLogSnapshot(null));
         OpenStandLogCommand=new ActionCommand(_=>{LogExpanded=true;Page=5;});
         LogNowCommand=new ActionCommand(_=>LogIgnition=DateTimeOffset.UtcNow.ToString("yyyy-MM-dd'T'HH:mm:ss'Z'",System.Globalization.CultureInfo.InvariantCulture));
         LogResetCommand=new ActionCommand(_=>
         {
+            SetLogSnapshot(null);
             LogName=LogIgnition=LogNote=LogSupply=LogSignals=LogA=LogB="";
             LogLever=LogFunction=LogStop=0;
             ResetLogResult();
@@ -105,9 +126,11 @@ public sealed partial class MainViewModel
         {
             try
             {
+                if(HasLogSnapshot && !string.IsNullOrWhiteSpace(LogSupply))
+                    throw new InvalidOperationException("Nur eine Spannungsquelle zuordnen.");
                 var session=StandSessions.Create(VehicleId(),LogName,string.IsNullOrWhiteSpace(LogIgnition)?null:LogIgnition,
                     LeverValues[LogLever],FunctionValues[LogFunction],StopValues[LogStop],LogNote,
-                    string.IsNullOrWhiteSpace(LogSupply)?null:SupplyReplay.Load(LogSupply),
+                    string.IsNullOrWhiteSpace(LogSupply)?_logSnapshot:SupplyReplay.Load(LogSupply),
                     string.IsNullOrWhiteSpace(LogSignals)?null:GraCycles.Load(LogSignals));
                 SetLog(StandSessions.Review(session),session);
             }
@@ -119,6 +142,25 @@ public sealed partial class MainViewModel
             ShowPair(comparison);
             Page=8;
         });
+    }
+
+    private void SetLogSnapshot(SupplyReplay? snapshot)
+    {
+        _logSnapshot=snapshot;
+        _seriesChanged=false;
+        Notify(nameof(HasLogSnapshot));
+        Notify(nameof(CanCopySeries));
+        Notify(nameof(LogSnapshotSummary));
+        ResetLogResult();
+    }
+
+    private void SeriesChanged()
+    {
+        Notify(nameof(CanCopySeries));
+        if(!HasLogSnapshot)return;
+        _seriesChanged=true;
+        Notify(nameof(LogSnapshotSummary));
+        if(HasLogDraft)ResetLogResult("Messreihe geändert. Momentaufnahme erneut prüfen.");
     }
 
     internal void ResetLogResult(string message="")=>SetLog(null,null,message);

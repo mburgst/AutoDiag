@@ -29,6 +29,13 @@ internal static class StandChecks
             "No rounding into J2534 range");
         var missing=probe with{SupplyVoltage=null,VoltageStatus="unsupported",VoltageUtc=null};
         var b=history.Append(binding,missing);
+        var mutable=b with{Points=b.Points.ToArray()};
+        var frozen=SupplyReplay.FromSeries(mutable);
+        mutable.Points[0]=mutable.Points[1];
+        check(frozen is {FirstStop:1,Gaps:1,Min:11.799m} && frozen.Points[0].Utc==utc && frozen.Points[1].Utc==null,
+            "Copied J2534 series keeps the stop, time and gap when the original changes");
+        Invalid(()=>SupplyReplay.FromSeries(SupplyReplay.Example()),"No demo series as a vehicle snapshot");
+        Invalid(()=>SupplyReplay.FromSeries(b with{Min=12m}),"Direct copy uses the same checks as a file");
         check(b.Points is [_,{Volts:null,Utc:null}] && b.Min==11.799m && b.Max==11.799m,"Voltage gaps stay gaps");
         var export=Path.Combine(Path.GetTempPath(),Guid.NewGuid().ToString("N")+".json");
         try
@@ -51,6 +58,8 @@ internal static class StandChecks
         Invalid(()=>history.Append(port,elm),"Synthetic ELM reading stays isolated");
         var fixture=elm with {Source=ElmReading.Live,Port=port.Port,VoltageUtc=utc};
         var c=history.Append(port,fixture);
+        check(SupplyReplay.FromSeries(c) is {Origin:ElmReading.Live,Source:"offline-unverified",Min:12.56m},
+            "Direct ELM copy remains separate offline evidence");
         check(c.Points.Length==1 && c.Min==12.56m && c.Points[0].Utc==utc,"Connection switch isolates series");
         for(int i=1;i<=SupplyHistory.Limit;i++) c=history.Append(port,fixture with {VoltageUtc=utc.AddSeconds(i)});
         check(c.Points.Length==SupplyHistory.Limit && c.Points[0].Utc==utc.AddSeconds(1),"Supply history bounded and chronological");

@@ -73,6 +73,7 @@ public sealed partial class MainViewModel
         SupplyFileStatus="";
         Notify(nameof(SupplySummary));
         Notify(nameof(HasSupply));
+        SeriesChanged();
     }
 
     private void ResetSupply()

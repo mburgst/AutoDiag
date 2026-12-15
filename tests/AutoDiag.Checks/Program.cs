@@ -3,6 +3,14 @@ using AutoDiag.History;
 using AutoDiag.J2534;
 // Child process fixtures only: no driver calls or vehicle access.
 if(args.Length==1&&args[0]=="--worker-fixture-echo"){Console.Write("fixture-ok");return;}
+if(args.Length==1&&args[0]=="--worker-fixture-journal")
+{
+    if(!OperationalLog.Enabled || WorkerStageJournal.CurrentRun is not {} run)throw new Exception("Missing fixture journal");
+    WorkerStageJournal.Append(WorkerStageJournal.DirectoryPath,run,WorkerStage.Open,StageState.Enter);
+    WorkerStageJournal.Append(WorkerStageJournal.DirectoryPath,run,WorkerStage.Open,StageState.Failed);
+    Environment.ExitCode=1;
+    return;
+}
 if(args.Length==1&&args[0]=="--worker-fixture-hang"){Thread.Sleep(10000);return;}
 if(args.Length==1&&args[0]=="--worker-fixture-large"){Console.Write(new string('x',2*1024*1024+1));return;}
 void Assert(bool condition,string message){if(!condition)throw new Exception(message);Console.WriteLine("PASS: "+message);}
@@ -1058,6 +1066,24 @@ using(var cancelled20=new CancellationTokenSource()){
 var testExe20=Environment.ProcessPath??throw new InvalidOperationException("Test process path unavailable");
 string[] ChildArgs20(string flag)=>Path.GetFileNameWithoutExtension(testExe20).Equals("dotnet",StringComparison.OrdinalIgnoreCase)?[System.Reflection.Assembly.GetExecutingAssembly().Location,flag]:[flag];
 var echo20=ProbeWorker.RunAsync(testExe20,ChildArgs20("--worker-fixture-echo"),TimeSpan.FromSeconds(15)).GetAwaiter().GetResult();
+var journalTicket=new WorkerJournalRequest();
+var globalBefore=OperationalLog.Enabled;
+try
+{
+    var child=ProbeWorker.RunAsync(testExe20,ChildArgs20("--worker-fixture-journal"),TimeSpan.FromSeconds(15),
+        journalRequest:journalTicket).GetAwaiter().GetResult();
+    Assert(child.ExitCode==1 && child.RunId==journalTicket.RunId && OperationalLog.Enabled==globalBefore &&
+        ProbeEvidenceReview.Load(null,journalTicket.FilePath).Journal is {Timeline.Finding:"open-failed",Review.ProcessStatus:"Failed"},
+        "Single worker journal links a failed synthetic process without changing global logging");
+    try
+    {
+        ProbeWorker.RunAsync(testExe20,ChildArgs20("--worker-fixture-echo"),TimeSpan.FromSeconds(15),
+            journalRequest:journalTicket).GetAwaiter().GetResult();
+        throw new Exception("Journal reused");
+    }
+    catch(InvalidOperationException){Assert(WorkerJournalReview.Load(journalTicket.FilePath).Events.Count==4,"Journal request cannot be reused");}
+}
+finally{File.Delete(journalTicket.FilePath);}
 Assert(echo20.ExitCode==0&&echo20.Output=="fixture-ok","Worker captures output and confirms direct exit");
 try{ProbeWorker.RunAsync(testExe20,ChildArgs20("--worker-fixture-large"),TimeSpan.FromSeconds(15)).GetAwaiter().GetResult();throw new Exception("Oversize stdout accepted");}catch(InvalidDataException){Console.WriteLine("PASS: Oversize stdout rejected");}
 try{ProbeWorker.RunAsync(testExe20,ChildArgs20("--worker-fixture-hang"),TimeSpan.FromMilliseconds(500)).GetAwaiter().GetResult();throw new Exception("Hanging worker accepted");}catch(TimeoutException){Console.WriteLine("PASS: Hanging worker terminated");}
@@ -1120,6 +1146,9 @@ try
     File.Copy(journalFile,renamedFile);
     File.WriteAllText(responseFile,ReportJson.Serialize(response));
     var matched=ProbeEvidenceReview.Load(responseFile,journalFile);
+    Assert(matched.Journal?.Timeline is {Finding:"returned",Phases.Length:4} timing &&
+        timing.Phases.All(x=>x.ElapsedMs==1m) && ProbeEvidenceReview.Summary(matched).Contains("UTC-Abstände"),
+        "Ordered fixture phases show only observed UTC deltas");
     Assert(matched.Source=="offline-unverified"&&matched.Result is {Assessment.State:"within-development-limits",SupplyVoltage:12.5}&&
         matched.Journal is {Association:"matching-recorded-id",State:"probe-phases-returned"},"Saved probe and its named journal are reviewed only as offline evidence");
     Assert(matched.Journal?.Review.Events[0].Utc==before&&ProbeEvidenceReview.Summary(matched).Contains("Originalzeit 2026-01-01T09:30:00"),
@@ -1148,6 +1177,29 @@ try
     File.AppendAllText(journalFile,"{\"stage\":");
     Assert(ProbeEvidenceReview.Load(null,journalFile).Journal is {State:"incomplete-probe",Review.PartialTail:true,Review.UnclosedStages:["Close"]},
         "Interrupted Close is distinguished from a reported error or a recorded return");
+    Assert(ProbeEvidenceReview.Load(null,journalFile).Journal?.Timeline is {Finding:"worker-timeout",Phases:[..,{Stage:"Close",ElapsedMs:null}]},
+        "Worker timeout never supplies a native completion timestamp");
+    WriteJournal(journalFile,[..complete.Take(2),("Open","Failed"),("Process","Failed")]);
+    var failedOpen=ProbeEvidenceReview.Load(null,journalFile);
+    Assert(failedOpen.Journal?.Timeline is {Finding:"open-failed",Phases:[{Stage:"Open",State:"Failed",ElapsedMs:1m}]} &&
+        failedOpen.Result==null && !failedOpen.NextCheck.Contains("0x"),"Failed Open is not a specific J2534 error code");
+    WriteJournal(journalFile,[..complete.Take(2),("Process","Cancelled")]);
+    Assert(ProbeEvidenceReview.Load(null,journalFile).Journal?.Timeline is {Finding:"worker-cancelled",Phases:[{ElapsedMs:null}]},
+        "Cancelled Open is distinct from a timeout");
+    WriteJournal(journalFile,complete.Take(2));
+    Assert(ProbeEvidenceReview.Load(null,journalFile).Journal?.Timeline?.Finding=="missing-return","Truncated journal cannot identify timeout");
+    WriteJournal(journalFile,[..complete.Take(4),("Version","Failed"),("Close","Enter"),("Close","Completed"),("Process","Failed")]);
+    Assert(ProbeEvidenceReview.Load(null,journalFile).Journal?.Timeline is {Finding:"phase-failed",Phases:[_,{State:"Failed"},{Stage:"Close"}]},
+        "Cleanup after version failure preserves the first failed phase");
+    WriteJournal(journalFile,[..complete.Take(2),..complete.Skip(1)]);
+    Assert(ProbeEvidenceReview.Load(null,journalFile).Journal?.Timeline is {Finding:"ambiguous",Phases.Length:0},
+        "Duplicated phase start suppresses derived intervals");
+    WriteJournal(journalFile,complete);
+    var lines=File.ReadAllLines(journalFile);
+    lines[2]=lines[2].Replace("09:30:00.002","09:30:00.000");
+    File.WriteAllLines(journalFile,lines);
+    Assert(ProbeEvidenceReview.Load(null,journalFile).Journal?.Timeline is {Finding:"ambiguous",Phases.Length:0},
+        "Backwards UTC suppresses all phase durations");
     WriteJournal(journalFile,[("Process","Enter"),("Process","Completed")]);
     Assert(ProbeEvidenceReview.Load(null,journalFile).Journal?.State=="no-probe-phases","A status-only process is not an adapter probe");
     WriteJournal(journalFile,[..complete.Take(3),("Connect","Enter"),("Connect","Completed"),("Process","Completed")]);

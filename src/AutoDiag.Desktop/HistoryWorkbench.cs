@@ -9,7 +9,21 @@ public sealed partial class MainViewModel
     private IReadOnlyList<VehicleProfile> _vehicles=[];
     public IReadOnlyList<VehicleProfile> HistoryVehicles {get=>_vehicles;private set{_vehicles=value;Notify();Notify(nameof(DossierVehicleProfileText));}}
     private VehicleProfile? _vehicle;
-    public VehicleProfile? HistoryVehicle {get=>_vehicle;set{_vehicle=value;ConfirmCycle=false;ResetLogResult();Notify(nameof(CycleTarget));Notify();RefreshEntries();}}
+    public VehicleProfile? HistoryVehicle
+    {
+        get=>_vehicle;
+        set
+        {
+            bool removeCopy=HasLogSnapshot && _vehicle?.Id!=value?.Id;
+            _vehicle=value;
+            ConfirmCycle=false;
+            if(removeCopy)SetLogSnapshot(null);
+            ResetLogResult(removeCopy?"Profil gewechselt. Momentaufnahme entfernt.":"");
+            Notify(nameof(CycleTarget));
+            Notify();
+            RefreshEntries();
+        }
+    }
     private IReadOnlyList<HistoryItem> _entries=[];
     public IReadOnlyList<HistoryItem> HistoryEntries {get=>_entries;private set{_entries=value;Notify();}}
     private HistoryItem? _entry,_after;

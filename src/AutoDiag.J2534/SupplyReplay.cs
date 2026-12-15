@@ -33,6 +33,13 @@ public sealed record SupplyReplay(string Source,string Origin,SupplyObservation[
     public const int MaxBytes=32_768;
     public static SupplyReplay Load(string path)=>Parse(OfflineEvidenceFiles.ReadJson(path,MaxBytes));
 
+    public static SupplyReplay FromSeries(SupplyReview series)
+    {
+        var copy=Parse(JsonSerializer.SerializeToUtf8Bytes(series,ReportJson.Options));
+        if(copy.Source=="simulation")throw new InvalidDataException("Simulation ist keine Messreihe für ein Fahrzeugprofil.");
+        return copy;
+    }
+
     public static SupplyReplay Parse(ReadOnlySpan<byte> bytes)
     {
         if(bytes.Length>MaxBytes)throw new InvalidDataException("Spannungsdatei zu groß.");

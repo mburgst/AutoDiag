@@ -24,6 +24,7 @@ public sealed partial class MainViewModel
     private void ClearProbePreparation()
     {
         _probePreparation=null;
+        RecordNextProbe=false;
         ConfirmHardware=false;
         NotifyProbePreparation();
     }

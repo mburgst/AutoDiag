@@ -170,8 +170,16 @@ if ($savedProbe.source -ne 'offline-unverified' -or $savedProbe.journal.associat
 Invoke-OfflineCheck 'probe-evidence-journal-only' ($cli + @('probe-review','--journal',$interruptedProbeJournal))
 $interruptedProbe = Get-Content -Raw -LiteralPath (Join-Path $logDir 'probe-evidence-journal-only.stdout.txt') | ConvertFrom-Json
 if ($null -ne $interruptedProbe.result -or $interruptedProbe.journal.state -ne 'incomplete-probe' -or
+    $interruptedProbe.journal.timeline.finding -ne 'worker-timeout' -or $null -ne $interruptedProbe.journal.timeline.phases[-1].elapsedMs -or
     $interruptedProbe.journal.review.processStatus -ne 'TimedOut' -or $interruptedProbe.journal.review.unclosedStages[0] -ne 'Close') {
     throw "Probe journal timeout was not distinguished from a recorded close. Private logs: $logDir"
+}
+$failedOpen = Join-Path $logDir 'test-probe-open-failed.jsonl'
+Write-ProbeJournalFixture @('Process:Enter','Open:Enter','Open:Failed','Process:Failed') | Set-Content -LiteralPath $failedOpen -Encoding utf8
+Invoke-OfflineCheck 'probe-evidence-open-failed' ($cli + @('probe-review','--journal',$failedOpen))
+$failure = Get-Content -Raw -LiteralPath (Join-Path $logDir 'probe-evidence-open-failed.stdout.txt') | ConvertFrom-Json
+if ($failure.journal.timeline.finding -ne 'open-failed' -or $null -ne $failure.result -or $failure.nextCheck -match '0x') {
+    throw "Failed Open was not distinguished from a worker timeout. Private logs: $logDir"
 }
 Invoke-OfflineCheck 'probe-evidence-reject-misleading-file' ($cli + @('probe-review','examples/dossier-demo.json')) -ExpectedExit 1
 Invoke-OfflineCheck 'uds-lab' ($cli + @('lab','suite'))

@@ -48,7 +48,7 @@ public sealed partial class MainViewModel
         return bundled;
     }
     private bool _confirmHardware;public bool ConfirmHardware{get=>_confirmHardware;set{_confirmHardware=value&&CanConfirmProbe;if(_confirmHardware)ConfirmStationary=false;Notify();Notify(nameof(CanStartProbe));}}
-    private bool _hardwareBusy;public bool HardwareBusy{get=>_hardwareBusy;private set{if(_hardwareBusy==value)return;_hardwareBusy=value;Notify();Notify(nameof(HardwareIdle));Notify(nameof(HardwareChecklist));Notify(nameof(CanCancelHardware));NotifyProbePreparation();NotifyElmControls();}}
+    private bool _hardwareBusy;public bool HardwareBusy{get=>_hardwareBusy;private set{if(_hardwareBusy==value)return;_hardwareBusy=value;Notify();Notify(nameof(CanCopySeries));Notify(nameof(HardwareIdle));Notify(nameof(HardwareChecklist));Notify(nameof(CanCancelHardware));NotifyProbePreparation();NotifyElmControls();}}
     public bool HardwareIdle=>!HardwareBusy&&!HardwareLocked;
     private string _probeStatus="Noch keine Hardwareprobe ausgeführt.";public string ProbeStatus{get=>_probeStatus;private set{_probeStatus=value;Notify();}}
     public ICommand ProbeCommand{get;private set;}=null!;
@@ -76,6 +76,7 @@ public sealed partial class MainViewModel
         if(!CanStartProbe||SelectedDriver is not {} driver||_probePreparation is not {} prepared)
         {ProbeStatus="Treiber statisch prüfen und Adapterprobe ausdrücklich bestätigen.";return;}
         var binding=prepared.Binding;var path=prepared.WorkerPath;
+        var journal=TakeProbeJournal();
         ConfirmHardware=false;SetProbeResponse(null);
         InvalidateHardware();
         EcuStatus="Keine aktuelle ECU-Abfrage.";
@@ -84,7 +85,7 @@ public sealed partial class MainViewModel
         BeginHardware();ProbeStatus="Hardwareprobe läuft …";
         try{
             await WorkerCompatibility.CheckAsync(path,driver.Architecture,HardwareToken,requireEcuBinding:true);
-            var result=await RunHardwareWorker(path,["_probe-worker",binding.DriverId,"--internal-worker","--sha256",binding.Sha256,"--dll-path",binding.LibraryPath],TimeSpan.FromSeconds(35));
+            var result=await RunHardwareWorker(path,["_probe-worker",binding.DriverId,"--internal-worker","--sha256",binding.Sha256,"--dll-path",binding.LibraryPath],TimeSpan.FromSeconds(35),journal);
             HardwareToken.ThrowIfCancellationRequested();if(result.ExitCode!=0)throw new InvalidOperationException(result.Error);
             var p=JsonSerializer.Deserialize<ProbeResult>(result.Output,ReportJson.Options)??throw new InvalidDataException("Leere Probe-Antwort.");
             if(p.Source!="hardware-probe"||p.DriverId!=binding.DriverId||SelectedDriver!=driver||WorkerPath!=path||_probePreparation!=prepared||
