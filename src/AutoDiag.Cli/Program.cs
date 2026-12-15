@@ -5,7 +5,7 @@ using System.Runtime.InteropServices;
 using System.Reflection;
 int Run(string[] args)
 {
-    if(args.Length==0 || args[0] is "help" or "--help") {Console.WriteLine("AutoDiag "+AppVersion.Value+" | session-review CASE | module-history FILE FILE [FILE ...] | trigger-review FILE METRIC below|above THRESHOLD HYSTERESIS BEFORE_S AFTER_S GAP_S | recorder-plan coolant|battery | electrical-plan CASE | acquisition-plan CASE [CATALOG] | guided-signals CASE | journal-review FILE | probe-review RESULT [JOURNAL] | probe-review --journal JOURNAL | gra-review CAPTURE.json [DEFINITIONS.json] | gra-lab list|run SCENARIO|capture SCENARIO|definitions|suite | elm-lab list|run SCENARIO|suite | elm-ports | elm-probe COMn BINDING --confirm-stationary | probe-lab list | probe-lab run SCENARIO | probe-lab suite | lifecycle-lab suite | adapter-lab list | adapter-lab run SCENARIO | adapter-lab suite | telemetry-lab list | telemetry-lab recording SCENARIO | telemetry-lab dossier SCENARIO | correlation-review FILE GAP_S METRIC METRIC [METRIC ...] | vehicle-lab list | vehicle-lab run SCENARIO [CHECK ...] | vehicle-lab dossier SCENARIO [CHECK ...] | lab list | lab run OP SCENARIO | lab suite | hypotheses FILE | investigation FILE | workflow-review PACKAGE CASE | workflow-validate PACKAGE | repeat-signals BEFORE AFTER | csv-preview CSV SEP | bench [iterations] | dossier help | fault-case-demo | fault-case-review FILE | fault-case-html FILE NEW_HTML | csv-import CSV MAPPING NEW_JSON | package-review PACKAGE | repair-compare PACKAGE BEFORE AFTER | event-review PACKAGE TELEMETRY | workspace-review FILE | series-review FILE GAP_S CONSTANT_S METRIC [METRIC ...] | measurement-review FILE SELECTION_JSON | digital-review FILE | digital-demo | standard-obd-review READINESS MODE03 MODE07 MODE0A | reference-plan FILE TOPIC | reference-template TOOL | reference-review FILE | reference-compare REFERENCE CANDIDATE | inventory-review FILE | inventory-template | route-review FILE | kwp-offline SERVICE ID_HEX HEX | tp20-offline FILE | freeze-offline PID_HEX FRAME_HEX HEX | support-info | driver-check DRIVER | driver-file-check FILE [--sha256 HASH] | obd-route DRIVER --confirm-stationary | route-decode HEX | agent help | history help | definition-profiles FILE [MODULE PART VERSION PROTOCOL] | definitions FILE | signal-decode FILE ID MODULE PART VERSION PROTOCOL HEX | uds-trace FILE | telemetry-compare FILE PRIMARY SECONDARY [--window SECONDS] | modules | uds-demo OP SCENARIO | uds-offline OP HEX | engine-uds DRIVER OP --confirm-stationary --confirm-engine-route | plan [ID] | signal-assess FILE | telemetry-review FILE | dtc-decode HEX | uds-dtc-decode HEX | uds-identity-decode HEX | workshop-html FILE OUTPUT | status | drivers | probe DRIVER --confirm [--sha256 HASH [--dll-path PATH]] | scan --demo | faults --demo [--scenario NAME] | cruise --demo [--scenario NAME] [--step ID] [--out FILE] | report FILE | assess FILE | telemetry --demo [--seconds N] [--cold] [--out FILE] | replay FILE [--csv FILE] | obd-faults <driver-id> --confirm-stationary | obd-snapshot <driver-id> --confirm-stationary [--out FILE]\nScenarios: healthy, resumeFault, brakeStuck, noData. JSON output; errors on stderr. No ECU configuration writes. Experimental standard OBD snapshot only.");return 0;}
+    if(args.Length==0 || args[0] is "help" or "--help") {Console.WriteLine("AutoDiag "+AppVersion.Value+" | session-review CASE | module-history FILE FILE [FILE ...] | trigger-review FILE METRIC below|above THRESHOLD HYSTERESIS BEFORE_S AFTER_S GAP_S | recorder-plan coolant|battery | electrical-plan CASE | acquisition-plan CASE [CATALOG] | guided-signals CASE | journal-review FILE | probe-review RESULT [JOURNAL] | probe-review --journal JOURNAL | motor-preview ID PART SOFTWARE VERSION [DEFINITIONS.json] | stand-lab list|run SCENARIO|suite | gra-review CAPTURE.json [DEFINITIONS.json] | gra-lab list|run SCENARIO|capture SCENARIO|definitions|suite | elm-lab list|run SCENARIO|suite | elm-ports | elm-probe COMn BINDING --confirm-stationary | probe-lab list | probe-lab run SCENARIO | probe-lab suite | lifecycle-lab suite | adapter-lab list | adapter-lab run SCENARIO | adapter-lab suite | telemetry-lab list | telemetry-lab recording SCENARIO | telemetry-lab dossier SCENARIO | correlation-review FILE GAP_S METRIC METRIC [METRIC ...] | vehicle-lab list | vehicle-lab run SCENARIO [CHECK ...] | vehicle-lab dossier SCENARIO [CHECK ...] | lab list | lab run OP SCENARIO | lab suite | hypotheses FILE | investigation FILE | workflow-review PACKAGE CASE | workflow-validate PACKAGE | repeat-signals BEFORE AFTER | csv-preview CSV SEP | bench [iterations] | dossier help | fault-case-demo | fault-case-review FILE | fault-case-html FILE NEW_HTML | csv-import CSV MAPPING NEW_JSON | package-review PACKAGE | repair-compare PACKAGE BEFORE AFTER | event-review PACKAGE TELEMETRY | workspace-review FILE | series-review FILE GAP_S CONSTANT_S METRIC [METRIC ...] | measurement-review FILE SELECTION_JSON | digital-review FILE | digital-demo | standard-obd-review READINESS MODE03 MODE07 MODE0A | reference-plan FILE TOPIC | reference-template TOOL | reference-review FILE | reference-compare REFERENCE CANDIDATE | inventory-review FILE | inventory-template | route-review FILE | kwp-offline SERVICE ID_HEX HEX | tp20-offline FILE | freeze-offline PID_HEX FRAME_HEX HEX | support-info | driver-check DRIVER | driver-file-check FILE [--sha256 HASH] | obd-route DRIVER --confirm-stationary --sha256 HASH --dll-path PATH | route-decode HEX | agent help | history help | definition-profiles FILE [MODULE PART VERSION PROTOCOL] | definitions FILE | signal-decode FILE ID MODULE PART VERSION PROTOCOL HEX | uds-trace FILE | telemetry-compare FILE PRIMARY SECONDARY [--window SECONDS] | modules | uds-demo OP SCENARIO | uds-offline OP HEX | engine-uds DRIVER OP --confirm-stationary --confirm-engine-route --sha256 HASH --dll-path PATH | plan [ID] | signal-assess FILE | telemetry-review FILE | dtc-decode HEX | uds-dtc-decode HEX | uds-identity-decode HEX | workshop-html FILE OUTPUT | status | drivers | probe DRIVER --confirm [--sha256 HASH [--dll-path PATH]] | scan --demo | faults --demo [--scenario NAME] | cruise --demo [--scenario NAME] [--step ID] [--out FILE] | report FILE | assess FILE | telemetry --demo [--seconds N] [--cold] [--out FILE] | replay FILE [--csv FILE] | obd-faults <driver-id> --confirm-stationary --sha256 HASH --dll-path PATH | obd-snapshot <driver-id> --confirm-stationary --sha256 HASH --dll-path PATH [--out FILE]\nScenarios: healthy, resumeFault, brakeStuck, noData. JSON output; errors on stderr. No ECU configuration writes. Experimental standard OBD snapshot only.");return 0;}
     void Print(object value)=>Console.WriteLine(ReportJson.Serialize(value));
     string? Option(string name) {var i=Array.IndexOf(args,name);return i<0?null:i+1<args.Length&&!args[i+1].StartsWith("--")?args[i+1]:throw new ArgumentException("Wert fehlt: "+name);}
     void RequireDemo(){if(!args.Contains("--demo")) throw new ArgumentException("Dieser Befehl unterstützt nur Simulation. --demo explizit angeben.");}
@@ -37,6 +37,12 @@ int Run(string[] args)
         ProbeDriverBinding.ValidateExpectation(args[4],path);
         return (args[4],path);
     }
+    ProbeDriverBinding EcuWorkerBinding(int start)
+    {
+        if(args.Length < start || args[2] != "--internal-worker")
+            throw new ArgumentException("Interner Worker. Öffentliche Befehle verwenden.");
+        return ProbeDriverBinding.ForEcu(args[1],args[start..]);
+    }
     switch(args[0]) {
         case "session-review": if(args.Length!=2)throw new ArgumentException("session-review CASE");Print(DiagnosticSession.Review(DiagnosticDossier.Load(args[1])));break;
         case "module-history": if(args.Length is <3 or >33)throw new ArgumentException("module-history FILE FILE [FILE ...]");Print(ModuleHistory.Review(args.Skip(1).Select(ReferenceScans.Load).ToArray()));break;
@@ -54,6 +60,21 @@ int Run(string[] args)
         case "probe-review":
             if(args.Length is not (2 or 3)||args[1]=="--journal"&&args.Length!=3)throw new ArgumentException("probe-review RESULT [JOURNAL] | probe-review --journal JOURNAL");
             Print(ProbeEvidenceReview.Load(args[1]=="--journal"?null:args[1],args.ElementAtOrDefault(2)));break;
+        case "motor-preview":
+            if(args.Length is not (5 or 6))throw new ArgumentException("motor-preview ID PART SOFTWARE VERSION [DEFINITIONS.json] · fehlende Antwort als -");
+            string? Field(int index)=>args[index]=="-" ? null : args[index];
+            Print(GraRecording.MotorPreview(args[1], Field(2), Field(3), Field(4), args.ElementAtOrDefault(5)));break;
+        case "stand-lab":
+            if (args is [_, "list"]) Print(StandTestLab.Cases.Select(s=>new {s.Id,s.Label}));
+            else if (args is [_, "run", var standId]) Print(StandTestLab.Run(standId));
+            else if (args is [_, "suite"])
+            {
+                var runs=StandTestLab.Cases.Select(s=>StandTestLab.Run(s.Id)).ToArray();
+                Print(new {source="simulation",passed=runs.Count(s=>s.Passed),total=runs.Length,runs});
+                if(runs.Any(s=>!s.Passed))return 1;
+            }
+            else throw new ArgumentException("stand-lab list | run SCENARIO | suite");
+            break;
         case "gra-review":
             if (args.Length is not (2 or 3)) throw new ArgumentException("gra-review CAPTURE.json [DEFINITIONS.json]");
             Print(GraRecording.Load(args[1],args.ElementAtOrDefault(2)));
@@ -178,11 +199,12 @@ int Run(string[] args)
         case "uds-demo": if(args.Length!=3)throw new ArgumentException("uds-demo OP SCENARIO");Print(UdsRead.Demo(UdsRead.ParseOperation(args[1]),args[2]));break;
         case "uds-offline": if(args.Length!=3)throw new ArgumentException("uds-offline OP HEX");Print(UdsRead.Offline(UdsRead.ParseOperation(args[1]),args[2]));break;
         case "engine-uds":
-            if(args.Length!=5||args[3]!="--confirm-stationary"||args[4]!="--confirm-engine-route")throw new ArgumentException("engine-uds DRIVER OP --confirm-stationary --confirm-engine-route. Erst nach geprüfter Adapterprobe und Mode-01-Verbindung; keine OEM-Routensuche.");
-            _=UdsRead.ParseOperation(args[2]);Worker("_engine-uds-worker",args[1],udsOperation:args[2]);break;
+            if(args.Length<5||args[3]!="--confirm-stationary"||args[4]!="--confirm-engine-route")throw new ArgumentException("engine-uds DRIVER OP --confirm-stationary --confirm-engine-route --sha256 HASH --dll-path PATH. Nur nach geprüfter Adapterprobe und bestätigter Motorroute.");
+            _=UdsRead.ParseOperation(args[2]);
+            var engineBinding=ProbeDriverBinding.ForEcu(args[1],args[5..]);
+            Worker("_engine-uds-worker",args[1],udsOperation:args[2],probeOptions:engineBinding.Options());break;
         case "_engine-uds-worker":
-            if(args.Length!=4||args[2]!="--internal-worker")throw new ArgumentException("Interner Worker; öffentliche Befehle verwenden.");
-            Print(StandardObd.ReadEngineUds(args[1],UdsRead.ParseOperation(args[3])));break;
+            Print(StandardObd.ReadEngineUds(EcuWorkerBinding(4),UdsRead.ParseOperation(args[3])));break;
         case "modules": if(args.Length!=1)throw new ArgumentException("modules");Print(VehicleCatalog.Describe());break;
         case "plan": if(args.Length>2)throw new ArgumentException("plan [ID]");if(args.Length==2)Print(Workshop.Get(args[1]));else Print(Workshop.Plans);break;
         case "signal-assess": if(args.Length!=2)throw new ArgumentException("signal-assess FILE");if(new FileInfo(args[1]).Length>64000)throw new InvalidDataException("Signalmatrix zu groß.");Print(SignalMatrix.Analyze(File.ReadAllText(args[1])));break;
@@ -192,7 +214,7 @@ int Run(string[] args)
         case "dtc-decode": if(args.Length!=2)throw new ArgumentException("dtc-decode HEX (ISO-TP Nutzdaten)");Print(ObdFaults.ParseHex(args[1]));break;
         case "workshop-html": if(args.Length!=3)throw new ArgumentException("workshop-html SIGNAL-CSV OUTPUT.html");if(new FileInfo(args[1]).Length>64000)throw new InvalidDataException("Signalmatrix zu groß.");var evidence=SignalMatrix.Analyze(File.ReadAllText(args[1]));WorkshopHtml.Save(args[2],"Tempomat · manuelle Auswertung",evidence.Source,ReportJson.Serialize(evidence));Print(new{source=evidence.Source,path=args[2]});break;
         case "support-info": if(args.Length!=1)throw new ArgumentException("support-info");Print(new{schema="autodiag.support-info.v1",version=AppVersion.Value,platform=OperatingSystem.IsWindows()?"Windows":OperatingSystem.IsLinux()?"Linux":OperatingSystem.IsMacOS()?"macOS":"Other",architecture=RuntimeInformation.ProcessArchitecture.ToString(),nativeMessageSize=StandardObd.NativeMessageSize,operationalLogging=OperationalLog.Enabled,liveScope="experimental",privacy="review-before-sharing; no raw data or device identifiers"});break;
-        case "status": Print(new {version=AppVersion.Value,nativeMessageSize=StandardObd.NativeMessageSize,os=RuntimeInformation.OSDescription,architecture=RuntimeInformation.ProcessArchitecture.ToString(),liveEcu="experimental-mode01-mode03-and-engine-uds",hardwareProbe=true,elm327=true,mode="read-only-development"});break;
+        case "status": Print(new {version=AppVersion.Value,nativeMessageSize=StandardObd.NativeMessageSize,os=RuntimeInformation.OSDescription,architecture=RuntimeInformation.ProcessArchitecture.ToString(),liveEcu="experimental-mode01-mode03-and-engine-uds",hardwareProbe=true,pinnedEcu=true,elm327=true,mode="read-only-development"});break;
         case "driver-check": if(args.Length!=2)throw new ArgumentException("driver-check DRIVER");Print(DriverInspection.Inspect(Drivers.Discover().SingleOrDefault(x=>x.Id==args[1])??throw new ArgumentException("Treiber nicht gefunden.")));break;
         case "driver-file-check":
             if(args.Length is not (2 or 4)||args.Length==4&&args[2]!="--sha256")throw new ArgumentException("driver-file-check FILE [--sha256 HASH]");
@@ -204,8 +226,15 @@ int Run(string[] args)
             if(fileCheck.MatchesExpectedSha256==false)return 1;
             break;
         case "route-decode": if(args.Length!=2||args[1].Length>64)throw new ArgumentException("route-decode HEX");Print(RouteCheck.Interpret(Convert.FromHexString(args[1]),"offline-unverified"));break;
-        case "obd-route": if(args.Length!=3||args[2]!="--confirm-stationary")throw new ArgumentException("obd-route DRIVER --confirm-stationary. Erst nach geprüfter Adapterprobe; Motor aus, Fahrzeug steht.");Worker("_route-worker",args[1]);break;
-        case "_route-worker": if(args.Length!=3||args[2]!="--internal-worker")throw new ArgumentException("Interner Worker; öffentliche Befehle verwenden.");Print(StandardObd.ReadRoute(args[1]));break;
+        case "obd-route": case "obd-faults": case "obd-snapshot":
+            if(args.Length<3||args[2]!="--confirm-stationary")
+                throw new ArgumentException(args[0]+" DRIVER --confirm-stationary --sha256 HASH --dll-path PATH. Erst nach geprüfter Adapterprobe im Stand.");
+            bool saveSnapshot=args[0]=="obd-snapshot" && args.Length==9 && args[7]=="--out" &&
+                !string.IsNullOrWhiteSpace(args[8]) && !args[8].StartsWith("--");
+            var ecuBinding=ProbeDriverBinding.ForEcu(args[1],saveSnapshot?args[3..7]:args[3..]);
+            string operation=args[0] switch {"obd-route"=>"_route-worker","obd-faults"=>"_fault-worker",_=>"_obd-worker"};
+            Worker(operation,args[1],saveSnapshot?args[8]:null,probeOptions:ecuBinding.Options());break;
+        case "_route-worker": Print(StandardObd.ReadRoute(EcuWorkerBinding(3)));break;
         case "drivers": Print(new {source="windows-registry",supported=OperatingSystem.IsWindows(),drivers=Drivers.Discover()});break;
         case "probe":
             _=ProbeOptions("--confirm");
@@ -215,10 +244,8 @@ int Run(string[] args)
             var (probeHash,probePath)=ProbeOptions("--internal-worker");
             Print(Drivers.Probe(args[1],probeHash,probePath) with{JournalRunId=WorkerStageJournal.CurrentRun});
             break;
-        case "_fault-worker": if(args.Length!=3||args[2]!="--internal-worker")throw new ArgumentException("Interner Worker; öffentliche Befehle verwenden.");Print(StandardObd.ReadFaults(args[1]));break;
-        case "obd-faults": if(args.Length!=3||args[2]!="--confirm-stationary")throw new ArgumentException("obd-faults <driver-id> --confirm-stationary. Erst nach geprüfter Mode-01-Verbindung; Motor aus, Fahrzeug steht.");Worker("_fault-worker",args[1]);break;
-        case "_obd-worker": if(args.Length!=3||args[2]!="--internal-worker")throw new ArgumentException("Interner Worker; öffentliche Befehle verwenden.");Print(StandardObd.ReadSnapshot(args[1]));break;
-        case "obd-snapshot": if(args.Length<3||args[2]!="--confirm-stationary")throw new ArgumentException("obd-snapshot <driver-id> --confirm-stationary [--out FILE] erforderlich. Nur nach erfolgreicher Probe, Motor aus, Fahrzeug steht.");Worker("_obd-worker",args[1],Option("--out"));break;
+        case "_fault-worker": Print(StandardObd.ReadFaults(EcuWorkerBinding(3)));break;
+        case "_obd-worker": Print(StandardObd.ReadSnapshot(EcuWorkerBinding(3)));break;
         case "scan": RequireDemo();Print(new {source=Demo.Source,vehicle=Demo.Vehicle,modules=Demo.Modules});break;
         case "faults": RequireDemo();Print(new {source=Demo.Source,scenario=GetScenario(),faults=Demo.Faults(GetScenario())});break;
         case "cruise": RequireDemo();var session=new CruiseSession(GetScenario());var step=Option("--step");if(step is not null) session.Capture(step);else foreach(var s in CruiseSession.Steps) session.Capture(s.Id);var report=session.Report();var path=Option("--out");if(path is not null) ReportJson.Save(report,path);Print(report);break;

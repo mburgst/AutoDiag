@@ -46,10 +46,19 @@ if ($deniedElm.type -ne 'ArgumentException' -or $deniedElm.error -notlike '*--co
 Invoke-OfflineCheck 'lifecycle-lab' ($cli + @('lifecycle-lab','suite'))
 Invoke-OfflineCheck 'probe-lab' ($cli + @('probe-lab','suite'))
 $lab = Get-Content -Raw -LiteralPath (Join-Path $logDir 'probe-lab.stdout.txt') | ConvertFrom-Json
-if ($lab.source -ne 'simulation' -or $lab.passed -ne 12 -or $lab.total -ne 12 -or
+if ($lab.source -ne 'simulation' -or $lab.passed -ne 14 -or $lab.total -ne 14 -or
     ($lab.runs | Where-Object scenario -eq 'no-voltage-export').outcome -ne 'voltage-unavailable') {
     throw "Synthetic probe suite did not produce the expected results. Private logs: $logDir"
 }
+Invoke-OfflineCheck 'stand-lab' ($cli + @('stand-lab','suite'))
+Invoke-OfflineCheck 'motor-preview' ($cli + @('motor-preview','101','62F18744454D4F','62F1885357','-'))
+$motor = Get-Content -Raw -LiteralPath (Join-Path $logDir 'motor-preview.stdout.txt') | ConvertFrom-Json
+if ($motor.source -ne 'offline-unverified' -or $motor.identities[0].part.text -ne 'DEMO' -or
+    $motor.identities[0].software.text -ne 'SW' -or $null -ne $motor.identities[0].candidate) { throw 'Incorrect identity preview.' }
+$stand = Get-Content -Raw -LiteralPath (Join-Path $logDir 'stand-lab.stdout.txt') | ConvertFrom-Json
+$drop = $stand.runs | Where-Object scenario -eq 'voltage-drop'
+if ($stand.source -ne 'simulation' -or $stand.total -ne 5 -or $stand.passed -ne 5 -or
+    $drop.supply.min -ne 11.79 -or $null -ne $drop.route -or $null -ne $drop.engine) { throw 'Stand test stop failed.' }
 Invoke-OfflineCheck 'probe-lab-double-failure' ($cli + @('probe-lab','run','version-and-close-fail'))
 $dual = Get-Content -Raw -LiteralPath (Join-Path $logDir 'probe-lab-double-failure.stdout.txt') | ConvertFrom-Json
 if ($dual.source -ne 'simulation' -or $dual.outcome -ne 'probe-failed' -or -not $dual.matchesExpectation -or

@@ -23,22 +23,25 @@ public static class StandardObd
     [UnmanagedFunctionPointer(CallingConvention.StdCall)] private delegate int Transfer(uint channel,ref Msg msg,ref uint count,uint timeout);
     [UnmanagedFunctionPointer(CallingConvention.StdCall)] private delegate int Ioctl(uint device,uint id,IntPtr input,out uint value);
     public static int NativeMessageSize=>Marshal.SizeOf<Msg>();
-    public static TelemetryRecording ReadSnapshot(string driverId)=> (TelemetryRecording)Read(driverId,false);
-    public static ObdFaultReport ReadFaults(string driverId)=> (ObdFaultReport)Read(driverId,true);
-    public static UdsReadResult ReadEngineUds(string driverId,UdsReadOperation operation)=> (UdsReadResult)Read(driverId,false,operation);
-    public static RouteEvidence ReadRoute(string driverId)=> (RouteEvidence)Read(driverId,false,routeOnly:true);
-    private static object Read(string driverId,bool faultsOnly,UdsReadOperation? uds=null,bool routeOnly=false)
+    public static TelemetryRecording ReadSnapshot(ProbeDriverBinding driver)=> (TelemetryRecording)Read(driver,false);
+    public static ObdFaultReport ReadFaults(ProbeDriverBinding driver)=> (ObdFaultReport)Read(driver,true);
+    public static UdsReadResult ReadEngineUds(ProbeDriverBinding driver,UdsReadOperation operation)=> (UdsReadResult)Read(driver,false,operation);
+    public static RouteEvidence ReadRoute(ProbeDriverBinding driver)=> (RouteEvidence)Read(driver,false,routeOnly:true);
+    private static object Read(ProbeDriverBinding binding,bool faultsOnly,UdsReadOperation? uds=null,bool routeOnly=false)
     {
         if(!OperatingSystem.IsWindows())throw new PlatformNotSupportedException("Windows erforderlich.");
-        var d=Drivers.Discover().SingleOrDefault(x=>x.Id==driverId)??throw new ArgumentException("Treiber nicht gefunden.");
+        var d=Drivers.Discover().SingleOrDefault(x=>x.Id==binding.DriverId)??throw new ArgumentException("Treiber nicht gefunden.");
+        binding.RequireRegistration(d);
         if(d.Api!="04.04"||!d.FileExists||!Path.IsPathFullyQualified(d.LibraryPath)||d.Architecture!=RuntimeInformation.ProcessArchitecture.ToString().ToLowerInvariant())throw new InvalidOperationException("J2534 04.04, absoluter DLL-Pfad und passende Prozessarchitektur erforderlich.");
         if(NativeMessageSize!=4152)throw new InvalidOperationException("PASSTHRU_MSG Layout ungültig.");
         using var mutex=new Mutex(false,"AutoDiag.J2534.Probe.v1");bool held=false;
         try{
             try{held=mutex.WaitOne(0);}catch(AbandonedMutexException){held=true;throw new InvalidOperationException("Vorheriger Worker abgebrochen. Adapter manuell prüfen und neu verbinden.");}
             if(!held)throw new InvalidOperationException("Anderer AutoDiag-Hardwarezugriff läuft.");
-            if(!DriverInspection.Inspect(d).Candidate)throw new InvalidOperationException("Statische DLL-Prüfung nicht bestanden.");
-            var lib=NativeLibrary.Load(d.LibraryPath);
+            using var checkedFile=File.OpenRead(d.LibraryPath);
+            var inspection=DriverInspection.InspectOpened(d,checkedFile);
+            binding.RequireInspection(d,inspection);
+            var lib=Drivers.LoadInspected(d,inspection);
             try{
                 T Export<T>(string n)where T:Delegate=>Marshal.GetDelegateForFunctionPointer<T>(NativeLibrary.GetExport(lib,n));
                 var open=Export<Open>("PassThruOpen");var close=Export<Close>("PassThruClose");var connect=Export<Connect>("PassThruConnect");var disconnect=Export<Disconnect>("PassThruDisconnect");var ioctl=Export<Ioctl>("PassThruIoctl");var filter=Export<Filter>("PassThruStartMsgFilter");var read=Export<Transfer>("PassThruReadMsgs");var write=Export<Transfer>("PassThruWriteMsgs");
@@ -47,7 +50,7 @@ public static class StandardObd
                     device=>WorkerStageJournal.Run(WorkerStage.Close,()=>Check(close(device),"Close")),
                     device=>WorkerStageJournal.Run(WorkerStage.Voltage,()=>{
                         Check(ioctl(device,3,IntPtr.Zero,out var mv),"READ_VBATT");
-                        if(mv<11800||mv>15500)throw new InvalidOperationException($"Versorgung {mv/1000.0:F2} V außerhalb der konservativen AutoDiag-Freigabe (11,8–15,5 V).");
+                        if(mv<11800||mv>15500)throw new InvalidOperationException($"Versorgung {mv/1000.0:0.00#} V außerhalb der konservativen AutoDiag-Freigabe (11,8–15,5 V).");
                     }),
                     device=>WorkerStageJournal.Run(WorkerStage.Connect,()=>{Check(connect(device,Iso15765,0,500000,out var channel),"Connect");return channel;}),
                     channel=>WorkerStageJournal.Run(WorkerStage.Disconnect,()=>Check(disconnect(channel),"Disconnect")),

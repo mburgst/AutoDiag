@@ -125,6 +125,21 @@
               <ComboBoxItem Content="ELM327 · GD101 über USB"/>
             </ComboBox>
           </Grid>
+          <Border CornerRadius="10" Background="#17283D" Padding="16,12">
+            <StackPanel Spacing="6">
+              <TextBlock Text="GD101  ·  STANDTEST" Foreground="#A9CAE9" FontSize="12" FontWeight="SemiBold"/>
+              <TextBlock Text="{Binding StandHint}" TextWrapping="Wrap" Foreground="White" FontWeight="SemiBold"/>
+              <StackPanel Spacing="5" IsVisible="{Binding HasSupply}">
+                <TextBlock Text="{Binding SupplySummary}" TextWrapping="Wrap" Foreground="#ADE6F0"/>
+                <TextBlock Text="Bisherige Proben · letzte vier Werte in UTC · keine Dauerüberwachung. Bei Fahrzeug- oder Zündwechsel zurücksetzen." TextWrapping="Wrap" Foreground="#BDD0E5"/>
+                <WrapPanel>
+                  <Button Content="Messreihe privat speichern" Click="SaveSupply_Click" IsEnabled="{Binding HardwareIdle}" Margin="0,0,8,4"/>
+                  <Button Content="Messreihe und Vorbereitung zurücksetzen" Command="{Binding ClearSupplyCommand}" IsEnabled="{Binding HardwareIdle}"/>
+                </WrapPanel>
+                <TextBlock Text="{Binding SupplyFileStatus}" TextWrapping="Wrap" Foreground="#BDD0E5"/>
+              </StackPanel>
+            </StackPanel>
+          </Border>
           <StackPanel IsVisible="{Binding ElmMode}" Spacing="10">
             <Border CornerRadius="10" Background="#17283D" Padding="16,12">
               <StackPanel Spacing="7">
@@ -178,7 +193,36 @@
             </Border>
           </StackPanel>
           <StackPanel IsVisible="{Binding !ElmMode}" Spacing="12">
-          <Border Classes="panel"><StackPanel Spacing="8"><TextBlock Classes="h2" Text="Erstinbetriebnahme · Schritt für Schritt"/><TextBlock Text="{Binding HardwareChecklist}" TextWrapping="Wrap"/><TextBlock Classes="muted" Text="Der Status beschreibt nur die aktuelle Sitzung. Nach Abziehen des Adapters, Spannungsfehlern oder einem Worker-Abbruch Verbindung neu prüfen. Keine automatische Hardwarefreigabe." TextWrapping="Wrap"/></StackPanel></Border>
+          <Border Classes="panel" Padding="12"><StackPanel Spacing="7">
+            <TextBlock FontWeight="SemiBold" Text="Standtest offline durchspielen"/>
+            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
+              <ComboBox ItemsSource="{Binding StandExamples}" SelectedIndex="{Binding StandIndex,Mode=TwoWay}" HorizontalAlignment="Stretch" IsEnabled="{Binding HardwareIdle}"/>
+              <Button Grid.Column="1" Content="Standtest simulieren" Command="{Binding StandDemoCommand}" IsEnabled="{Binding HardwareIdle}"/>
+            </Grid>
+            <TextBlock Text="{Binding StandResult}" IsVisible="{Binding HasStandResult}" TextWrapping="Wrap"/>
+          </StackPanel></Border>
+          <Expander Header="Prüfstand dieser Sitzung" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch">
+            <StackPanel Spacing="8"><TextBlock Text="{Binding HardwareChecklist}" TextWrapping="Wrap"/><TextBlock Classes="muted" Text="Nach Abziehen des Adapters, Spannungsfehlern oder einem Worker-Abbruch Verbindung neu prüfen. Keine automatische Hardwarefreigabe." TextWrapping="Wrap"/></StackPanel>
+          </Expander>
+          <TextBlock TextWrapping="Wrap" Text="Die Registry-Suche prüft nur installierte DLLs und deren Architektur. Sie öffnet weder Adapter noch Fahrzeugsteuergeräte."/><Button Content="Installierte Treiber suchen" Command="{Binding DriversCommand}" IsEnabled="{Binding HardwareIdle}" HorizontalAlignment="Left"/><ProgressBar IsIndeterminate="True" IsVisible="{Binding HardwareBusy}" Height="4"/><Button Content="Laufenden Worker abbrechen" Command="{Binding CancelHardwareCommand}" IsEnabled="{Binding CanCancelHardware}" HorizontalAlignment="Left"/><TextBlock Text="{Binding HardwareOperationInfo}" TextWrapping="Wrap"/><TextBlock Text="{Binding DriverStatus}" TextWrapping="Wrap"/><ItemsControl ItemsSource="{Binding DriverList}"><ItemsControl.ItemTemplate><DataTemplate><Border Classes="panel" Margin="0,0,0,8"><StackPanel Spacing="5"><TextBlock Text="{Binding Name}" FontWeight="Bold"/><TextBlock Text="{Binding Id}"/><TextBlock Text="{Binding Architecture}"/><TextBlock Text="{Binding LibraryPath}" TextWrapping="Wrap"/><TextBlock Text="{Binding FileExists, StringFormat='DLL vorhanden: {0}'}"/></StackPanel></Border></DataTemplate></ItemsControl.ItemTemplate></ItemsControl><Border Classes="panel"><StackPanel Spacing="10"><TextBlock Classes="h2" Text="Adapter prüfen"/><ComboBox ItemsSource="{Binding DriverList}" SelectedItem="{Binding SelectedDriver,Mode=TwoWay}" IsEnabled="{Binding HardwareIdle}" HorizontalAlignment="Stretch"><ComboBox.ItemTemplate><DataTemplate><TextBlock Text="{Binding Id}"/></DataTemplate></ComboBox.ItemTemplate></ComboBox><TextBox Text="{Binding WorkerRoot,Mode=TwoWay}" IsEnabled="{Binding HardwareIdle}" Watermark="Pfad zum artifacts-Ordner"/><TextBlock Text="{Binding WorkerPath}" TextWrapping="Wrap" Classes="muted"/><Button Content="DLL statisch prüfen (ohne Hardwarezugriff)" Command="{Binding DriverCheckCommand}" IsEnabled="{Binding HardwareIdle}" HorizontalAlignment="Left"/><TextBlock Text="{Binding PreflightText}" TextWrapping="Wrap"/>
+          <TextBlock Text="{Binding ProbePreparationStatus}" TextWrapping="Wrap"/>
+          <CheckBox IsChecked="{Binding ConfirmHardware,Mode=TwoWay}" IsEnabled="{Binding CanConfirmProbe}" Content="Adapter angeschlossen; Hardwareprobe ausdrücklich erlauben"/>
+          <Button Content="Firmware und Versorgungsspannung lesen" Command="{Binding ProbeCommand}" IsEnabled="{Binding CanStartProbe}" HorizontalAlignment="Left"/><TextBlock Text="{Binding ProbeStatus}" TextWrapping="Wrap"/>
+          <Button Content="Adapterantwort privat speichern" Click="SaveProbeResponse_Click" IsEnabled="{Binding ProbeCanSaveResponse}" HorizontalAlignment="Left"/>
+          <TextBlock Text="{Binding ProbeResponseFileStatus}" TextWrapping="Wrap"/><TextBlock Classes="muted" Text="35 Sekunden Worker-Timeout; keine ECU-Abfrage. Kein automatischer Wiederholungsversuch." TextWrapping="Wrap"/></StackPanel></Border>
+          <Border Classes="panel"><StackPanel Spacing="10">
+            <TextBlock Classes="h2" Text="Experimentelle Standard-OBD-Diagnose"/>
+            <TextBlock Text="Nur mit geprüftem Treiber und bestätigter Versorgung. Jede Abfrage einzeln freigeben. Keine OEM-Signale." TextWrapping="Wrap"/>
+            <CheckBox IsChecked="{Binding ConfirmStationary,Mode=TwoWay}" IsEnabled="{Binding CanConfirmStationary}">
+              <TextBlock Text="{Binding StationaryLabel}" TextWrapping="Wrap"/>
+            </CheckBox>
+            <WrapPanel>
+              <Button Margin="0,0,8,6" Content="PID 00: Verbindungstest" Command="{Binding RouteCommand}" IsEnabled="{Binding CanQueryRoute}"/>
+              <Button Margin="0,0,8,6" Content="Mode 01: Momentaufnahme" Command="{Binding SnapshotCommand}" IsEnabled="{Binding CanQuerySnapshot}"/>
+              <Button Margin="0,0,8,6" Content="Mode 03: Standard-DTCs" Command="{Binding ReadDtcCommand}" IsEnabled="{Binding CanQueryFaults}"/>
+            </WrapPanel>
+            <TextBlock Text="{Binding EcuStatus}" TextWrapping="Wrap"/><TextBlock Text="{Binding RealFaultText}" TextWrapping="Wrap"/>
+          </StackPanel></Border>
           <Expander Header="Adapterprobe simulieren">
             <StackPanel Spacing="8">
               <TextBlock Text="Trockenübung mit synthetischen Adapterantworten und Protokollphasen." TextWrapping="Wrap"/>
@@ -210,13 +254,6 @@
               <TextBox Text="{Binding ProbeEvidenceText,Mode=OneWay}" IsReadOnly="True" TextWrapping="Wrap" Height="220"/>
             </StackPanel>
           </Expander>
-          <TextBlock TextWrapping="Wrap" Text="Die Registry-Suche prüft nur installierte DLLs und deren Architektur. Sie öffnet weder Adapter noch Fahrzeugsteuergeräte."/><Button Content="Installierte Treiber suchen" Command="{Binding DriversCommand}" IsEnabled="{Binding HardwareIdle}" HorizontalAlignment="Left"/><ProgressBar IsIndeterminate="True" IsVisible="{Binding HardwareBusy}" Height="4"/><Button Content="Laufenden Worker abbrechen" Command="{Binding CancelHardwareCommand}" IsEnabled="{Binding CanCancelHardware}" HorizontalAlignment="Left"/><TextBlock Text="{Binding HardwareOperationInfo}" TextWrapping="Wrap"/><TextBlock Text="{Binding DriverStatus}" TextWrapping="Wrap"/><ItemsControl ItemsSource="{Binding DriverList}"><ItemsControl.ItemTemplate><DataTemplate><Border Classes="panel" Margin="0,0,0,8"><StackPanel Spacing="5"><TextBlock Text="{Binding Name}" FontWeight="Bold"/><TextBlock Text="{Binding Id}"/><TextBlock Text="{Binding Architecture}"/><TextBlock Text="{Binding LibraryPath}" TextWrapping="Wrap"/><TextBlock Text="{Binding FileExists, StringFormat='DLL vorhanden: {0}'}"/></StackPanel></Border></DataTemplate></ItemsControl.ItemTemplate></ItemsControl><Border Classes="panel"><StackPanel Spacing="10"><TextBlock Classes="h2" Text="Adapter prüfen"/><ComboBox ItemsSource="{Binding DriverList}" SelectedItem="{Binding SelectedDriver,Mode=TwoWay}" IsEnabled="{Binding HardwareIdle}" HorizontalAlignment="Stretch"><ComboBox.ItemTemplate><DataTemplate><TextBlock Text="{Binding Id}"/></DataTemplate></ComboBox.ItemTemplate></ComboBox><TextBox Text="{Binding WorkerRoot,Mode=TwoWay}" IsEnabled="{Binding HardwareIdle}" Watermark="Pfad zum artifacts-Ordner"/><TextBlock Text="{Binding WorkerPath}" TextWrapping="Wrap" Classes="muted"/><Button Content="DLL statisch prüfen (ohne Hardwarezugriff)" Command="{Binding DriverCheckCommand}" IsEnabled="{Binding HardwareIdle}" HorizontalAlignment="Left"/><TextBlock Text="{Binding PreflightText}" TextWrapping="Wrap"/>
-          <TextBlock Text="{Binding ProbePreparationStatus}" TextWrapping="Wrap"/>
-          <CheckBox IsChecked="{Binding ConfirmHardware,Mode=TwoWay}" IsEnabled="{Binding CanConfirmProbe}" Content="Adapter angeschlossen; Hardwareprobe ausdrücklich erlauben"/>
-          <Button Content="Firmware und Versorgungsspannung lesen" Command="{Binding ProbeCommand}" IsEnabled="{Binding CanStartProbe}" HorizontalAlignment="Left"/><TextBlock Text="{Binding ProbeStatus}" TextWrapping="Wrap"/>
-          <Button Content="Adapterantwort privat speichern" Click="SaveProbeResponse_Click" IsEnabled="{Binding ProbeCanSaveResponse}" HorizontalAlignment="Left"/>
-          <TextBlock Text="{Binding ProbeResponseFileStatus}" TextWrapping="Wrap"/><TextBlock Classes="muted" Text="35 Sekunden Worker-Timeout; keine ECU-Abfrage. Kein automatischer Wiederholungsversuch." TextWrapping="Wrap"/></StackPanel></Border>
-        <Border Classes="panel"><StackPanel Spacing="10"><TextBlock Classes="h2" Text="Experimentelle Standard-OBD-Diagnose"/><TextBlock Text="Erst nach erfolgreicher Probe, überprüftem GD101-Treiber und lokaler Build-/Hardwarevalidierung. Keine OEM-Signale, kein vollständiger VAG-Scan. Jede Abfrage einzeln bestätigen." TextWrapping="Wrap"/><CheckBox IsChecked="{Binding ConfirmStationary,Mode=TwoWay}" IsEnabled="{Binding HardwareIdle}"><TextBlock Text="Fahrzeug steht, Motor aus, Zündung an; Abfrage ausdrücklich erlauben" TextWrapping="Wrap"/></CheckBox><WrapPanel><Button Margin="0,0,8,6" Content="PID 00: Verbindungstest" Command="{Binding RouteCommand}" IsEnabled="{Binding HardwareIdle}"/><Button Margin="0,0,8,6" Content="Mode 01: Momentaufnahme" Command="{Binding SnapshotCommand}" IsEnabled="{Binding HardwareIdle}"/><Button Margin="0,0,8,6" Content="Mode 03: Standard-DTCs" Command="{Binding ReadDtcCommand}" IsEnabled="{Binding HardwareIdle}"/></WrapPanel><TextBlock Text="{Binding EcuStatus}" TextWrapping="Wrap"/><TextBlock Text="{Binding RealFaultText}" TextWrapping="Wrap"/></StackPanel></Border>
         <Border Classes="panel"><StackPanel Spacing="8"><TextBlock Classes="h2" Text="Kommunikationsaufzeichnung · PID 00"/>
           <TextBlock Text="Nur lokale Host-Ereignisse der Einzelabfrage. Keine CAN-Rohaufzeichnung. Import bleibt offline und gibt keine weiteren Abfragen frei. Export enthält die PID-Bitmap; vor Weitergabe prüfen." TextWrapping="Wrap"/>
           <TextBox Text="{Binding RouteTracePath,Mode=TwoWay}" Watermark="Privater JSON-Dateipfad"/>
@@ -261,15 +298,16 @@
             </Grid>
             <Expander Header="Gespeicherte Antworten oder Aufnahme auswerten" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch">
               <StackPanel Spacing="6">
-                <TextBlock Text="Motor 01 · Antworten aus derselben Aufnahme ohne CAN- oder ISO-TP-Header. ASCII-Vorschau ohne Katalog." TextWrapping="Wrap"/>
+                <TextBlock Text="Motor 01 · Nur Antworten aus derselben Aufnahme ohne CAN- oder ISO-TP-Header. Software-Nummer und Softwarestand getrennt erfassen." TextWrapping="Wrap"/>
+                <TextBox Text="{Binding GraDefinitions,Mode=TwoWay}" Watermark="Definitionskatalog (.json) für beide Auswertungen · optional"/>
                 <TextBox Text="{Binding GraResponder,Mode=TwoWay}" MaxLength="3" Watermark="Antwort-ID · 3 Hexzeichen in Großschreibung"/>
                 <TextBox Text="{Binding GraPart,Mode=TwoWay}" MaxLength="16000" Watermark="Teilenummer · vollständige Antwort 62 F1 87 …"/>
+                <TextBox Text="{Binding GraSoftware,Mode=TwoWay}" MaxLength="16000" Watermark="Software-Nummer · Antwort 62 F1 88 … (optional)"/>
                 <TextBox Text="{Binding GraVersion,Mode=TwoWay}" MaxLength="16000" Watermark="Softwareversion · vollständige Antwort 62 F1 89 …"/>
                 <Button Content="Motorantworten prüfen" Command="{Binding GraIdentifyCommand}"/>
                 <Separator/>
                 <TextBlock Text="GRA-Aufnahme · Lokale Dateien" FontWeight="SemiBold"/>
                 <TextBox Text="{Binding GraPath,Mode=TwoWay}" Watermark="Pfad zur GRA-Aufnahme (.json)"/>
-                <TextBox Text="{Binding GraDefinitions,Mode=TwoWay}" Watermark="Pfad zum Definitionskatalog (.json) · optional"/>
                 <Button Content="Aufnahme auswerten" Command="{Binding GraImportCommand}"/>
               </StackPanel>
             </Expander>

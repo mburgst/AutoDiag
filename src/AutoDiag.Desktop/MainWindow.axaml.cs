@@ -15,6 +15,21 @@ public partial class MainWindow:Window
         }
     }
     private static readonly FilePickerFileType InventoryJson = new("AutoDiag JSON") {Patterns=["*.json"]};
+    private async void SaveSupply_Click(object? sender,RoutedEventArgs e)
+    {
+        if(DataContext is not MainViewModel vm || !vm.HardwareIdle || vm.CurrentSupply is not {} snapshot)return;
+        try
+        {
+            var file=await StorageProvider.SaveFilePickerAsync(new(){Title="Private Spannungsreihe als neue Datei speichern",
+                SuggestedFileName="AutoDiag-Spannung.json",DefaultExtension="json",FileTypeChoices=[InventoryJson]});
+            if(file is null)return;
+            var path=file.TryGetLocalPath()??throw new InvalidOperationException("Lokale Datei erforderlich.");
+            await Task.Run(()=>snapshot.SaveNew(path));
+            if(ReferenceEquals(vm.CurrentSupply,snapshot))vm.SupplyFileStatus="Private Spannungsreihe gespeichert.";
+        }
+        catch(Exception ex){if(ReferenceEquals(vm.CurrentSupply,snapshot))vm.SupplyFileStatus="Speichern fehlgeschlagen · "+ex.Message;}
+    }
+
     private async void SaveProbeResponse_Click(object? sender,RoutedEventArgs e)
     {
         if(DataContext is not MainViewModel vm||vm.LastProbeResponse is not {} response)return;

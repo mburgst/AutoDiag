@@ -42,7 +42,7 @@ public sealed partial class MainViewModel
             return "1. Installierte Treiber suchen und auswählen · " + (id ?? "offen") + "\n" +
                 "2. Passender Worker · " + (File.Exists(WorkerPath) ? "Datei vorhanden" : "Datei fehlt") + "\n" +
                 "3. DLL statisch prüfen · " + (_probePreparation is null ? "offen" : "Treiber und SHA-256 vorgemerkt") + "\n" +
-                "4. Adapterprobe · " + (id is not null && _probedDriverId == id ? "Probe in dieser Sitzung akzeptiert" : "offen") + "\n" +
+                "4. Adapterprobe · " + (ProbeAccepted ? "Probe in dieser Sitzung akzeptiert" : "offen") + "\n" +
                 "5. Einzelne PID-00-Abfrage im Stand: " + (id is not null && _routeDriverId == id ? "positive Antwort in dieser Sitzung" : "offen") + "\n" +
                 "6. Standard-Messwertaufnahme: " + (id is not null && _snapshotDriverId == id ? "akzeptierter Snapshot in dieser Sitzung" : "offen") + "\n" +
                 "7. OEM-GRA-Signale: verifizierte Route und Definitionen fehlen.\n" + state;
@@ -50,6 +50,7 @@ public sealed partial class MainViewModel
     }
     private void InitializeAdapterLab()
     {
+        InitializeStand();
         ProbeLabRunCommand=new ActionCommand(_=>ProbeLabText=VirtualProbeLab.Summary(VirtualProbeLab.Run(SelectedProbeLabScenario.Id)));
         ProbeLabSuiteCommand=new ActionCommand(_=>
         {

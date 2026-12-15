@@ -49,7 +49,19 @@ public static class GraRecording
         stream.ReadExactly(bytes);
         if (stream.ReadByte() != -1) throw new InvalidDataException("Dateigröße geändert.");
         var capture = Parse(bytes);
-        return Review(capture, string.IsNullOrWhiteSpace(definitions) ? null : MeasurementDefinitions.Load(JsonPath(definitions)));
+        return Review(capture, LoadCatalog(definitions));
+    }
+
+    private static DefinitionCatalog? LoadCatalog(string? path) =>
+        string.IsNullOrWhiteSpace(path) ? null : MeasurementDefinitions.Load(JsonPath(path));
+
+    public static GraReview MotorPreview(string responder, string? part, string? software, string? version, string? definitions=null)
+    {
+        GraReply? Reply(string? hex) => string.IsNullOrWhiteSpace(hex) ? null : new(responder,hex);
+        var motor=new GraModule("01",responder,Reply(part),Reply(software),Reply(version));
+        if(motor is { Part:null, Software:null, Version:null })
+            throw new InvalidDataException("Mindestens eine gespeicherte Antwort erforderlich.");
+        return Review(new("autodiag.gra-capture.v1","offline-unverified",null,[motor],[]),LoadCatalog(definitions));
     }
 
     public static GraCapture Parse(ReadOnlySpan<byte> bytes)
@@ -211,8 +223,14 @@ public static class GraRecording
 
     private static string Next(GraIdentity? engine, List<GraTrack> rows, string brake, string[] differences)
     {
-        if (engine?.Candidate is null) return "Motor 01 · Teilenummer und Softwareversion fehlen oder sind nicht eindeutig lesbar.";
+        if (engine?.Candidate is null)
+        {
+            string missing=engine?.Part.Text != null ? "Softwareversion F189" :
+                engine?.Version.Text != null ? "Teilenummer F187" : "Teilenummer F187 und Softwareversion F189";
+            return $"Motor 01 · Noch offen für den Profilabgleich — {missing}.";
+        }
         if (engine.Match != "exact-candidate") return "Motor 01 · Exakt passenden Katalog und Herkunft der Signalzuordnung prüfen.";
+        if (rows.Count==0) return "Profil passt formal. Herkunft, Signalbelegung und Polarität vor der Auswertung prüfen. Keine Live-Freigabe.";
         if (differences.Length > 0)
         {
             var phases = string.Join(", ", differences.Select(p => p switch

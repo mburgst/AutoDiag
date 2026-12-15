@@ -8,6 +8,7 @@ if(args.Length==1&&args[0]=="--worker-fixture-large"){Console.Write(new string('
 void Assert(bool condition,string message){if(!condition)throw new Exception(message);Console.WriteLine("PASS: "+message);}
 ElmChecks.Run(Assert);
 GraChecks.Run(Assert);
+StandChecks.Run(Assert);
 CruiseSession Full(Scenario s){var x=new CruiseSession(s);foreach(var step in CruiseSession.Steps)x.Capture(step.Id);return x;}
 Assert(new CruiseSession(Scenario.Healthy).Results.All(x=>x.Observation==Observation.NotTested),"Initial state not tested");
 Assert(Full(Scenario.Healthy).Results.All(x=>x.Observation==Observation.Changed),"Healthy demo changes");
@@ -228,6 +229,14 @@ var invalidDriverFile=Path.GetTempFileName();try{
         Assert(!DriverInspection.Inspect(registered with{Api="05.00"}).ProbeCandidate,"API 05.00 stays ineligible for a 04.04 probe");
         Assert(!DriverInspection.Inspect(registered with{Architecture=arch=="x86"?"x64":"x86"}).ProbeCandidate,"Architecture mismatch stays ineligible for a probe");
         var binding=ProbeDriverBinding.FromInspection(registered,inspection);
+        var boundEcu=ProbeDriverBinding.ForEcu(binding.DriverId,binding.Options());
+        boundEcu.RequireInspection(registered,inspection);
+        Assert(boundEcu==binding,"ECU worker retains exact driver ID, path and hash from probe preparation");
+        RejectWith<InvalidOperationException>(()=>boundEcu.RequireRegistration(registered with {Id="other"}),"ECU binding rejects different registration");
+        RejectWith<ArgumentException>(()=>ProbeDriverBinding.ForEcu(binding.DriverId,[]),"ECU binding required");
+        RejectWith<ArgumentException>(()=>ProbeDriverBinding.ForEcu(binding.DriverId,["--sha256",binding.Sha256]),"ECU binding requires path");
+        RejectWith<ArgumentException>(()=>ProbeDriverBinding.ForEcu(binding.DriverId,[..binding.Options(),"--dll-path",inspectionPath]),"ECU binding rejects extra flags");
+        RejectWith<ArgumentException>(()=>ProbeDriverBinding.ForEcu(binding.DriverId,["--sha256","bad","--dll-path",inspectionPath]),"ECU binding rejects invalid digest");
         binding.RequireExpected(file.Sha256!.ToLowerInvariant(),inspectionPath);
         Assert(binding.DriverId==registered.Id&&binding.LibraryPath==inspectionPath&&binding.Sha256==file.Sha256,
             "Probe preparation binds the selected registration and the exact inspected DLL bytes");
@@ -242,6 +251,7 @@ var invalidDriverFile=Path.GetTempFileName();try{
             File.WriteAllBytes(otherInspectionPath,image);
             var movedDriver=registered with{LibraryPath=otherInspectionPath};
             var moved=ProbeDriverBinding.FromInspection(movedDriver,DriverInspection.Inspect(movedDriver));
+            RejectWith<InvalidOperationException>(()=>boundEcu.RequireInspection(movedDriver,DriverInspection.Inspect(movedDriver)),"ECU file move rejected even for identical content");
             Assert(moved.Sha256==binding.Sha256,"Moving the same fixture bytes does not change the digest");
             RejectWith<InvalidOperationException>(()=>moved.RequireExpected(binding.Sha256,binding.LibraryPath),"A changed registered path is rejected even with identical bytes");
         }
@@ -255,6 +265,7 @@ var invalidDriverFile=Path.GetTempFileName();try{
         image[^1]=0x55;
         File.WriteAllBytes(inspectionPath,image);
         var changed=ProbeDriverBinding.FromInspection(registered,DriverInspection.Inspect(registered));
+        RejectWith<InvalidOperationException>(()=>boundEcu.RequireInspection(registered,DriverInspection.Inspect(registered)),"ECU file replacement rejected before loading");
         Assert(changed.LibraryPath==binding.LibraryPath&&!ProbeDriverBinding.MatchesHash(changed.Sha256,binding.Sha256),
             "Replaced bytes are visible even when the registered path and PE shape match");
         RejectWith<InvalidOperationException>(()=>changed.RequireExpected(binding.Sha256,binding.LibraryPath),"A changed digest fails prepared probe validation");
@@ -268,6 +279,9 @@ var invalidDriverFile=Path.GetTempFileName();try{
         File.WriteAllBytes(inspectionPath,ProbePeFixture.Create(arch,"PassThruClose","PassThruOpen"));
         Assert(DriverInspection.Inspect(registered) is {Candidate:true,ProbeCandidate:false,ProbeExports.RequiredPresent:false},"Missing ReadVersion blocks probe before the loader");
         File.WriteAllBytes(inspectionPath,ProbePeFixture.Create(arch,"PassThruClose","PassThruOpen","PassThruReadVersion"));
+        var versionOnly=DriverInspection.Inspect(registered);
+        RejectWith<InvalidOperationException>(()=>ProbeDriverBinding.FromInspection(registered,versionOnly).RequireInspection(registered,versionOnly),
+            "Version-only adapter cannot proceed to an ECU operation");
         Assert(DriverInspection.Inspect(registered) is {ProbeCandidate:true,ProbeExports.Entries:[_,_,_,{Name:"PassThruIoctl",State:"missing",Required:false}]},
             "Missing optional voltage export still permits a version-only probe");
         void ChangeTarget(byte[] fixture,int index,int rva)=>System.Buffers.Binary.BinaryPrimitives.WriteInt32LittleEndian(fixture.AsSpan(ProbePeFixture.FirstTarget+index*4),rva);
@@ -359,7 +373,7 @@ var invalidDriverFile=Path.GetTempFileName();try{
 }
 {
     var laboratory=VirtualProbeLab.Suite();
-    Assert(laboratory.Count==12&&laboratory.All(x=>x.Source=="simulation"&&x.MatchesExpectation),"All adapter probe scenarios exercise the shared sequence with synthetic bindings");
+    Assert(laboratory.Count==14&&laboratory.All(x=>x.Source=="simulation"&&x.MatchesExpectation),"All adapter probe scenarios exercise the shared sequence with synthetic bindings");
     Assert(laboratory.SelectMany(x=>x.Phases).All(x=>x.Stage is "Open" or "Version" or "Voltage" or "Close"),
         "Adapter probe simulation records no channel operations");
     var nominal=laboratory.Single(x=>x.Scenario=="nominal");
@@ -1000,6 +1014,9 @@ Assert(VirtualAdapterLab.Run("foreign-positive").Reads == 3, "Wrong envelope and
 Assert(VirtualAdapterLab.Run("positive").Evidence!.SupportedPids.SequenceEqual(new[]{"05","20"}), "Bitmap decoded through shared loop");
 var workerStatusFixture = ReportJson.Serialize(new {version=AppVersion.Value,architecture="X86",nativeMessageSize=4152,mode="read-only-development"});
 WorkerCompatibility.Validate(workerStatusFixture,"x86");
+WorkerCompatibility.Validate(workerStatusFixture.Insert(1,"\"pinnedEcu\":true,"),"x86",requireEcuBinding:true);
+Reject(()=>WorkerCompatibility.Validate(workerStatusFixture,"x86",requireEcuBinding:true),"Pre-binding worker rejected for ECU handoff");
+Reject(()=>WorkerCompatibility.Validate(workerStatusFixture.Insert(1,"\"pinnedEcu\":false,"),"x86",requireEcuBinding:true),"Disabled ECU binding rejected");
 WorkerCompatibility.Validate(workerStatusFixture.Insert(1,"\"elm327\":true,"),"x86",requireElm:true);
 Reject(()=>WorkerCompatibility.Validate(workerStatusFixture,"x86",requireElm:true),"Legacy worker cannot handle ELM327");
 Assert(NavigationCatalog.Search("ELM327").Single().Index==4 && NavigationCatalog.Search("ATRV").Single().Index==4,"ELM327 and ATRV lead to hardware");

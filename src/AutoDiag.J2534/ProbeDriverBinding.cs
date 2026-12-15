@@ -2,6 +2,32 @@ namespace AutoDiag.J2534;
 
 public sealed record ProbeDriverBinding(string DriverId,string LibraryPath,string Sha256)
 {
+    public string[] Options() => ["--sha256", Sha256, "--dll-path", LibraryPath];
+
+    public static ProbeDriverBinding ForEcu(string driverId, string[] options)
+    {
+        if (string.IsNullOrWhiteSpace(driverId) ||
+            options is not ["--sha256", { } hash, "--dll-path", { } path])
+            throw new ArgumentException("Fahrzeugabfrage benötigt --sha256 HASH --dll-path PATH aus der geprüften Adaptervorbereitung.");
+        ValidateExpectation(hash, path);
+        return new(driverId, path, hash);
+    }
+
+    public void RequireRegistration(Driver driver)
+    {
+        if (string.IsNullOrWhiteSpace(DriverId) || !IsSha256(Sha256) ||
+            string.IsNullOrWhiteSpace(LibraryPath) || !Path.IsPathFullyQualified(LibraryPath) ||
+            driver.Id != DriverId || !SamePath(driver.LibraryPath, LibraryPath))
+            throw new InvalidOperationException("Treiberzuordnung weicht von der Adapterprobe ab. Erneut statisch prüfen.");
+    }
+
+    public void RequireInspection(Driver selected, DriverInspectionResult report)
+    {
+        RequireRegistration(selected);
+        FromInspection(selected,report).RequireExpected(Sha256,LibraryPath);
+        if (report.ProbeExports?.Entries.Any(e => e.Name == "PassThruIoctl" && e.State == "missing") == true)
+            throw new InvalidOperationException("Keine Spannungsprüfung verfügbar. Fahrzeugabfrage gestoppt.");
+    }
     public static bool IsSha256(string? value)=>value is {Length:64}&&value.All(Uri.IsHexDigit);
 
     public static void ValidateExpectation(string? expectedHash,string? expectedPath)

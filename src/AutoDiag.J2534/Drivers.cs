@@ -9,6 +9,8 @@ public record ProbeResult(string Source, string DriverId, string Firmware, strin
     public string? JournalRunId{get;init;}
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public string? DriverSha256{get;init;}
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public DateTimeOffset? VoltageUtc{get;init;}
     public ProbeAssessment Assessment=>ProbeAssessment.Review(this);
 }
 public static class Drivers
@@ -76,13 +78,8 @@ public static class Drivers
             binding.RequireExpected(expectedSha256,expectedLibraryPath);
             if (inspection.LoaderEvidence is not null && (expectedSha256 is null || expectedLibraryPath is null))
                 throw new InvalidOperationException("GD101 V2.3 benötigt SHA-256 und DLL-Pfad aus der registrierten Treiberprüfung.");
-            var lib = inspection.LoaderEvidence == Gd101LoaderReview.Evidence
-                ? NativeLibrary.Load(driver.LibraryPath, typeof(Drivers).Assembly,
-                    DllImportSearchPath.UseDllDirectoryForDependencies | DllImportSearchPath.System32)
-                : NativeLibrary.Load(driver.LibraryPath);
+            var lib = LoadInspected(driver,inspection);
             try {
-                if (inspection.LoaderEvidence == Gd101LoaderReview.Evidence)
-                    Gd101LoaderReview.VerifyLoadedImage(lib);
                 T Export<T>(string name) where T:Delegate => Marshal.GetDelegateForFunctionPointer<T>(NativeLibrary.GetExport(lib,name));
                 var open=Export<Open>("PassThruOpen");var close=Export<Close>("PassThruClose");var version=Export<ReadVersion>("PassThruReadVersion");
                 return AdapterProbeSequence.Run("hardware-probe",id,
@@ -96,6 +93,17 @@ public static class Drivers
             } finally {NativeLibrary.Free(lib);}
         } finally {if(held) mutex.ReleaseMutex();}
     }
+    // Both callers keep the inspected file open through the entire native operation.
+    internal static nint LoadInspected(Driver driver,DriverInspectionResult inspection)
+    {
+        if (inspection.LoaderEvidence != Gd101LoaderReview.Evidence)
+            return NativeLibrary.Load(driver.LibraryPath);
+        var image = NativeLibrary.Load(driver.LibraryPath,typeof(Drivers).Assembly,
+            DllImportSearchPath.UseDllDirectoryForDependencies | DllImportSearchPath.System32);
+        try { Gd101LoaderReview.VerifyLoadedImage(image); return image; }
+        catch { NativeLibrary.Free(image); throw; }
+    }
+
     private static ProbeVersionReading ReadNativeVersions(ReadVersion version,uint device)
     {
         var firmware=Marshal.AllocHGlobal(256);var dll=IntPtr.Zero;var api=IntPtr.Zero;

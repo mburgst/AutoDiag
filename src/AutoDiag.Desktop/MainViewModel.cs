@@ -18,7 +18,7 @@ public sealed partial class MainViewModel:INotifyPropertyChanged
 {
     public event PropertyChangedEventHandler? PropertyChanged;
     private void Notify([CallerMemberName]string? name=null)=>PropertyChanged?.Invoke(this,new(name));
-    private int _page;public int Page{get=>_page;set{if(value<0||value>=PageCount||_page==value)return;_page=value;ElmConsent=false;Notify();}}
+    private int _page;public int Page{get=>_page;set{if(value<0||value>=PageCount||_page==value)return;_page=value;ElmConsent=false;ConfirmHardware=false;ConfirmStationary=false;Notify();}}
     private int _scenarioIndex=1;public int ScenarioIndex{get=>_scenarioIndex;set{if(value<0||value>3||value==_scenarioIndex)return;_scenarioIndex=value;Notify();Reset();}}
     private CruiseSession _session=new(Scenario.ResumeFault);
     public string[] Scenarios {get;}=["Alle Signale OK (Demo)","RESUME ohne Reaktion (Demo)","Bremssignal dauerhaft aktiv (Demo)","Keine Daten (Demo)"];

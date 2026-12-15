@@ -26,7 +26,9 @@ public static class VirtualProbeLab
         new(new("voltage-throws","Ausnahme in der Spannungsphase","probe-failed"),OpenOk+" "+VersionOk+" Voltage:Enter Voltage:Failed "+CloseOk,ExpectedErrors:1,VoltageThrows:true),
         new(new("close-fails","Schließen fehlgeschlagen","probe-failed"),OpenOk+" "+VersionOk+" "+VoltageOk+" Close:Enter Close:Failed",ExpectedErrors:1,CloseCode:7),
         new(new("version-and-close-fail","Versionsabfrage und Schließen fehlgeschlagen","probe-failed"),OpenOk+" Version:Enter Version:Failed Close:Enter Close:Failed",
-            ExpectedErrors:2,VersionCode:1,CloseCode:7)
+            ExpectedErrors:2,VersionCode:1,CloseCode:7),
+        new(new("open-timeout","Timeout beim Öffnen · 0x00000009","probe-failed"),"Open:Enter Open:Failed",ExpectedErrors:1,OpenCode:9),
+        new(new("voltage-low","Spannung unter Entwicklungsgrenze · 11,79 V","voltage-out-of-range"),Complete,11.79,Millivolts:11790)
     ];
 
     public static IReadOnlyList<ProbeLabScenario> Scenarios{get;}=Array.AsReadOnly(Fixtures.Select(x=>x.Scenario).ToArray());

@@ -38,7 +38,7 @@ internal static class Gd101LoaderReview
             entry.State == "virtual-executable-target"));
     }
 
-    // Called only inside the confirmed x86 probe, before the first adapter operation.
+    // Called inside a confirmed x86 worker before the first adapter operation.
     internal static void VerifyLoadedImage(nint image)
     {
         if (!OperatingSystem.IsWindows() || RuntimeInformation.ProcessArchitecture != Architecture.X86)

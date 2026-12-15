@@ -31,15 +31,21 @@ internal static class AdapterProbeSequence
                     return reading;
                 });
                 double? volts=null;
+                DateTimeOffset? voltageUtc=null;
                 string status="READ_VBATT nicht exportiert";
                 if(voltageExport() is {} read)
                 {
                     var (code,millivolts)=Phase(WorkerStage.Voltage,()=>read(device));
-                    if(code==0&&millivolts<=40000){volts=millivolts/1000.0;status="ok";}
+                    if(code==0&&millivolts<=40000)
+                    {
+                        volts=millivolts/1000.0;
+                        if(source=="hardware-probe")voltageUtc=DateTimeOffset.UtcNow;
+                        status="ok";
+                    }
                     else status=code==0?"unplausibler Messwert":$"J2534-Status 0x{code:X8}";
                 }
                 return new ProbeResult(source,driverId,versions.Firmware,versions.DllVersion,versions.ApiVersion,
-                    "Adapterversion gelesen; keine ECU-Diagnose",volts,status);
+                    "Adapterversion gelesen; keine ECU-Diagnose",volts,status){VoltageUtc=voltageUtc};
             });
     }
 

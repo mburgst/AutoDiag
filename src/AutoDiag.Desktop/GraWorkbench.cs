@@ -10,7 +10,7 @@ public sealed partial class MainViewModel
     private GraReview? _gra;
     private string _graStatus = "Offline · Szenario wählen oder vorhandene Antworten prüfen.";
     private int _graIndex;
-    private string _graPath = "", _graDefinitions = "", _graResponder = "", _graPart = "", _graVersion = "";
+    private string _graPath = "", _graDefinitions = "", _graResponder = "", _graPart = "", _graVersion = "", _graSoftware = "";
 
     public string[] GraScenarios { get; } = GraLab.Scenarios.Select(s => s.Label).ToArray();
     public int GraIndex
@@ -22,6 +22,7 @@ public sealed partial class MainViewModel
     public string GraDefinitions { get => _graDefinitions; set { _graDefinitions = value; Notify(); ResetGra(); } }
     public string GraResponder { get => _graResponder; set { _graResponder = value; Notify(); ResetGra(); } }
     public string GraPart { get => _graPart; set { _graPart = value; Notify(); ResetGra(); } }
+    public string GraSoftware { get => _graSoftware; set { _graSoftware = value; Notify(); ResetGra(); } }
     public string GraVersion { get => _graVersion; set { _graVersion = value; Notify(); ResetGra(); } }
     public string GraStatus => _graStatus;
     public bool HasGra => _gra != null;
@@ -29,7 +30,9 @@ public sealed partial class MainViewModel
     public string GraDetails => _gra == null ? "" : ReportJson.Serialize(_gra);
     public string GraNext => _gra?.NextCheck ?? "";
     public string GraEcus => _gra == null ? "" : string.Join("\n", _gra.Identities.Select(m =>
-        $"{(m.Module == "01" ? "Motor 01" : "Lenksäule 16")} · {m.Responder}   |   Teil {m.Part.Text ?? "?"}   |   SW {m.Version.Text ?? "?"}   |   " +
+        $"{(m.Module == "01" ? "Motor 01" : "Lenksäule 16")} · {m.Responder}   |   Teil {m.Part.Text ?? "?"}   |   " +
+        (m.Software.Quality=="missing" ? "" : $"SW-Nr. {m.Software.Text ?? "?"}   |   ") +
+        $"SW-Stand {m.Version.Text ?? "?"}   |   " +
         (m.Match switch { "exact-candidate" => "Profil passt formal", "incomplete" => "Kennung offen",
             "identity-mismatch" => "Profil passt nicht", _ => "ohne Katalog" })));
 
@@ -52,13 +55,7 @@ public sealed partial class MainViewModel
         GraSimulateCommand = new ActionCommand(_ => EvaluateGra(() => GraLab.Run(GraLab.Scenarios[GraIndex].Id)));
         GraImportCommand = new ActionCommand(_ => EvaluateGra(() => GraRecording.Load(GraPath, GraDefinitions)));
         GraIdentifyCommand = new ActionCommand(_ => EvaluateGra(() =>
-        {
-            if (string.IsNullOrWhiteSpace(GraPart) && string.IsNullOrWhiteSpace(GraVersion))
-                throw new InvalidDataException("Mindestens eine gespeicherte Antwort erforderlich.");
-            GraReply? Reply(string hex) => string.IsNullOrWhiteSpace(hex) ? null : new(GraResponder,hex);
-            var motor = new GraModule("01", GraResponder, Reply(GraPart), null, Reply(GraVersion));
-            return GraRecording.Review(new("autodiag.gra-capture.v1","offline-unverified",null,[motor],[]));
-        }));
+            GraRecording.MotorPreview(GraResponder,GraPart,GraSoftware,GraVersion,GraDefinitions)));
     }
 
     private void ResetGra() => SetGra(null, "Eingabe geändert · erneut auswerten.");

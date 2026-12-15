@@ -7,7 +7,7 @@ public sealed partial class MainViewModel
     private sealed record ProbePreparation(ProbeDriverBinding Binding,string WorkerPath);
     private ProbePreparation? _probePreparation;
 
-    public bool CanConfirmProbe=>HardwareIdle&&_probePreparation is not null;
+    public bool CanConfirmProbe=>HardwareIdle&&!ElmMode&&_probePreparation is not null;
     public bool CanStartProbe=>CanConfirmProbe&&ConfirmHardware;
     public string ProbePreparationStatus=>_probePreparation is null
         ?"Für die Adapterprobe zuerst die ausgewählte registrierte DLL statisch prüfen."
@@ -30,6 +30,7 @@ public sealed partial class MainViewModel
 
     private void NotifyProbePreparation()
     {
+        NotifyStand();
         Notify(nameof(CanConfirmProbe));
         Notify(nameof(CanStartProbe));
         Notify(nameof(ProbePreparationStatus));

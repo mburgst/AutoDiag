@@ -24,6 +24,7 @@ public sealed partial class MainViewModel
         {
             if (!HardwareIdle || value is not (0 or 1) || value == _connectionIndex) return;
             _connectionIndex = value;
+            ResetSupply();
             ClearProbePreparation();
             SetProbeResponse(null);
             InvalidateHardware();
@@ -168,6 +169,8 @@ public sealed partial class MainViewModel
             var result = JsonSerializer.Deserialize<ElmReading>(worker.Output, ReportJson.Options);
             if (result?.Source != ElmReading.Live || result.Port != selected!.Port)
                 throw new InvalidDataException("Antwort passt nicht zum ausgewählten Anschluss.");
+            ShowSupply(_supply.Append(selected!,result));
+            if(result.Stop)_standStop=result.Advice.StartsWith("Stopp",StringComparison.Ordinal) ? result.Advice : "Stopp · "+result.Advice;
             ShowElm(result, result.Advice);
             if (result.Opened && !result.Closed) LockHardware();
         }

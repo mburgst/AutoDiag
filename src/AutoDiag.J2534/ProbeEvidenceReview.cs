@@ -8,6 +8,8 @@ public sealed record SavedProbeObservation(string ReportedSource,string Firmware
 {
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public string? DriverSha256{get;init;}
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public DateTimeOffset? VoltageUtc{get;init;}
 }
 public sealed record SavedProbeJournal(string State,string Association,JournalReview Review);
 public sealed record ProbeEvidenceReport(string Schema,string Source,SavedProbeObservation? Result,SavedProbeJournal? Journal,string NextCheck,string Limitation);
@@ -17,7 +19,7 @@ public static class ProbeEvidenceReview
 {
     public const int MaxResultBytes=16384;
     private static readonly string[] ResultFields=["source","driverId","firmware","dllVersion","apiVersion","status",
-        "supplyVoltage","voltageStatus","assessment","journalRunId","driverSha256"];
+        "supplyVoltage","voltageStatus","assessment","journalRunId","driverSha256","voltageUtc"];
     private static readonly string[] ProbeStages=["Open","Version","Voltage","Close"];
 
     public static ProbeEvidenceReport Load(string? resultPath,string? journalPath)
@@ -72,16 +74,25 @@ public static class ProbeEvidenceReview
         string? run=ReadText("journalRunId",32,true);
         if(run is not null&&!Guid.TryParseExact(run,"N",out _))throw new InvalidDataException("Ungültige Journal-ID in der Adapterantwort.");
         string? sha=ReadText("driverSha256",64,true);
+        DateTimeOffset? voltageUtc=null;
+        if(ReadText("voltageUtc",48,true) is {} utc)
+        {
+            if(volts is null || ReadText("voltageStatus",256,true)!="ok" ||
+               !(utc.EndsWith('Z') || utc.EndsWith("+00:00",StringComparison.Ordinal)) ||
+               !root.GetProperty("voltageUtc").TryGetDateTimeOffset(out var stamp) || stamp==DateTimeOffset.MinValue)
+                throw new InvalidDataException("Ungültige UTC-Zeit der Spannungsmessung.");
+            voltageUtc=stamp;
+        }
         if(sha is not null&&!ProbeDriverBinding.IsSha256(sha))throw new InvalidDataException("Ungültiger DLL-Fingerabdruck in der Adapterantwort.");
         // The serialized assessment is informational. Recompute from the imported fields.
         return new(source,driver,ReadText("firmware",256)!,ReadText("dllVersion",256)!,ReadText("apiVersion",256)!,
-            ReadText("status",512)!,volts,ReadText("voltageStatus",256,true)){JournalRunId=run,DriverSha256=sha};
+            ReadText("status",512)!,volts,ReadText("voltageStatus",256,true)){JournalRunId=run,DriverSha256=sha,VoltageUtc=voltageUtc};
     }
 
     private static ProbeEvidenceReport Build(ProbeResult? result,JournalReview? journal,string? journalName)
     {
         var observation=result is null?null:new SavedProbeObservation(result.Source,result.Firmware,result.DllVersion,result.ApiVersion,
-            result.SupplyVoltage,result.VoltageStatus,result.Assessment){DriverSha256=result.DriverSha256};
+            result.SupplyVoltage,result.VoltageStatus,result.Assessment){DriverSha256=result.DriverSha256,VoltageUtc=result.VoltageUtc};
         SavedProbeJournal? evidence=null;
         if(journal is not null)
         {
@@ -124,7 +135,8 @@ public static class ProbeEvidenceReview
     public static string Summary(ProbeEvidenceReport report)
     {
         string result=report.Result is {} r
-            ?$"Adapterantwort · API {r.ApiVersion} · Firmware {r.Firmware} · DLL {r.DllVersion}\nSpannung {(r.SupplyVoltage is double value?value.ToString("F2",System.Globalization.CultureInfo.CurrentCulture)+" V":"unbekannt")} · {r.VoltageStatus??"unbekannt"}"+
+            ?$"Adapterantwort · API {r.ApiVersion} · Firmware {r.Firmware} · DLL {r.DllVersion}\nSpannung {(r.SupplyVoltage is double value?value.ToString("0.00#",System.Globalization.CultureInfo.CurrentCulture)+" V":"unbekannt")} · {r.VoltageStatus??"unbekannt"}"+
+                (r.VoltageUtc is {} utc?$" · {utc:O}":"")+
                 (r.Assessment.Detail==report.NextCheck?"":"\n"+r.Assessment.Detail)+
                 (r.DriverSha256 is null?"":"\nDLL SHA-256 "+r.DriverSha256)
             :"Keine Adapterantwort ausgewählt.";
