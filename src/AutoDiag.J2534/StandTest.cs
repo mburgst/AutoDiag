@@ -54,6 +54,13 @@ public sealed class SupplyHistory
             reading.Opened && !reading.Closed ? "close-failed" : reading.State));
     }
 
+    public SupplyReview AppendElmVoltage(ElmPort port,decimal value,DateTimeOffset utc)
+    {
+        if(!port.Valid() || value is <0 or >40 || !Equals(_selection,port) || _source!=ElmReading.Live)
+            throw new InvalidDataException("Spannung passt nicht zur ELM-Probe.");
+        return Add(port,ElmReading.Live,new(utc,value,value is <11.8m or >15.5m?"voltage-out-of-range":"within-development-limits"));
+    }
+
     private SupplyReview Add(object selection, string source, SupplyPoint sample)
     {
         if (sample.Utc is {} t && (sample.Volts == null || t.Offset != TimeSpan.Zero || t == DateTimeOffset.MinValue))

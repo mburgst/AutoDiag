@@ -98,6 +98,15 @@ $abort = Get-Content -Raw -LiteralPath (Join-Path $logDir 'stand-session-abort.s
 if (!$abort.a.hasStop -or $null -ne $abort.a.supply -or $null -ne $abort.a.ignitionUtc) { throw 'Timeout record lost or missing data fabricated.' }
 if ($abort.stopChecks[0].kind -ne 'open-timeout' -or $abort.stopChecks[0].probes.Count -ne 0) { throw 'Opening timeout not isolated.' }
 Invoke-OfflineCheck 'stand-session-reject-mixed' ($cli + @('stand-session','review',$manual,$logB)) 1
+Invoke-OfflineCheck 'elm-fault-suite' ($cli + @('elm-fault-lab','suite'))
+$ef = Get-Content -Raw -LiteralPath (Join-Path $logDir 'elm-fault-suite.stdout.txt') | ConvertFrom-Json
+if ($ef.source -ne 'simulation' -or $ef.total -lt 31 -or $ef.total -ne $ef.passed -or !$workerInfo.elmMode03) { throw 'ELM Mode 03 lab failed.' }
+Invoke-OfflineCheck 'elm-fault-multi' ($cli + @('elm-fault-lab','run','multi'))
+$multi = Get-Content -Raw -LiteralPath (Join-Path $logDir 'elm-fault-multi.stdout.txt') | ConvertFrom-Json
+if (($multi.result.report.codes -join ',') -ne 'P0133,P0420,P0100,P0300' -or $multi.result.report.source -ne 'simulation') { throw 'ELM multi-frame codes missing.' }
+Invoke-OfflineCheck 'elm-fault-no-consent' ($cli + @('elm-faults','COM99',('A' * 64),'--confirm-stationary-stable')) 1
+$refused = Get-Content -Raw -LiteralPath (Join-Path $logDir 'elm-fault-no-consent.stderr.txt') | ConvertFrom-Json
+if ($refused.type -ne 'ArgumentException' -or $refused.error -notlike '*--confirm-0100-03*') { throw 'Missing ELM Mode 03 consent not rejected.' }
 Invoke-OfflineCheck 'elm-lab' ($cli + @('elm-lab','suite'))
 $elmAnswer = Join-Path $logDir 'elm-answer.json'
 $elmSheet = Join-Path $logDir 'elm-sheet.html'

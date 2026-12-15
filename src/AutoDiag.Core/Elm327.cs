@@ -110,11 +110,11 @@ public static partial class Elm327
         return (value is >=11.8m and <=15.5m?"within-development-limits":"voltage-out-of-range",value);
     }
 
-    private static bool Receive(IElmLink link, List<byte> bytes, bool initial = false)
+    internal static bool Receive(IElmLink link, List<byte> bytes, bool initial = false, int limit = MaxBytes)
     {
         long start = link.Milliseconds, last = start;
         bool prompt = false;
-        while (link.Milliseconds - start < TimeoutMs && bytes.Count < MaxBytes)
+        while (link.Milliseconds - start < TimeoutMs && bytes.Count < limit)
         {
             int value = link.ReadAvailableByte();
             if (value >= 0)
@@ -136,7 +136,7 @@ public static partial class Elm327
         return Run(link, selected.Port, false);
     }
 
-    internal static ElmReading Run(IElmLink link, string port, bool simulation)
+    internal static ElmReading Run(IElmLink link, string port, bool simulation, Action? afterVoltage=null)
     {
         List<byte> initial = [], id = [], volts = [];
         bool opened = false, closed = false;
@@ -149,6 +149,7 @@ public static partial class Elm327
             link.Open();
             opened = true;
             state = Read();
+            if(state=="within-development-limits")afterVoltage?.Invoke();
         }
         catch (Exception ex) when (ex is IOException or TimeoutException or UnauthorizedAccessException or InvalidOperationException)
         {

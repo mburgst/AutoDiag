@@ -21,6 +21,7 @@ if(args.Length==1&&args[0]=="--worker-fixture-hang"){Thread.Sleep(10000);return;
 if(args.Length==1&&args[0]=="--worker-fixture-large"){Console.Write(new string('x',2*1024*1024+1));return;}
 void Assert(bool condition,string message){if(!condition)throw new Exception(message);Console.WriteLine("PASS: "+message);}
 ElmChecks.Run(Assert);
+ElmFaultChecks.Run(Assert);
 GraChecks.Run(Assert);
 StandChecks.Run(Assert);
 GraCycleChecks.Run(Assert);
@@ -158,6 +159,9 @@ try{
     Reject(()=>hs.Add(q.Id,"faults",ReportJson.Serialize(f1),"Missing time"),"Fault import requires capture timestamp");
     var d1=hs.Add(q.Id,"faults",ReportJson.Serialize(f1),"Before",captured:when);
     var d2=hs.Add(q.Id,"faults",ReportJson.Serialize(f2),"After",captured:when.AddHours(1));
+    var viaElm=hs.Add(q.Id,"faults",ReportJson.Serialize(f2 with {Source="elm-mode03-experimental"}),"ELM",captured:when.AddHours(2));
+    Reject(()=>HistoryFaultCases.Create(hs,d1.Id,viaElm.Id),"No cross-transport fault case");
+    Reject(()=>hs.Compare(d1.Id,viaElm.Id),"No cross-transport history comparison");
     Assert(ReportJson.Serialize(hs.Compare(d1.Id,d2.Id)).Contains("notReportedInLaterResponse"),"Positive DTC responses compare without repair assertion");
     var fcHistory=HistoryFaultCases.Create(hs,d1.Id,d2.Id);
     Assert(fcHistory.Source=="manual-unverified"&&FaultCases.Review(fcHistory).Comparison!.NotReportedLater.SequenceEqual(new[]{"P0133"}),"History fault-case preserves source and code difference");

@@ -121,12 +121,12 @@ public static class AdaptiveDiagnosis
     }
     public static AgentReport Faults(ObdFaultReport report)
     {
-        if(report.Source!="obd-mode03-experimental"||report.Responder!="7E8"||report.Status!="positive-response"||report.Raw is null||report.Codes is null||!ObdFaults.ParseHex(report.Raw).Codes.SequenceEqual(report.Codes))throw new InvalidDataException("Keine konsistente positive experimentelle Mode-03-Antwort.");
+        var source=ObdFaults.HistorySource(report);
         var facts=new List<AgentEvidence>{new("dtc-count",EvidenceState.Observed,$"{report.Codes.Count} gemeldete Standard-DTCs")};
         var advice=new List<AgentAdvice>();
         foreach(var code in report.Codes.Distinct().Order(StringComparer.Ordinal))facts.Add(new("dtc-"+code,EvidenceState.Observed,code));
         if(report.Codes.Count>0)Add(advice,"dtc-context",AdviceKind.Verify,20,"Standard-DTCs gemeldet","Bedeutung und Kontext anhand fahrzeugspezifischer Dokumentation klären; keine Fehler löschen.","dtc-count");
         Add(advice,"oem-scan",AdviceKind.Collect,50,"Standard-OBD deckt nicht alle Steuergeräte ab","Separaten dokumentierten OEM-Fehlerspeicher erfassen, wenn verifiziert verfügbar.","dtc-count");
-        return Finish("faults","unverified-obd-mode03-7E8",facts,advice,"Keine vollständige VAG-Diagnose. Leere Liste ist keine Freigabe. Daten können historisch sein.");
+        return Finish("faults",source,facts,advice,"Keine vollständige VAG-Diagnose. Leere Liste ist keine Freigabe. Daten können historisch sein.");
     }
 }

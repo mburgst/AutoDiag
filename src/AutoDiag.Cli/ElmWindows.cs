@@ -41,7 +41,10 @@ internal static class ElmWindows
         return candidates.GroupBy(x => x.Port).Where(g => g.Count() == 1).Select(g => g.Single()).OrderBy(x => x.Port).ToArray();
     }
 
-    public static ElmReading Probe(ElmPort selected)
+    public static ElmReading Probe(ElmPort selected)=>WithPort(selected,link=>Elm327.Probe(link,selected));
+    public static ElmFaultTrace Faults(ElmPort selected)=>WithPort(selected,link=>ElmFaults.Read(link,selected));
+
+    private static T WithPort<T>(ElmPort selected,Func<SerialLink,T> read)
     {
         using var mutex = new Mutex(false, "AutoDiag.J2534.Probe.v1");
         bool held = false;
@@ -62,12 +65,12 @@ internal static class ElmWindows
             }
             ElmPort.RequireSelected(Discover(), selected);
             using var link = new SerialLink(selected.Port);
-            return Elm327.Probe(link, selected);
+            return read(link);
         }
         finally { if (held) mutex.ReleaseMutex(); }
     }
 
-    private sealed class SerialLink(string port) : IElmLink, IDisposable
+    private sealed class SerialLink(string port) : IElmFaultLink, IDisposable
     {
         private readonly SerialPort _port = new(port, ElmPort.Baud, Parity.None, 8, StopBits.One)
         {
@@ -99,6 +102,11 @@ internal static class ElmWindows
                 ElmRequest.ReadVoltage => "ATRV\r",
                 _ => throw new ArgumentOutOfRangeException(nameof(request))
             });
+        }
+        public void Send(ElmFaultStep step)
+        {
+            if (_port.BytesToRead != 0) throw new IOException("Unerwartete Eingangsdaten. Abbruch.");
+            _port.Write(ElmFaults.Command(step)+"\r");
         }
     }
 }

@@ -22,7 +22,7 @@ public sealed class WorkerStatusException(WorkerStartup result):IOException(resu
 public static class WorkerCompatibility
 {
     // Status handshake checks compatibility, not authenticity or the actual vendor ABI.
-    public static void Validate(string json, string expectedArchitecture, bool requireElm = false, bool requireEcuBinding = false)
+    public static void Validate(string json, string expectedArchitecture, bool requireElm = false, bool requireEcuBinding = false, bool requireElmFaults=false)
     {
         if (expectedArchitecture is not ("x86" or "x64" or "arm64"))
             throw new InvalidDataException("Unbekannte Worker-Architektur.");
@@ -33,7 +33,9 @@ public static class WorkerCompatibility
             var root = doc.RootElement;
             if (root.ValueKind != JsonValueKind.Object || root.EnumerateObject().Select(p => p.Name).Distinct(StringComparer.Ordinal).Count() != root.EnumerateObject().Count())
                 throw new InvalidDataException("Mehrdeutiger Worker-Status.");
-            if (requireElm && (!root.TryGetProperty("elm327",out var elm) || elm.ValueKind != JsonValueKind.True))
+            if (requireElmFaults && (!root.TryGetProperty("elmMode03",out var faults) || faults.ValueKind!=JsonValueKind.True))
+                throw new InvalidDataException("Worker ohne ELM-Fehlerspeicher. Aktuelles Windows-Paket vollständig entpacken.");
+            if ((requireElm || requireElmFaults) && (!root.TryGetProperty("elm327",out var elm) || elm.ValueKind != JsonValueKind.True))
                 throw new InvalidDataException("Dieser Worker unterstützt ELM327 noch nicht. Bitte das aktuelle Windows-Paket verwenden.");
             if (requireEcuBinding && (!root.TryGetProperty("pinnedEcu",out var pinned) || pinned.ValueKind != JsonValueKind.True))
                 throw new InvalidDataException("Worker ohne DLL-Bindung für Fahrzeugabfragen. Aktuelles Windows-Paket verwenden.");
@@ -50,9 +52,9 @@ public static class WorkerCompatibility
             throw new InvalidDataException("Ungültiger Worker-Status.", ex);
         }
     }
-    public static async Task CheckAsync(string path, string architecture,CancellationToken cancel=default, bool requireElm = false, bool requireEcuBinding = false)
+    public static async Task CheckAsync(string path, string architecture,CancellationToken cancel=default, bool requireElm = false, bool requireEcuBinding = false, bool requireElmFaults=false)
     {
-        var result=await InspectAsync(path,architecture,cancel,requireElm,requireEcuBinding);
+        var result=await InspectAsync(path,architecture,cancel,requireElm,requireEcuBinding,requireElmFaults);
         if(!result.Compatible)throw new WorkerStatusException(result);
     }
 
@@ -61,7 +63,7 @@ public static class WorkerCompatibility
     // Both the optional offline test and the live precondition start a fresh status process.
     // Never use a successful offline check as permission or as a cached handshake.
     public static async Task<WorkerStartup> InspectAsync(string path,string architecture,CancellationToken cancel,
-        bool requireElm=false,bool requireEcuBinding=false)
+        bool requireElm=false,bool requireEcuBinding=false,bool requireElmFaults=false)
     {
         cancel.ThrowIfCancellationRequested();
         var watch=Stopwatch.StartNew();
@@ -75,7 +77,7 @@ public static class WorkerCompatibility
             var result=await ProbeWorker.RunAsync(path,args,TimeSpan.FromSeconds(StatusTimeoutSeconds),cancel);
             cancel.ThrowIfCancellationRequested();
             if(result.ExitCode!=0)return Report("exit-error",$"Statusprozess mit Exitcode {result.ExitCode}. Paket und Laufzeit prüfen.");
-            Validate(result.Output,architecture,requireElm,requireEcuBinding);
+            Validate(result.Output,architecture,requireElm,requireEcuBinding,requireElmFaults);
             return Report("compatible","Worker-Status passt. Keine Hardwarefreigabe.");
         }
         catch(WorkerTerminationException){throw;}

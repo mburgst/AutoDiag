@@ -2,6 +2,18 @@ namespace AutoDiag.Core;
 public record ObdFaultReport(string Source,string Responder,string Status,IReadOnlyList<string> Codes,string Raw,string Limitation);
 public static class ObdFaults
 {
+    public static string HistorySource(ObdFaultReport report)
+    {
+        if(report.Responder!="7E8" || report.Status!="positive-response" || report.Raw==null || report.Codes==null ||
+            !ParseHex(report.Raw).Codes.SequenceEqual(report.Codes))
+            throw new InvalidDataException("Keine konsistente positive experimentelle Mode-03-Antwort.");
+        return report.Source switch
+        {
+            "obd-mode03-experimental"=>"unverified-obd-mode03-7E8",
+            "elm-mode03-experimental"=>"unverified-elm-mode03-7E8",
+            _=>throw new InvalidDataException("Unzulässige Quelle für die Mode-03-Antwort.")
+        };
+    }
     public static string Decode(byte high,byte low){char family="PCBU"[high>>6];return $"{family}{((high>>4)&3)}{(high&15):X1}{low:X2}";}
     // Input is reassembled ISO-TP application payload, not a raw CAN frame.
     public static ObdFaultReport Parse(ReadOnlySpan<byte> payload,string source="offline-unverified",string responder="not-verified")

@@ -129,7 +129,7 @@ public sealed partial class HistoryStore
         switch(kind){
             case "telemetry":var t=Read<TelemetryRecording>(payload);Telemetry.Validate(t);return (t.Source=="simulation"?"simulation":t.Source==ExternalMeasurements.Source?ExternalMeasurements.Source:"unverified-obd-mode01",t.Frames[0].CapturedAt);
             case "cruise":var d=ReportJson.Parse(payload);return ("simulation",d.CreatedAt);
-            case "faults":var f=Read<ObdFaultReport>(payload);if(f.Raw is null||f.Codes is null||f.Status!="positive-response"||f.Source!="obd-mode03-experimental"||f.Responder!="7E8"||!ObdFaults.ParseHex(f.Raw).Codes.SequenceEqual(f.Codes))throw new InvalidDataException("Nur positive, konsistente Standard-OBD Mode-03-Antworten von 7E8 zulässig.");return ("unverified-obd-mode03-7E8",fallback);
+            case "faults":return (ObdFaults.HistorySource(Read<ObdFaultReport>(payload)),fallback);
             case "maintenance":_=Text(Read<MaintenanceNote>(payload).Text,2000);return ("manual-note",fallback);
             case ReferenceKind:var reference=ReferenceScans.Parse(payload);return (reference.Source,reference.CapturedAt);
             default:throw new InvalidDataException("Unbekannte Sitzungsart.");

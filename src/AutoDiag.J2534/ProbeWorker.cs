@@ -33,7 +33,7 @@ public static class ProbeWorker
     {
         if(timeout<=TimeSpan.Zero||timeout>TimeSpan.FromMinutes(2))throw new ArgumentOutOfRangeException(nameof(timeout));
         var values=args.ToArray();
-        var category=values.Any(x=>x is "driver-check")?OperationCategory.DriverInspection:values.Any(x=>x is "probe" or "_probe-worker" or "_elm-worker")?OperationCategory.AdapterProbe:values.Any(x=>x is "engine-uds" or "_engine-uds-worker")?OperationCategory.EngineUds:values.Any(x=>x is "obd-route" or "obd-snapshot" or "obd-faults" or "_route-worker" or "_obd-worker" or "_fault-worker")?OperationCategory.StandardObd:OperationCategory.OtherWorker;
+        var category=values.Any(x=>x is "driver-check")?OperationCategory.DriverInspection:values.Any(x=>x is "probe" or "_probe-worker" or "_elm-worker")?OperationCategory.AdapterProbe:values.Any(x=>x is "engine-uds" or "_engine-uds-worker")?OperationCategory.EngineUds:values.Any(x=>x is "obd-route" or "obd-snapshot" or "obd-faults" or "_route-worker" or "_obd-worker" or "_fault-worker" or "elm-faults" or "_elm-faults-worker")?OperationCategory.StandardObd:OperationCategory.OtherWorker;
         var watch=Stopwatch.StartNew();var outcome=OperationOutcome.Failed;
         string? runId=journalRequest?.Claim() ?? (OperationalLog.Enabled?Guid.NewGuid().ToString("N"):null);
         void Journal(StageState state){if(runId is null)return;try{WorkerStageJournal.Append(WorkerStageJournal.DirectoryPath,runId,WorkerStage.Process,state);}catch(Exception ex) when(ex is IOException or UnauthorizedAccessException or System.Security.SecurityException){}}

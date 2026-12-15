@@ -20,6 +20,7 @@ static void WriteStatus()
         json.WriteBoolean("hardwareProbe",true);
         json.WriteBoolean("pinnedEcu",true);
         json.WriteBoolean("elm327",true);
+        json.WriteBoolean("elmMode03",true);
         json.WriteString("mode","read-only-development");
         json.WriteEndObject();
     }
@@ -28,7 +29,7 @@ static void WriteStatus()
 
 int Run(string[] args)
 {
-    if(args.Length==0 || args[0] is "help" or "--help") {Console.WriteLine("AutoDiag "+AppVersion.Value+" | elm-review FILE.json [NEW.html] | elm-lab capture SCENARIO | worker-check j2534|elm | session-review CASE | module-history FILE FILE [FILE ...] | trigger-review FILE METRIC below|above THRESHOLD HYSTERESIS BEFORE_S AFTER_S GAP_S | recorder-plan coolant|battery | electrical-plan CASE | acquisition-plan CASE [CATALOG] | guided-signals CASE | journal-review FILE | probe-review RESULT [JOURNAL] | probe-review --journal JOURNAL | stand-session sample A/B|review A.json [B.json]|html A.json [B.json] NEW.html|create PROFILE ID UTC LEVER FUNCTION STOP NOTE SUPPLY GRA NEW.json | supply-review sample|FILE.json [NEW.html] | gra-cycle list|suite|html A.json B.json NEW.html|demo SCENARIO|sample SCENARIO A/B|pack CAPTURE CATALOG PROFILE ID REPORT VOLTS NEW_FILE|compare A.json B.json | motor-preview ID PART SOFTWARE VERSION [DEFINITIONS.json] | stand-lab list|run SCENARIO|suite | gra-review CAPTURE.json [DEFINITIONS.json] | gra-lab list|run SCENARIO|capture SCENARIO|definitions|suite | elm-lab list|run SCENARIO|suite | elm-ports | elm-probe COMn BINDING --confirm-stationary | probe-lab list | probe-lab run SCENARIO | probe-lab suite | lifecycle-lab suite | adapter-lab list | adapter-lab run SCENARIO | adapter-lab suite | telemetry-lab list | telemetry-lab recording SCENARIO | telemetry-lab dossier SCENARIO | correlation-review FILE GAP_S METRIC METRIC [METRIC ...] | vehicle-lab list | vehicle-lab run SCENARIO [CHECK ...] | vehicle-lab dossier SCENARIO [CHECK ...] | lab list | lab run OP SCENARIO | lab suite | hypotheses FILE | investigation FILE | workflow-review PACKAGE CASE | workflow-validate PACKAGE | repeat-signals BEFORE AFTER | csv-preview CSV SEP | bench [iterations] | dossier help | fault-case-demo | fault-case-review FILE | fault-case-html FILE NEW_HTML | csv-import CSV MAPPING NEW_JSON | package-review PACKAGE | repair-compare PACKAGE BEFORE AFTER | event-review PACKAGE TELEMETRY | workspace-review FILE | series-review FILE GAP_S CONSTANT_S METRIC [METRIC ...] | measurement-review FILE SELECTION_JSON | digital-review FILE | digital-demo | standard-obd-review READINESS MODE03 MODE07 MODE0A | reference-plan FILE TOPIC | reference-template TOOL | reference-review FILE | reference-compare REFERENCE CANDIDATE | inventory-review FILE | inventory-template | route-review FILE | kwp-offline SERVICE ID_HEX HEX | tp20-offline FILE | freeze-offline PID_HEX FRAME_HEX HEX | support-info | driver-check DRIVER | driver-file-check FILE [--sha256 HASH] | obd-route DRIVER --confirm-stationary --sha256 HASH --dll-path PATH | route-decode HEX | agent help | history help | definition-profiles FILE [MODULE PART VERSION PROTOCOL] | definitions FILE | signal-decode FILE ID MODULE PART VERSION PROTOCOL HEX | uds-trace FILE | telemetry-compare FILE PRIMARY SECONDARY [--window SECONDS] | modules | uds-demo OP SCENARIO | uds-offline OP HEX | engine-uds DRIVER OP --confirm-stationary --confirm-engine-route --sha256 HASH --dll-path PATH | plan [ID] | signal-assess FILE | telemetry-review FILE | dtc-decode HEX | uds-dtc-decode HEX | uds-identity-decode HEX | workshop-html FILE OUTPUT | status | drivers | probe DRIVER --confirm [--sha256 HASH [--dll-path PATH]] | scan --demo | faults --demo [--scenario NAME] | cruise --demo [--scenario NAME] [--step ID] [--out FILE] | report FILE | assess FILE | telemetry --demo [--seconds N] [--cold] [--out FILE] | replay FILE [--csv FILE] | obd-faults <driver-id> --confirm-stationary --sha256 HASH --dll-path PATH | obd-snapshot <driver-id> --confirm-stationary --sha256 HASH --dll-path PATH [--out FILE]\nScenarios: healthy, resumeFault, brakeStuck, noData. JSON output; errors on stderr. No ECU configuration writes. Experimental standard OBD snapshot only.");return 0;}
+    if(args.Length==0 || args[0] is "help" or "--help") {Console.WriteLine("AutoDiag "+AppVersion.Value+" | elm-review FILE.json [NEW.html] | elm-lab capture SCENARIO | worker-check j2534|elm | session-review CASE | module-history FILE FILE [FILE ...] | trigger-review FILE METRIC below|above THRESHOLD HYSTERESIS BEFORE_S AFTER_S GAP_S | recorder-plan coolant|battery | electrical-plan CASE | acquisition-plan CASE [CATALOG] | guided-signals CASE | journal-review FILE | probe-review RESULT [JOURNAL] | probe-review --journal JOURNAL | stand-session sample A/B|review A.json [B.json]|html A.json [B.json] NEW.html|create PROFILE ID UTC LEVER FUNCTION STOP NOTE SUPPLY GRA NEW.json | supply-review sample|FILE.json [NEW.html] | gra-cycle list|suite|html A.json B.json NEW.html|demo SCENARIO|sample SCENARIO A/B|pack CAPTURE CATALOG PROFILE ID REPORT VOLTS NEW_FILE|compare A.json B.json | motor-preview ID PART SOFTWARE VERSION [DEFINITIONS.json] | stand-lab list|run SCENARIO|suite | gra-review CAPTURE.json [DEFINITIONS.json] | gra-lab list|run SCENARIO|capture SCENARIO|definitions|suite | elm-lab list|run SCENARIO|suite | elm-fault-lab suite|run SCENARIO | elm-faults COMn BINDING --confirm-stationary-stable --confirm-0100-03 | elm-ports | elm-probe COMn BINDING --confirm-stationary | probe-lab list | probe-lab run SCENARIO | probe-lab suite | lifecycle-lab suite | adapter-lab list | adapter-lab run SCENARIO | adapter-lab suite | telemetry-lab list | telemetry-lab recording SCENARIO | telemetry-lab dossier SCENARIO | correlation-review FILE GAP_S METRIC METRIC [METRIC ...] | vehicle-lab list | vehicle-lab run SCENARIO [CHECK ...] | vehicle-lab dossier SCENARIO [CHECK ...] | lab list | lab run OP SCENARIO | lab suite | hypotheses FILE | investigation FILE | workflow-review PACKAGE CASE | workflow-validate PACKAGE | repeat-signals BEFORE AFTER | csv-preview CSV SEP | bench [iterations] | dossier help | fault-case-demo | fault-case-review FILE | fault-case-html FILE NEW_HTML | csv-import CSV MAPPING NEW_JSON | package-review PACKAGE | repair-compare PACKAGE BEFORE AFTER | event-review PACKAGE TELEMETRY | workspace-review FILE | series-review FILE GAP_S CONSTANT_S METRIC [METRIC ...] | measurement-review FILE SELECTION_JSON | digital-review FILE | digital-demo | standard-obd-review READINESS MODE03 MODE07 MODE0A | reference-plan FILE TOPIC | reference-template TOOL | reference-review FILE | reference-compare REFERENCE CANDIDATE | inventory-review FILE | inventory-template | route-review FILE | kwp-offline SERVICE ID_HEX HEX | tp20-offline FILE | freeze-offline PID_HEX FRAME_HEX HEX | support-info | driver-check DRIVER | driver-file-check FILE [--sha256 HASH] | obd-route DRIVER --confirm-stationary --sha256 HASH --dll-path PATH | route-decode HEX | agent help | history help | definition-profiles FILE [MODULE PART VERSION PROTOCOL] | definitions FILE | signal-decode FILE ID MODULE PART VERSION PROTOCOL HEX | uds-trace FILE | telemetry-compare FILE PRIMARY SECONDARY [--window SECONDS] | modules | uds-demo OP SCENARIO | uds-offline OP HEX | engine-uds DRIVER OP --confirm-stationary --confirm-engine-route --sha256 HASH --dll-path PATH | plan [ID] | signal-assess FILE | telemetry-review FILE | dtc-decode HEX | uds-dtc-decode HEX | uds-identity-decode HEX | workshop-html FILE OUTPUT | status | drivers | probe DRIVER --confirm [--sha256 HASH [--dll-path PATH]] | scan --demo | faults --demo [--scenario NAME] | cruise --demo [--scenario NAME] [--step ID] [--out FILE] | report FILE | assess FILE | telemetry --demo [--seconds N] [--cold] [--out FILE] | replay FILE [--csv FILE] | obd-faults <driver-id> --confirm-stationary --sha256 HASH --dll-path PATH | obd-snapshot <driver-id> --confirm-stationary --sha256 HASH --dll-path PATH [--out FILE]\nScenarios: healthy, resumeFault, brakeStuck, noData. JSON output; errors on stderr. No ECU configuration writes. Experimental standard OBD snapshot only.");return 0;}
     void Print(object value)=>Console.WriteLine(ReportJson.Serialize(value));
     string? Option(string name) {var i=Array.IndexOf(args,name);return i<0?null:i+1<args.Length&&!args[i+1].StartsWith("--")?args[i+1]:throw new ArgumentException("Wert fehlt: "+name);}
     void RequireDemo(){if(!args.Contains("--demo")) throw new ArgumentException("Dieser Befehl unterstützt nur Simulation. --demo explizit angeben.");}
@@ -43,9 +44,15 @@ int Run(string[] args)
         ConsoleCancelEventHandler handler=(_,e)=>{e.Cancel=true;cancellation.Cancel();};
         Console.CancelKeyPress+=handler;
         WorkerResult result;
-        try{result=ProbeWorker.RunAsync(exe,workerArgs,TimeSpan.FromSeconds(25),cancellation.Token).GetAwaiter().GetResult();}
+        bool elmFaults=operation=="_elm-faults-worker";
+        try{result=ProbeWorker.RunAsync(exe,workerArgs,TimeSpan.FromSeconds(elmFaults?ElmFaults.WorkerSeconds:25),cancellation.Token).GetAwaiter().GetResult();}
         finally{Console.CancelKeyPress-=handler;}
         if(result.ExitCode!=0)throw new InvalidOperationException(result.Error.Trim()+(result.RunId is null?"":" Journal-ID: "+result.RunId));
+        if(elmFaults)
+        {
+            Print(ElmFaults.ParseWorker(result.Output,new(id,probeOptions![0])));
+            return;
+        }
         if(output is not null){var r=System.Text.Json.JsonSerializer.Deserialize<TelemetryRecording>(result.Output,ReportJson.Options)??throw new InvalidDataException("Leere Worker-Ausgabe.");Telemetry.Save(r,output);}
         Console.WriteLine(result.Output.Trim());
     }
@@ -208,6 +215,28 @@ int Run(string[] args)
                 if (runs.Any(x => !x.Passed)) return 1;
             }
             else throw new ArgumentException("elm-lab list | run SCENARIO | capture SCENARIO | suite");
+            break;
+        case "elm-fault-lab":
+            if(args is [_,"run",var faultExample])Print(ElmFaultLab.Run(faultExample));
+            else if(args is [_,"suite"])
+            {
+                var trials=ElmFaultLab.Names.Select(ElmFaultLab.Run).ToArray();
+                Print(new {source="simulation",total=trials.Length,passed=trials.Count(t=>t.Passed),
+                    cases=trials.Select(t=>new{t.Scenario,t.Passed,t.Result.Stage,t.Result.State})});
+                if(trials.Any(t=>!t.Passed))return 1;
+            }
+            else throw new ArgumentException("elm-fault-lab suite | run SCENARIO");
+            break;
+        case "elm-faults":
+            if(args is not [_,_,_,"--confirm-stationary-stable","--confirm-0100-03"] || !new ElmPort(args[1],args[2]).Valid())
+                throw new ArgumentException("elm-faults COMn BINDING --confirm-stationary-stable --confirm-0100-03 erforderlich.");
+            Worker("_elm-faults-worker",args[1],probeOptions:[args[2],"--confirm-stationary-stable","--confirm-0100-03"]);
+            break;
+        case "_elm-faults-worker":
+            if(args is not [_,_,"--internal-worker",_,"--confirm-stationary-stable","--confirm-0100-03"] ||
+                !new ElmPort(args[1],args[3]).Valid())throw new ArgumentException("Interner Worker. Öffentliche Befehle verwenden.");
+            if(!OperatingSystem.IsWindows())throw new PlatformNotSupportedException("GD101 benötigt Windows.");
+            Print(ElmWindows.Faults(new(args[1],args[3])));
             break;
         case "elm-ports":
             if (args.Length != 1) throw new ArgumentException("elm-ports");
