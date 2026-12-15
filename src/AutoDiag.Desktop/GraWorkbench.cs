@@ -8,6 +8,7 @@ public sealed record GraDisplayRow(string Name, string Before, string During, st
 public sealed partial class MainViewModel
 {
     private GraReview? _gra;
+    private (GraCapture Capture, DefinitionCatalog Catalog)? _graInput;
     private string _graStatus = "Offline · Szenario wählen oder vorhandene Antworten prüfen.";
     private int _graIndex;
     private string _graPath = "", _graDefinitions = "", _graResponder = "", _graPart = "", _graVersion = "", _graSoftware = "";
@@ -52,15 +53,28 @@ public sealed partial class MainViewModel
 
     private void InitializeGra()
     {
+        InitializeMonitor();
         GraSimulateCommand = new ActionCommand(_ => EvaluateGra(() => GraLab.Run(GraLab.Scenarios[GraIndex].Id)));
-        GraImportCommand = new ActionCommand(_ => EvaluateGra(() => GraRecording.Load(GraPath, GraDefinitions)));
+        GraImportCommand = new ActionCommand(_ => EvaluateGra(() =>
+        {
+            var capture=GraRecording.ReadCapture(GraPath);
+            var catalog=GraRecording.LoadCatalog(GraDefinitions);
+            var review=GraRecording.Review(capture,catalog);
+            if(catalog!=null)_graInput=(capture,catalog);
+            return review;
+        }));
         GraIdentifyCommand = new ActionCommand(_ => EvaluateGra(() =>
             GraRecording.MotorPreview(GraResponder,GraPart,GraSoftware,GraVersion,GraDefinitions)));
     }
 
-    private void ResetGra() => SetGra(null, "Eingabe geändert · erneut auswerten.");
+    private void ResetGra()
+    {
+        _graInput=null;
+        SetGra(null, "Eingabe geändert · erneut auswerten.");
+    }
     private void EvaluateGra(Func<GraReview> evaluate)
     {
+        _graInput=null;
         try
         {
             var review = evaluate();

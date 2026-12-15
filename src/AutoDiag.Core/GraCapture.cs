@@ -24,14 +24,14 @@ public sealed record GraReview(string Schema, string Source, string? CapturedUtc
 
 public static class GraRecording
 {
-    private static readonly JsonSerializerOptions Options = new()
+    internal static readonly JsonSerializerOptions Options = new()
     {
         PropertyNamingPolicy = JsonNamingPolicy.CamelCase, MaxDepth = 10, AllowDuplicateProperties = false,
         RespectRequiredConstructorParameters = true, RespectNullableAnnotations = true,
         UnmappedMemberHandling = JsonUnmappedMemberHandling.Disallow
     };
 
-    private static string JsonPath(string path)
+    internal static string JsonPath(string path)
     {
         var full = Path.GetFullPath(path);
         if (!full.EndsWith(".json", StringComparison.OrdinalIgnoreCase) ||
@@ -41,18 +41,21 @@ public static class GraRecording
         return full;
     }
 
-    public static GraReview Load(string path, string? definitions = null)
+    internal static byte[] ReadJson(string path, int maxBytes)
     {
         using var stream = File.OpenRead(JsonPath(path));
-        if (stream.Length is < 1 or > 512_000) throw new InvalidDataException("Aufzeichnung leer oder zu groß.");
+        if (stream.Length < 1 || stream.Length > maxBytes) throw new InvalidDataException("Aufzeichnung leer oder zu groß.");
         var bytes = new byte[(int)stream.Length];
         stream.ReadExactly(bytes);
         if (stream.ReadByte() != -1) throw new InvalidDataException("Dateigröße geändert.");
-        var capture = Parse(bytes);
-        return Review(capture, LoadCatalog(definitions));
+        return bytes;
     }
 
-    private static DefinitionCatalog? LoadCatalog(string? path) =>
+    public static GraCapture ReadCapture(string path) => Parse(ReadJson(path,512_000));
+    public static GraReview Load(string path, string? definitions = null) =>
+        Review(ReadCapture(path), LoadCatalog(definitions));
+
+    public static DefinitionCatalog? LoadCatalog(string? path) =>
         string.IsNullOrWhiteSpace(path) ? null : MeasurementDefinitions.Load(JsonPath(path));
 
     public static GraReview MotorPreview(string responder, string? part, string? software, string? version, string? definitions=null)

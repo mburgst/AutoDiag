@@ -31,6 +31,19 @@ if ($review.source -ne 'simulation' -or $review.brakeComparison -ne 'agree' -or
     ($review.tracks | Where-Object { $_.signal.step -eq 'set' -and $_.signal.channel -eq '01' }).state -ne 'unchanged') {
     throw 'GRA file review failed.'
 }
+Invoke-OfflineCheck 'gra-cycle-lab' ($cli + @('gra-cycle','suite'))
+$cycles = Get-Content -Raw -LiteralPath (Join-Path $logDir 'gra-cycle-lab.stdout.txt') | ConvertFrom-Json
+if ($cycles.source -ne 'simulation' -or $cycles.total -ne 6 -or $cycles.passed -ne $cycles.total) { throw 'Cycle simulations failed.' }
+$cycleA = Join-Path $logDir 'cycle-a.json'
+$cycleB = Join-Path $logDir 'cycle-b.json'
+Invoke-OfflineCheck 'gra-cycle-sample' ($cli + @('gra-cycle','sample','set','A'))
+Get-Content -Raw -LiteralPath (Join-Path $logDir 'gra-cycle-sample.stdout.txt') | Set-Content -Encoding utf8 -LiteralPath $cycleA
+Invoke-OfflineCheck 'gra-cycle-pack' ($cli + @('gra-cycle','pack',(Join-Path $logDir 'gra-capture.json'),(Join-Path $logDir 'gra-definitions.json'),'-','B','failed','-',$cycleB))
+Invoke-OfflineCheck 'gra-cycle-compare' ($cli + @('gra-cycle','compare',$cycleA,$cycleB))
+$pair = Get-Content -Raw -LiteralPath (Join-Path $logDir 'gra-cycle-compare.stdout.txt') | ConvertFrom-Json
+if ($pair.source -ne 'simulation' -or $pair.changed -ne 1 -or $pair.same -ne 11 -or
+    $pair.rows[0].step -ne 'set' -or $pair.rows[0].module -ne '01' -or $pair.rows[0].changedPhases[0] -ne 'during' -or
+    $null -ne $pair.b.capturedUtc -or $null -ne $pair.b.context.supplyVolts) { throw 'Cycle file comparison failed.' }
 Invoke-OfflineCheck 'elm-lab' ($cli + @('elm-lab','suite'))
 $elm = Get-Content -Raw -LiteralPath (Join-Path $logDir 'elm-lab.stdout.txt') | ConvertFrom-Json
 $low = $elm.runs | Where-Object scenario -eq 'low'

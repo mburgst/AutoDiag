@@ -14,7 +14,7 @@ public static class NavigationCatalog
         new(3,"Diagnose","Diagnosis","Fehlerspeicher","Fault memory","dtc fehler codes obd"),
         new(7,"Diagnose","Diagnosis","Prüfpläne","Test plans","thermostat batterie motor"),
         new(11,"Diagnose","Diagnosis","Adaptive Diagnose","Adaptive diagnosis","agent empfehlung nächste prüfung"),
-        new(8,"Messwerte","Measurements","Signalvergleich","Signal comparison","gra lenksäule motorsteuergerät"),
+        new(8,"Messwerte","Measurements","Signalvergleich","Signal comparison","gra lenksäule motorsteuergerät signalmonitor tempomat zündzyklus zündzyklen zuendzyklen ignition cycle"),
         new(13,"Messwerte","Measurements","Digitalsignale","Digital signals","logic analyzer schalter timeline"),
         new(6,"Messwerte","Measurements","Live-Daten","Live data","telemetry replay aufzeichnung"),
         new(15,"Messwerte","Measurements","Messwert-Workbench","Measurement workbench","csv import diagramm cursor korrelation correlation instrument thermostat kühlmittel"),
