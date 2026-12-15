@@ -2,7 +2,7 @@
 
 ## Nach v0.9.26 — aktive Prioritäten
 
-- Der GD101 antwortete im separaten seriellen Test auf COM4 bei 115.200 Baud auf ATI mit `ELM327 v1.3a`. Die beiden J2534-Timeouts bleiben ungeklärt. Als Nächstes die Spannungsabfrage nach eigener Freigabe prüfen. Eine Fahrzeugverbindung wurde noch nicht getestet. [Befund und Grenzen](CODEX-STATUS.md)
+- Der GD101 meldete in getrennten seriellen Tests auf COM4 bei 115.200 Baud `ELM327 v1.3a` und 11,79 V. Vor Fahrzeugabfragen die Versorgung prüfen. Der externe J1979-Tester zeigt eine ISO15765-Antwort. Die AutoDiag-Route und die beiden J2534-Timeouts bleiben ungeklärt. [Befund und Grenzen](CODEX-STATUS.md)
 
 - Windows-Offline-Baseline ausgeführt. Release-Build der vollständigen Solution, C#-Suite, Offline-CLI und die zentralen Avalonia-Abläufe auf Mindestgröße wurden praktisch geprüft. Prüfumfang und offene UI-Szenarien stehen im [Entwicklungsstand](CODEX-STATUS.md).
 - Die geführte GRA-Erfassung unterstützt die gezielte Auswahl offener Schritte, UTC-Eingabezeiten und ausdrücklich gemeldete Nichtunterstützung. Standprüfungen bleiben an die ursprüngliche Aktenrevision gebunden. Diagnoseakten können ausdrücklich einer stabilen lokalen SQLite-Profil-ID zugeordnet werden. Die physische Fahrzeugidentität erfordert unabhängige Evidenz.
