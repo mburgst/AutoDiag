@@ -17,6 +17,20 @@ Invoke-OfflineCheck 'build' @('build','AutoDiag.slnx','-c','Release','--no-resto
 Invoke-OfflineCheck 'checks' @('run','--project','tests/AutoDiag.Checks','-c','Release','--no-build')
 $cli = @('run','--project','src/AutoDiag.Cli','-c','Release','--no-build','--')
 Invoke-OfflineCheck 'adapter-lab' ($cli + @('adapter-lab','suite'))
+Invoke-OfflineCheck 'gra-lab' ($cli + @('gra-lab','suite'))
+$gra = Get-Content -Raw -LiteralPath (Join-Path $logDir 'gra-lab.stdout.txt') | ConvertFrom-Json
+if ($gra.source -ne 'simulation' -or $gra.total -ne 7 -or $gra.passed -ne $gra.total) { throw 'GRA simulation failed.' }
+Invoke-OfflineCheck 'gra-capture' ($cli + @('gra-lab','capture','transfer'))
+Invoke-OfflineCheck 'gra-definitions' ($cli + @('gra-lab','definitions'))
+foreach ($name in 'gra-capture','gra-definitions') {
+    Get-Content -Raw -LiteralPath (Join-Path $logDir "$name.stdout.txt") | Set-Content -Encoding utf8 -LiteralPath (Join-Path $logDir "$name.json")
+}
+Invoke-OfflineCheck 'gra-review' ($cli + @('gra-review',(Join-Path $logDir 'gra-capture.json'),(Join-Path $logDir 'gra-definitions.json')))
+$review = Get-Content -Raw -LiteralPath (Join-Path $logDir 'gra-review.stdout.txt') | ConvertFrom-Json
+if ($review.source -ne 'simulation' -or $review.brakeComparison -ne 'agree' -or
+    ($review.tracks | Where-Object { $_.signal.step -eq 'set' -and $_.signal.channel -eq '01' }).state -ne 'unchanged') {
+    throw 'GRA file review failed.'
+}
 Invoke-OfflineCheck 'elm-lab' ($cli + @('elm-lab','suite'))
 $elm = Get-Content -Raw -LiteralPath (Join-Path $logDir 'elm-lab.stdout.txt') | ConvertFrom-Json
 $low = $elm.runs | Where-Object scenario -eq 'low'

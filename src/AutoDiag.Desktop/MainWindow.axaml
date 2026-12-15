@@ -251,8 +251,51 @@
           <Border Classes="panel"><TextBlock Text="{Binding SignalResult}" TextWrapping="Wrap"/></Border><TextBox Text="{Binding HtmlPath,Mode=TwoWay}" Watermark="HTML-Dateipfad"/><Button Content="Auswertung als HTML speichern" Command="{Binding SignalHtmlCommand}"/>
         </StackPanel></ScrollViewer></TabItem>
         <TabItem Header="{Binding NavUds}"><ScrollViewer><StackPanel Margin="6,18,6,6" Spacing="12">
-          <TextBlock Classes="h1" Text="UDS · Protokoll-Workbench"/>
-          <TextBlock Text="Offline und Simulation. Keine Verbindung zum Fahrzeug. Die Motorroute und VAG-spezifische Adressen sind nicht verifiziert." TextWrapping="Wrap"/>
+          <TextBlock Classes="h1" Text="UDS · Steuergeräte und Tempomat"/>
+          <TextBlock Text="Offline · Keine Fahrzeugverbindung. Motorroute und Audi-Signalzuordnung sind noch offen." TextWrapping="Wrap"/>
+          <Border Classes="panel"><StackPanel Spacing="8">
+            <TextBlock Classes="h2" Text="GD101 · Hebel und Bremse prüfen"/>
+            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
+              <ComboBox ItemsSource="{Binding GraScenarios}" SelectedIndex="{Binding GraIndex,Mode=TwoWay}" HorizontalAlignment="Stretch"/>
+              <Button Grid.Column="1" Content="Ablauf simulieren" Command="{Binding GraSimulateCommand}"/>
+            </Grid>
+            <Expander Header="Gespeicherte Antworten oder Aufnahme auswerten" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch">
+              <StackPanel Spacing="6">
+                <TextBlock Text="Motor 01 · Antworten aus derselben Aufnahme ohne CAN- oder ISO-TP-Header. ASCII-Vorschau ohne Katalog." TextWrapping="Wrap"/>
+                <TextBox Text="{Binding GraResponder,Mode=TwoWay}" MaxLength="3" Watermark="Antwort-ID · 3 Hexzeichen in Großschreibung"/>
+                <TextBox Text="{Binding GraPart,Mode=TwoWay}" MaxLength="16000" Watermark="Teilenummer · vollständige Antwort 62 F1 87 …"/>
+                <TextBox Text="{Binding GraVersion,Mode=TwoWay}" MaxLength="16000" Watermark="Softwareversion · vollständige Antwort 62 F1 89 …"/>
+                <Button Content="Motorantworten prüfen" Command="{Binding GraIdentifyCommand}"/>
+                <Separator/>
+                <TextBlock Text="GRA-Aufnahme · Lokale Dateien" FontWeight="SemiBold"/>
+                <TextBox Text="{Binding GraPath,Mode=TwoWay}" Watermark="Pfad zur GRA-Aufnahme (.json)"/>
+                <TextBox Text="{Binding GraDefinitions,Mode=TwoWay}" Watermark="Pfad zum Definitionskatalog (.json) · optional"/>
+                <Button Content="Aufnahme auswerten" Command="{Binding GraImportCommand}"/>
+              </StackPanel>
+            </Expander>
+            <TextBlock Text="{Binding GraStatus}" FontWeight="SemiBold" TextWrapping="Wrap"/>
+            <TextBlock Text="{Binding GraEcus}" IsVisible="{Binding HasGra}" TextWrapping="Wrap"/>
+            <TextBlock Text="{Binding GraNext}" IsVisible="{Binding HasGra}" FontWeight="SemiBold" TextWrapping="Wrap"/>
+            <StackPanel IsVisible="{Binding HasGraTracks}" Spacing="4">
+              <Grid ColumnDefinitions="1.4*,*,*,*,1.25*">
+                <TextBlock Text="STG / Signal" Classes="muted"/><TextBlock Grid.Column="1" Text="Vorher" Classes="muted"/>
+                <TextBlock Grid.Column="2" Text="Während" Classes="muted"/><TextBlock Grid.Column="3" Text="Danach" Classes="muted"/>
+                <TextBlock Grid.Column="4" Text="Verlauf" Classes="muted"/>
+              </Grid>
+              <Separator/>
+              <ItemsControl ItemsSource="{Binding GraRows}"><ItemsControl.ItemTemplate><DataTemplate>
+                <Grid ColumnDefinitions="1.4*,*,*,*,1.25*" Margin="0,3">
+                  <TextBlock Text="{Binding Name}" FontWeight="SemiBold"/><TextBlock Grid.Column="1" Text="{Binding Before}"/>
+                  <TextBlock Grid.Column="2" Text="{Binding During}"/><TextBlock Grid.Column="3" Text="{Binding After}"/>
+                  <TextBlock Grid.Column="4" Text="{Binding State}" TextWrapping="Wrap"/>
+                </Grid>
+              </DataTemplate></ItemsControl.ItemTemplate></ItemsControl>
+              <TextBlock Text="? = unbekannt · Zustände auf aktiv normalisiert. Zeitgleiche Messung beider Steuergeräte ungeprüft." Classes="muted" TextWrapping="Wrap"/>
+            </StackPanel>
+            <Expander IsVisible="{Binding HasGra}" Header="Antwortbytes, Qualität und Zuordnung" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch">
+              <TextBox Text="{Binding GraDetails,Mode=OneWay}" IsReadOnly="True" AcceptsReturn="True" TextWrapping="Wrap" Height="230" FontFamily="Consolas"/>
+            </Expander>
+          </StackPanel></Border>
           <Border Classes="panel"><StackPanel Spacing="8"><TextBlock Classes="h2" Text="Lesende Anfrage"/>
             <ComboBox ItemsSource="{Binding UdsOperations}" SelectedIndex="{Binding UdsOperationIndex,Mode=TwoWay}" HorizontalAlignment="Stretch"/>
             <TextBlock Text="Anfrage (UDS-Nutzdaten)" Classes="muted"/><TextBlock Text="{Binding UdsRequestHex}" FontFamily="Consolas"/>

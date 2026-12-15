@@ -19,6 +19,7 @@ public sealed partial class MainViewModel
     public ICommand UdsOfflineCommand { get; private set; }=null!;
     private void InvalidateUds()=>UdsResult="Eingabe geändert; bitte neu auswerten.";
     private void InitializeUds(){
+        InitializeGra();
         UdsDemoCommand=new ActionCommand(_=>EvaluateUds(true));
         UdsOfflineCommand=new ActionCommand(_=>EvaluateUds(false));
     }

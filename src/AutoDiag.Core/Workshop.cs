@@ -52,11 +52,18 @@ public static class SignalMatrix
         var data=new List<SignalEvidence>();var keys=new HashSet<(string,string)>();
         foreach(var line in lines.Skip(1)){var f=line.Split(';');if(f.Length!=5||!Steps.Contains(f[0])||f[1] is not ("01" or "16")||(f[0] is "brake-light" or "brake-pedal" or "clutch")&&f[1]!="01"||!keys.Add((f[0],f[1])))throw new InvalidDataException("Ungültige oder doppelte Zeile: "+line);data.Add(new(f[0],f[1],ParseBit(f[2]),ParseBit(f[3]),ParseBit(f[4])));}
         var findings=new List<SignalFinding>();
-        string State(SignalEvidence? e){if(e is null||e.Before is null||e.During is null||e.After is null)return "missing";var expected=e.Step=="off"?(true,false,false):e.Step=="on"?(false,true,true):(false,true,false);return (e.Before.Value,e.During.Value,e.After.Value)==expected?"expected":e.Before==e.During&&e.During==e.After?"unchanged":"unexpected";}
         foreach(var step in Steps){var motor=State(data.SingleOrDefault(e=>e.Step==step&&e.Channel=="01"));var column=State(data.SingleOrDefault(e=>e.Step==step&&e.Channel=="16"));bool pedal=step is "brake-light" or "brake-pedal" or "clutch";
             if(pedal){findings.Add(motor switch{"expected"=>new(step,"Normalisierter Signalverlauf wie erwartet","Zweiten Bremskanal bzw. Freigabestatus prüfen; Kupplung bei Automatik nicht anwendbar."),"missing"=>new(step,"Keine vollständigen Daten","Fehlendes Signal erfassen oder Nichtanwendbarkeit dokumentieren."),_=>new(step,"Signalverlauf auffällig","Signaldefinition, Pedalschalter und Verkabelung prüfen; kein Teiletausch allein aus diesem Befund.")});continue;}
             findings.Add((column,motor) switch{("expected","expected")=>new(step,"Beide normalisierten Signalverläufe wie erwartet","GRA-Freigabe separat prüfen."),("expected","unchanged")=>new(step,"Lenksäule reagiert, Motorwert unverändert","Signalweiterleitung, ECU-Zuordnung und Freigabe prüfen."),("unchanged","unchanged")=>new(step,"Beide Werte unverändert","Hebel, J527, Zuordnung und Leitungen prüfen."),_ when column=="missing"||motor=="missing"=>new(step,"Vergleich unvollständig","Fehlende Vorher-/Während-/Nachher-Werte nachtragen."),_=>new(step,"Abweichender Signalverlauf","Zuordnung, Polarität, Bedienfolge und Signalpfad prüfen.")});}
         return new("manual-unverified",data,findings,"Nur manuell übernommene, auf aktiv=1 normalisierte Signale. Keine automatische ECU-Abfrage, keine Herkunftsprüfung. EIN/AUS bleiben nach Betätigung im neuen Zustand; Taster kehren zurück. OEM-Messwertdefinitionen sind nicht enthalten.");
+    }
+
+    internal static string State(SignalEvidence? e)
+    {
+        if(e is null || e.Before is null || e.During is null || e.After is null) return "missing";
+        var expected = e.Step == "off" ? (true,false,false) : e.Step == "on" ? (false,true,true) : (false,true,false);
+        if ((e.Before.Value,e.During.Value,e.After.Value) == expected) return "expected";
+        return e.Before == e.During && e.During == e.After ? "unchanged" : "unexpected";
     }
 
     internal static bool RemovesKnown(SignalEvidence before,SignalEvidence? after)=>
