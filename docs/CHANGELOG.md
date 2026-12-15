@@ -2,6 +2,7 @@
 
 ## Unveröffentlicht nach v0.9.26
 
+- [ELM327 über USB](ELM327.md) ergänzt J2534 für den GD101. AutoDiag kann geeignete Windows-Anschlüsse suchen, die ELM-Kennung prüfen und die Versorgungsspannung mit Stoppwarnung anzeigen. Elf Szenarien lassen sich in der Oberfläche und über die CLI offline durchspielen. Keine neue Steuergeräteabfrage.
 - AutoDiag hat ein eigenes Symbol mit Fahrzeugfront und Messkurve für die Windows-EXE, die Taskleiste, das Fenster und den App-Header.
 - Erster vollständiger Windows-Release-Build und ausgeführte C#-Regressionen. Erwartung zum Datenschutzfehler und Prüfung des gerenderten HTML-Texts korrigiert, Nullable-Warnungen an den Validierungspfaden bereinigt.
 - Einspaltig scrollbare Desktop-Navigation, lesbare Kopfzeile im hellen Theme und bereinigtes Binding bei leerer Journal-Auswahl. Tatsächlicher Offline-UI-Test mit Simulation, Akte, Erfassung, CSV, Sicherung und Wiederherstellung. [Prüfprotokoll](CODEX-STATUS.md)

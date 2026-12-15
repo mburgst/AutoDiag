@@ -1,5 +1,7 @@
 # GD101 / Q5 — first hardware test
 
+For the separate serial path, see [ELM327 · GD101](ELM327.md). The ELM327 path stops after adapter identification and input voltage. It never authorizes or initiates a vehicle query. The procedure below concerns J2534.
+
 Status: Windows offline build, worker and interface tests completed. The GD101 and the Q5 still require separately authorized tests. The vehicle remains parked, secured, engine off, ignition on for ECU reads. Do not interact with diagnostics while driving. Disconnect other diagnostic tools. Stop when a test fails.
 
 ## A. Offline preparation

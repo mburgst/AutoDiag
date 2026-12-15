@@ -1,6 +1,8 @@
 # AutoDiag 0.9.26 — lokale Fahrzeugdiagnose-Workbench
 
-**Entwicklungsprototyp, Windows-Offline-Build geprüft.** Vorgesehen für Audi Q5 8R (2010), 2.0 TDI, GODIAG GD101, .NET 10 und Avalonia. Kein Cloud-Dienst und kein Abo erforderlich. Die OEM-Tempomatdiagnose bleibt Simulation bzw. manuelle Auswertung. Die Steuergeräteliste enthält unbestätigte Kandidaten, keinen Scan. Standard-OBD-Momentaufnahme, Mode-03-DTC-Abfrage, Adapterprobe und der begrenzte CLI-UDS-Read sind experimentell und am GD101 nicht getestet. Der [Entwicklungsstand](docs/CODEX-STATUS.md) dokumentiert die Laufzeitprüfungen und offenen Gates.
+**Entwicklungsprototyp, Windows-Offline-Build geprüft.** Vorgesehen für Audi Q5 8R (2010), 2.0 TDI, GODIAG GD101, .NET 10 und Avalonia. Kein Cloud-Dienst und kein Abo erforderlich. Die OEM-Tempomatdiagnose bleibt Simulation bzw. manuelle Auswertung. Die Steuergeräteliste enthält unbestätigte Kandidaten, keinen Scan. Beide J2534-Adapterproben endeten beim Öffnen mit Timeout. Die experimentellen Fahrzeugabfragen über AutoDiag stehen noch aus. Der [Entwicklungsstand](docs/CODEX-STATUS.md) dokumentiert die Laufzeitprüfungen und offenen Gates.
+
+**GD101 offline ausprobieren** geht unter **Hardware → ELM327 · GD101 über USB → Simulieren**. Dieser zweite Verbindungsweg zeigt die ELM-Kennung und die Versorgungsspannung. Die Windows-Suche öffnet keinen Anschluss. Erst die bestätigte Einzelprobe sendet ATI und bei gültiger Kennung ATRV. [Anleitung und CLI](docs/ELM327.md)
 
 Im aktuellen Entwicklungsstand lässt sich die manuelle GRA-Standprüfung gezielt starten und der Originalakte zuordnen. Eingabezeiten und gemeldete Nichtunterstützung bleiben pro Phase nachvollziehbar. Die Akte kann ausdrücklich mit einem lokalen Fahrzeugprofil verbunden werden. [Geführte Standprüfung](docs/GUIDED-RECOVERY.md) · [Diagnoseakte](docs/DIAGNOSTIC-DOSSIER.md)
 

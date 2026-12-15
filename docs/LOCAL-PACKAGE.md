@@ -1,5 +1,7 @@
 # Local Windows development package
 
+Use **Hardware → ELM327 · GD101 über USB → Simulieren** for the [offline serial demonstration](ELM327.md). Only an explicitly confirmed adapter check opens a COM port. The serial worker uses Microsoft System.IO.Ports 10.0.0 (MIT).
+
 AutoDiag is a development prototype. No verified vehicle compatibility yet. `package-windows.ps1` builds and runs offline checks, then publishes self-contained Windows desktop and selectable worker runtimes to a fresh staging directory. It does not distribute GD101 drivers. Start `AutoDiag.Desktop.exe` from that directory; workers are in `artifacts/probe-x86` and `artifacts/probe-x64` by default. ARM64 desktop/worker can be selected explicitly; a matching vendor driver is still required. No runtime is required separately for a successful self-contained package, but vendor drivers and applicable OS prerequisites are still needed. Build the package with .NET 10 SDK and PowerShell on Windows.
 
 If the desktop executable has bundled workers, it prefers its own `artifacts` directory, including when started from inside the project checkout. The `status` command checks the portable executable's application version, process architecture and message structure size offline. Adapter/driver ABI verification remains a separate hardware gate.
