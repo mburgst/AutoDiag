@@ -10,6 +10,15 @@ public partial class MainWindow:Window
     {
         if(DataContext is not MainViewModel vm)return;
         vm.OpenAdapter();
+        vm.ElmFaultMode=false;
+        HardwareScroll.Offset=default;
+    }
+    private void OpenElmFaults_Click(object? sender, RoutedEventArgs e)
+    {
+        if(DataContext is not MainViewModel vm || vm.HardwareBusy)return;
+        vm.OpenAdapter();
+        vm.ElmConsent=false;
+        vm.ElmFaultMode=true;
         HardwareScroll.Offset=default;
     }
     private void SavePreferences_Click(object? sender, RoutedEventArgs e)

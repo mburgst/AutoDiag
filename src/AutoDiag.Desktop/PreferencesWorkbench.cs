@@ -60,8 +60,8 @@ public sealed partial class MainViewModel
     public string ShellConnect=>L("OBD-Adapter verbinden","Connect OBD adapter");
     public string ShellAdapterStart=>L("Zur Adapterprüfung","Set up adapter");
     public string ShellAdapter=>L("GODIAG GD101 über USB","GODIAG GD101 over USB");
-    public string ShellAdapterHint=>L("ELM327 liest Adapterkennung und Spannung. Für experimentelle Fahrzeugabfragen ist der geprüfte J2534-Treiber erforderlich.",
-        "ELM327 reads adapter ID and voltage. Experimental vehicle queries require a checked J2534 driver.");
+    public string ShellAdapterHint=>L("Über ELM327 den Adapter prüfen oder gespeicherte Standard-OBD-Fehlercodes lesen. Die Abfrage startet erst nach deiner Bestätigung.",
+        "Check the adapter or read stored standard OBD codes over ELM327. Each read requires confirmation.");
     public string ShellProgress=>L("Demo-Prüffortschritt","Demo test progress");
     public string ShellCruiseHint=>L("Geführte Demo und manuelle digitale Signalprüfung. Keine echte GRA-Abfrage.","Guided demo and manual digital signal review. No live cruise-control query.");
     public string ShellHardwareHint=>L("Treiber erkennen, Adapter und Standard-OBD prüfen. Experimentell; keine automatische Abfrage.","Detect drivers, check adapter and standard OBD. Experimental; no automatic query.");
@@ -103,6 +103,6 @@ public sealed partial class MainViewModel
     public string FaultQuery{get=>_faultSearch;set{if(_faultSearch==value)return;_faultSearch=value??"";Notify();Notify(nameof(FilteredFaults));Notify(nameof(FaultFilterStatus));Notify(nameof(FilteredStandardFaults));Notify(nameof(StandardFaultSummary));}}
     public IReadOnlyList<Fault> FilteredFaults=>FaultSearch.Filter(Faults,FaultQuery);
     public IReadOnlyList<string> FilteredStandardFaults=>_lastFaultReport is null?[]:FaultSearch.FilterCodes(_lastFaultReport.Codes,FaultQuery);
-    public string StandardFaultSummary=>_lastFaultReport is null?"Keine aktuelle gültige Mode-03-Antwort. Keine Aussage über Fehlerfreiheit.":$"Experimentell · Antwortgeber {_lastFaultReport.Responder} · Erfasst {_lastFaultCaptured.ToLocalTime():g} · {FilteredStandardFaults.Count} / {_lastFaultReport.Codes.Count} bestätigte Standard-DTCs. Kein vollständiger VAG-Fehlerscan.";
+    public string StandardFaultSummary=>_lastFaultReport is null?"Keine aktuelle gültige Mode-03-Antwort. Keine Aussage über Fehlerfreiheit.":$"Experimentell · {(_lastFaultReport.Source=="elm-mode03-experimental"?"ELM327":"J2534")} · Antwortgeber {_lastFaultReport.Responder} · Erfasst {_lastFaultCaptured.ToLocalTime():g} · {FilteredStandardFaults.Count} / {_lastFaultReport.Codes.Count} bestätigte Standard-DTCs. Kein vollständiger VAG-Fehlerscan.";
     public string FaultFilterStatus=> $"{FilteredFaults.Count} / {Faults.Count} synthetische Hinweise · kein realer Fehlerspeicher";
 }

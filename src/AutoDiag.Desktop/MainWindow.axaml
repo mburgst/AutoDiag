@@ -57,8 +57,12 @@
                   <TextBlock Classes="h2" Foreground="White" Text="{Binding ShellAdapter}"/>
                   <TextBlock Foreground="#D1E4F8" Text="{Binding ShellAdapterHint}" TextWrapping="Wrap"/>
                 </StackPanel>
-                <Button Grid.Column="1" Content="{Binding ShellAdapterStart}" Click="OpenAdapter_Click" VerticalAlignment="Center"
-                        Background="#55DAC8" Foreground="#092A36" FontWeight="Bold" Padding="14,10" CornerRadius="7"/>
+                <StackPanel Grid.Column="1" Spacing="6" VerticalAlignment="Center">
+                  <Button Content="Fehlerspeicher auslesen" Click="OpenElmFaults_Click" IsEnabled="{Binding !HardwareBusy}"
+                          Background="#55DAC8" Foreground="#092A36" FontWeight="Bold" Padding="14,10" CornerRadius="7"/>
+                  <Button Content="{Binding ShellAdapterStart}" Click="OpenAdapter_Click" HorizontalAlignment="Stretch"
+                          HorizontalContentAlignment="Center" Background="#354F6B" Foreground="White" CornerRadius="6"/>
+                </StackPanel>
               </Grid>
             </Border>
             <Grid ColumnDefinitions="*,*">
@@ -117,10 +121,20 @@
           <Border Classes="panel"><StackPanel Spacing="8"><TextBlock Classes="h2" Text="Auswertung (Demo)"/><TextBlock Text="{Binding Findings}" TextWrapping="Wrap"/><Separator/><TextBlock Classes="h2" Text="Nächste Prüfschritte"/><TextBlock Text="{Binding AssessmentText}" TextWrapping="Wrap"/></StackPanel></Border>
         </StackPanel></ScrollViewer></TabItem>
         <TabItem Header="{Binding NavFaults}"><ScrollViewer><StackPanel Margin="6,18,6,6" Spacing="12">
-          <TextBlock Classes="h1" Text="Fehlerspeicher"/>
+          <Grid ColumnDefinitions="*,Auto">
+            <TextBlock Classes="h1" Text="Fehlerspeicher"/>
+            <Button Grid.Column="1" Content="Fehlerspeicher auslesen" Click="OpenElmFaults_Click" IsEnabled="{Binding !HardwareBusy}"
+                    Background="#1463C6" Foreground="White" FontWeight="SemiBold" Padding="14,9" CornerRadius="6"/>
+          </Grid>
+          <TextBlock Text="GD101 über ELM327 · Eine bestätigte Abfrage im Stand. Keine Löschung." TextWrapping="Wrap"/>
           <TextBox Text="{Binding FaultQuery,Mode=TwoWay}" Watermark="Code suchen · Demo auch nach Adresse/Beschreibung"/>
           <Border Classes="panel"><StackPanel Spacing="8"><TextBlock Classes="h2" Text="Standard-OBD · experimentell"/><TextBlock Text="{Binding StandardFaultSummary}" TextWrapping="Wrap"/>
             <ItemsControl ItemsSource="{Binding FilteredStandardFaults}"><ItemsControl.ItemTemplate><DataTemplate><TextBlock Text="{Binding}" FontWeight="SemiBold" Margin="0,2"/></DataTemplate></ItemsControl.ItemTemplate></ItemsControl>
+            <StackPanel IsVisible="{Binding CanSaveElmFaults}" Spacing="4">
+              <Button Content="ELM-Prüfprotokoll privat speichern …" Click="SaveElmFaults_Click"/>
+              <TextBlock Classes="muted" Text="JSON mit Anschluss, Zeiten und Antwortbytes · unverschlüsselt" TextWrapping="Wrap"/>
+              <TextBlock Text="{Binding ElmFileStatus}" TextWrapping="Wrap"/>
+            </StackPanel>
             <TextBlock Classes="muted" Text="Nur vorhandene gültige Mode-03-Antwort. Kein automatischer Abruf. Bei leerer Liste sind andere Fahrzeugfehler nicht ausgeschlossen." TextWrapping="Wrap"/>
             <Button Content="Zur Hardwareansicht" Command="{Binding NavigateCommand}" CommandParameter="4" HorizontalAlignment="Left"/>
           </StackPanel></Border>
@@ -138,30 +152,46 @@
             </ComboBox>
           </Grid>
           <TextBlock Text="{Binding StandHint}" TextWrapping="Wrap" FontWeight="SemiBold"/>
+          <StackPanel IsVisible="{Binding !ElmMode}">
+            <TextBlock IsVisible="{Binding ElmFaultMode}" TextWrapping="Wrap"
+                       Text="J2534-Vorbereitung beibehalten. Vor dem Wechsel Messreihe sichern und Stopps klären. Dann oben ELM327 wählen."/>
+          </StackPanel>
           <StackPanel IsVisible="{Binding ElmMode}" Spacing="10">
             <Border Classes="panel" Padding="14">
               <StackPanel Spacing="9">
                 <TextBlock Classes="h2" Text="1   GD101 am Rechner auswählen"/>
                 <TextBlock Text="GD101 per USB mit dem PC verbinden und andere Diagnoseprogramme schließen. Die Suche prüft die Windows-Zuordnung und öffnet keinen Anschluss." TextWrapping="Wrap"/>
                 <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
-                  <Button Content="Anschlüsse suchen" Command="{Binding ElmDiscoverCommand}" IsEnabled="{Binding HardwareIdle}"
+                  <Button Content="Anschlüsse suchen" Command="{Binding ElmDiscoverCommand}" IsEnabled="{Binding CanFindElm}"
                           Background="#1463C6" Foreground="White" FontWeight="SemiBold" Padding="14,9" CornerRadius="6"/>
                   <ComboBox Grid.Column="1" ItemsSource="{Binding ElmPorts}" SelectedItem="{Binding SelectedElmPort,Mode=TwoWay}"
                             IsEnabled="{Binding HardwareIdle}" PlaceholderText="GD101 auswählen" HorizontalAlignment="Stretch">
                     <ComboBox.ItemTemplate><DataTemplate><TextBlock Text="{Binding Label}"/></DataTemplate></ComboBox.ItemTemplate>
                   </ComboBox>
                 </Grid>
-                <TextBlock Classes="h2" Text="2   Adapter einmal prüfen" Margin="0,4,0,0"/>
-                <CheckBox IsChecked="{Binding ElmConsent,Mode=TwoWay}" IsEnabled="{Binding CanConfirmElm}">
+                <Grid ColumnDefinitions="*,Auto" Margin="0,4,0,0">
+                  <TextBlock IsVisible="{Binding !ElmFaultMode}" Classes="h2" Text="2   Adapter einmal prüfen" VerticalAlignment="Center"/>
+                  <TextBlock IsVisible="{Binding ElmFaultMode}" Classes="h2" Text="2   Fehlerspeicher · Mode 03" VerticalAlignment="Center"/>
+                  <Button Grid.Column="1" IsVisible="{Binding !ElmFaultMode}" Content="Fehlerspeicher auslesen" Click="OpenElmFaults_Click" IsEnabled="{Binding !HardwareBusy}"/>
+                  <Button Grid.Column="1" IsVisible="{Binding ElmFaultMode}" Content="Nur Adapter prüfen" Click="OpenAdapter_Click" IsEnabled="{Binding !HardwareBusy}"/>
+                </Grid>
+                <CheckBox IsVisible="{Binding !ElmFaultMode}" IsChecked="{Binding ElmConsent,Mode=TwoWay}" IsEnabled="{Binding CanConfirmElm}">
                   <TextBlock Text="Fahrzeug steht. Ich erlaube einmal ATI und bei gültiger Kennung ATRV." TextWrapping="Wrap"/>
                 </CheckBox>
+                <CheckBox IsVisible="{Binding ElmFaultMode}" IsChecked="{Binding ElmFaultConsent,Mode=TwoWay}" IsEnabled="{Binding CanConfirmElmFaults}">
+                  <TextBlock TextWrapping="Wrap" Text="Fahrzeug steht, Motor aus, Zündung an, Versorgung stabil. Ich erlaube Adapter- und Spannungsprüfung, einmal PID 00 und bei gültiger Antwort einmal Mode 03 (7E0 → 7E8)."/>
+                </CheckBox>
                 <WrapPanel>
-                  <Button Content="Kennung und Spannung lesen" Command="{Binding ElmReadCommand}" IsEnabled="{Binding CanReadElm}"
+                  <Button IsVisible="{Binding ElmFaultMode}" Content="Fehlerspeicher auslesen" Command="{Binding ElmFaultCommand}" IsEnabled="{Binding CanReadElmFaults}"
+                          Background="#1463C6" Foreground="White" FontWeight="SemiBold" Padding="14,9" CornerRadius="6" Margin="0,0,10,0"/>
+                  <Button IsVisible="{Binding !ElmFaultMode}" Content="Kennung und Spannung lesen" Command="{Binding ElmReadCommand}" IsEnabled="{Binding CanReadElm}"
                           Background="#1463C6" Foreground="White" FontWeight="SemiBold" Padding="14,9" CornerRadius="6" Margin="0,0,10,0"/>
                   <Button Content="Abbrechen" Command="{Binding CancelHardwareCommand}" IsVisible="{Binding HardwareBusy}" IsEnabled="{Binding CanCancelHardware}"/>
                 </WrapPanel>
                 <ProgressBar IsIndeterminate="True" IsVisible="{Binding HardwareBusy}" Height="4"/>
-                <TextBlock Text="Die Verbindung endet nach der Probe. Keine Steuergeräteabfrage oder automatische Wiederholung." TextWrapping="Wrap" Classes="muted"/>
+                <TextBlock IsVisible="{Binding !ElmFaultMode}" Text="Die Verbindung endet nach der Probe. Keine Steuergeräteabfrage oder automatische Wiederholung." TextWrapping="Wrap" Classes="muted"/>
+                <TextBlock IsVisible="{Binding ElmFaultMode}" Text="Einmalige Prüfung ohne Wiederholung. Bitte das Ergebnis abwarten." TextWrapping="Wrap" Classes="muted"/>
+                <Button Content="Vorbereitung zurücksetzen" IsVisible="{Binding ElmNeedsReset}" Command="{Binding ClearSupplyCommand}"/>
               </StackPanel>
             </Border>
             <Border CornerRadius="10" Background="#17283D" Padding="16,12">
@@ -178,6 +208,11 @@
                   </StackPanel>
                 </Grid>
                 <TextBlock Text="{Binding ElmStatus}" Foreground="#F3F7FD" TextWrapping="Wrap"/>
+                <StackPanel Spacing="4" IsVisible="{Binding CanSaveElmFaults}">
+                  <Button Content="ELM-Prüfprotokoll privat speichern …" Click="SaveElmFaults_Click" Background="#435C79" Foreground="White"/>
+                  <TextBlock Text="JSON mit Anschluss, Zeiten und Antwortbytes · unverschlüsselt" Foreground="#BDD0E5" TextWrapping="Wrap"/>
+                  <TextBlock Text="{Binding ElmFileStatus}" Foreground="#F3F7FD" TextWrapping="Wrap"/>
+                </StackPanel>
                 <StackPanel Spacing="4" IsVisible="{Binding CanSaveElm}">
                   <Button Content="ELM-Einzelbefund privat speichern …" Click="SaveElm_Click" Background="#435C79" Foreground="White"/>
                   <TextBlock Text="JSON mit Anschluss und Antwortbytes · unverschlüsselt" Foreground="#BDD0E5" TextWrapping="Wrap"/>

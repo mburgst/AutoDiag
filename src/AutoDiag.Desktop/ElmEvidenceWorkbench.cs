@@ -10,7 +10,7 @@ public sealed partial class MainViewModel
 {
     private string _elmFileStatus="",_elmArchivePath="",_elmArchiveStatus="";
     internal ElmReading? ElmSnapshot=>_elmResult;
-    public bool CanSaveElm=>!HardwareBusy && ElmSnapshot!=null;
+    public bool CanSaveElm=>!HardwareBusy && ElmSnapshot!=null && ElmFaultSnapshot==null;
     public string ElmFileStatus {get=>_elmFileStatus;internal set{_elmFileStatus=value;Notify();}}
 
     public string ElmArchivePath
@@ -52,6 +52,22 @@ public sealed partial class MainViewModel
 
 public partial class MainWindow
 {
+    private async void SaveElmFaults_Click(object? sender,RoutedEventArgs e)
+    {
+        if(DataContext is not MainViewModel vm || !vm.CanSaveElmFaults || vm.ElmFaultSnapshot is not {} snapshot)return;
+        try
+        {
+            var file=await StorageProvider.SaveFilePickerAsync(new(){
+                Title="Privates ELM327-Prüfprotokoll speichern",SuggestedFileName="AutoDiag-ELM-Fehlerspeicher.json",
+                DefaultExtension="json",FileTypeChoices=[InventoryJson]});
+            if(file==null || !ReferenceEquals(snapshot,vm.ElmFaultSnapshot))return;
+            var path=file.TryGetLocalPath()??throw new InvalidOperationException("Lokale Datei erforderlich.");
+            await Task.Run(()=>ElmFaults.SaveNew(snapshot,path));
+            if(ReferenceEquals(snapshot,vm.ElmFaultSnapshot))vm.ElmFileStatus="Privates Prüfprotokoll gespeichert.";
+        }
+        catch(Exception ex){if(ReferenceEquals(snapshot,vm.ElmFaultSnapshot))vm.ElmFileStatus="Nicht gespeichert · "+ex.Message;}
+    }
+
     private async void SaveElm_Click(object? sender,RoutedEventArgs e)
     {
         if(DataContext is not MainViewModel vm || !vm.CanSaveElm || vm.ElmSnapshot is not {} snapshot)return;

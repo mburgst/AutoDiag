@@ -87,6 +87,7 @@ public sealed partial class MainViewModel
 
     private void ResetSupply()
     {
+        _elmFaultStopped=false;
         _supply.Clear();
         ShowSupply(null);
         ResetStandDemo();
@@ -118,11 +119,14 @@ public sealed partial class MainViewModel
         {
             if (HardwareLocked) return "Stopp · Freigabe des Adapters ungeklärt. Adapter prüfen und Anwendung neu starten.";
             if (HardwareBusy) return "Prüfung läuft · Auf Abschluss warten. Keine automatische Wiederholung.";
+            if (_elmFaultStopped) return (_standStop??"Fehlerspeicherabfrage angehalten.")+" Ursache klären und Vorbereitung zurücksetzen.";
             if (CurrentSupply?.FirstStop is {} stop)
                 return $"Stopp bei Probe {stop}. "+(_standStop==null?"":_standStop+" ")+
                     "Ursache klären, Messreihe sichern und vor einer neuen Prüfung bewusst zurücksetzen.";
             if (_standStop != null) return _standStop;
-            if (ElmMode) return "ELM327 · Nur Kennung und Spannung. Eine Einzelmessung bestätigt keine stabile Versorgung.";
+            if (ElmMode) return ElmFaultMode
+                ? "ELM327 · Gespeicherte abgasbezogene Standardcodes von 7E8. Kein Audi-Komplettscan. Es wird nichts gelöscht."
+                : "ELM327 · Nur Kennung und Spannung. Eine Einzelmessung bestätigt keine stabile Versorgung.";
             if (SelectedDriver == null) return "1 · Andere Diagnoseprogramme schließen. Treiber suchen und den registrierten J2534-Treiber auswählen.";
             if (_probePreparation == null) return "2 · DLL statisch prüfen. Die Datei wird dabei nicht geladen.";
             if (!ProbeAccepted) return "3 · Adapterprobe einzeln bestätigen. Nur Version und Versorgung, kein Fahrzeugkanal.";
