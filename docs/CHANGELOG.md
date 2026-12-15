@@ -2,6 +2,9 @@
 
 ## Unveröffentlicht nach v0.9.26
 
+- Das Standprotokoll zeigt offene Prüfschritte je Zyklus und Probe. Ungeklärtes Schließen und Spannungsprobleme bleiben auch gemeinsam sichtbar. Die manuelle GRA-Spannung bleibt von der Adapterreihe getrennt.
+- Signalmonitor, CLI und private Prüfblätter ordnen vollständige Auffälligkeiten dem gemeldeten Ausfall, der funktionierenden Gegenprobe oder beiden Zyklen zu. Teilweise bekannte Unterschiede liefern keinen vollständigen Signalweg. Bestehende Eingabeformate bleiben erhalten.
+
 - Die CLI gibt den Worker-Status über einen eigenen kurzen Startpfad aus. Architektur und Nachrichtengröße werden weiterhin zur Laufzeit ermittelt. Die Zeitgrenze für den Status bleibt bei zehn Sekunden.
 
 - [ELM327-Einzelbefunde](ELM327.md) privat sichern, mit den ursprünglichen Antwortbytes abgleichen und lokal als HTML ausgeben. Die CLI unterstützt `elm-lab capture` und `elm-review`. Das Standprotokoll liest eine geprüfte Einzelantwort direkt als Spannungsquelle. Der Desktop prüft eingehende Einzelantworten vor der Übernahme und hält das Sichern vorhandener Daten auch bei gesperrtem Hardwarezugriff offen.

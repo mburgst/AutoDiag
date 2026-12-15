@@ -2,6 +2,8 @@
 
 ## Nach v0.9.26 — aktive Prioritäten
 
+- [Standprotokoll](Q5-STANDPROTOKOLL.md) ordnet Abbrüche nach Prüfbedarf. Der [Signalvergleich](GRA-ZYKLEN.md) zeigt Auffälligkeiten im Ausfallzyklus und Gegenbefunde getrennt. Beim nächsten Termin die aktuelle Versorgung separat klären und pro Start Hebelstellung, tatsächlich bekannte Funktion und eventuellen Abbruch dokumentieren. Für die spätere Signalprüfung fehlen weiterhin bestätigte Kennungen, Routen und unabhängige Definitionen.
+
 - [ELM327-Einzelbefund](ELM327.md) mit Offline-Prüfung, privatem Prüfblatt und Übernahme in die Standdokumentation. Beim nächsten ausdrücklich genehmigten Versuch zuerst die Originalantwort sichern. Wenn keine gültige Spannung vorliegt oder das Schließen ungeklärt bleibt, die erfassten Phasen getrennt beurteilen. Kein automatischer Wechsel zu J2534.
 
 - [Worker-Startprüfung](GD101-STANDTEST.md) für beide Verbindungswege und Sperre bei einem Stopp in der aktuellen Messreihe. Für den nächsten Termin Statusprüfung, Adapterantwort und Kommunikation mit dem Fahrzeug getrennt dokumentieren. Eine messbare Startverzögerung allein erklärt keinen vom Treiber gemeldeten Fehler.
