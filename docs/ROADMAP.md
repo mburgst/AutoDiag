@@ -2,7 +2,7 @@
 
 ## Nach v0.9.26 — aktive Prioritäten
 
-- Beim ersten freigegebenen GD101-Versuch mit V2.3 lud der x86-Worker den Treiber. Das Öffnen des Adapters endete mit ERR_TIMEOUT. Als Nächstes USB-Zuordnung und Adapterzustand prüfen. Version, Versorgungsspannung und Schließen bleiben für eine erneut freizugebende Probe offen. [Befund und Grenzen](CODEX-STATUS.md)
+- Zwei freigegebene GD101-Proben mit V2.3 endeten beim Öffnen nach jeweils rund 16 Sekunden mit ERR_TIMEOUT. Windows meldet COM4. Als Nächstes Versorgung und Steckverbindung unabhängig prüfen. Version, Spannungsmessung und Schließen bleiben offen. [Befund und Grenzen](CODEX-STATUS.md)
 
 - Windows-Offline-Baseline ausgeführt. Release-Build der vollständigen Solution, C#-Suite, Offline-CLI und die zentralen Avalonia-Abläufe auf Mindestgröße wurden praktisch geprüft. Prüfumfang und offene UI-Szenarien stehen im [Entwicklungsstand](CODEX-STATUS.md).
 - Die geführte GRA-Erfassung unterstützt die gezielte Auswahl offener Schritte, UTC-Eingabezeiten und ausdrücklich gemeldete Nichtunterstützung. Standprüfungen bleiben an die ursprüngliche Aktenrevision gebunden. Diagnoseakten können ausdrücklich einer stabilen lokalen SQLite-Profil-ID zugeordnet werden. Die physische Fahrzeugidentität erfordert unabhängige Evidenz.
