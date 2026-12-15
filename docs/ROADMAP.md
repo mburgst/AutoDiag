@@ -2,7 +2,7 @@
 
 ## Nach v0.9.26 — aktive Prioritäten
 
-- Zwei freigegebene GD101-Proben mit V2.3 endeten beim Öffnen nach jeweils rund 16 Sekunden mit ERR_TIMEOUT. Windows meldet COM4. Als Nächstes Versorgung und Steckverbindung unabhängig prüfen. Version, Spannungsmessung und Schließen bleiben offen. [Befund und Grenzen](CODEX-STATUS.md)
+- Zwei freigegebene GD101-Proben mit V2.3 endeten beim Öffnen nach jeweils rund 16 Sekunden mit ERR_TIMEOUT. COM4 ließ sich beim separaten seriellen Versuch öffnen und schließen. Auf ATI bei 38.400 Baud kam keine Antwort. Als Nächstes Versorgung, Steckverbindung und die seriellen Parameter des GD101 klären. [Befund und Grenzen](CODEX-STATUS.md)
 
 - Windows-Offline-Baseline ausgeführt. Release-Build der vollständigen Solution, C#-Suite, Offline-CLI und die zentralen Avalonia-Abläufe auf Mindestgröße wurden praktisch geprüft. Prüfumfang und offene UI-Szenarien stehen im [Entwicklungsstand](CODEX-STATUS.md).
 - Die geführte GRA-Erfassung unterstützt die gezielte Auswahl offener Schritte, UTC-Eingabezeiten und ausdrücklich gemeldete Nichtunterstützung. Standprüfungen bleiben an die ursprüngliche Aktenrevision gebunden. Diagnoseakten können ausdrücklich einer stabilen lokalen SQLite-Profil-ID zugeordnet werden. Die physische Fahrzeugidentität erfordert unabhängige Evidenz.

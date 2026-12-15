@@ -286,3 +286,9 @@ Geprüft wurde der Stand `8a4c881` aus seinem bereits gebauten portablen Windows
 ## 15. Dezember 2026 — passive Kontrolle vor einem möglichen ELM327-Test
 
 - 12:27:54–12:27:58 MEZ. Kein GODIAG-Tester oder anderes geprüftes Diagnoseprogramm erkannt. COM4 blieb dem Windows-Objekt \Device\USBSER000 zugeordnet. Die beiden Kontrollobjekte wurden erkannt. Kein Treffer für COM4 unter 4.276 auswertbaren Namen von 4.363 Datei-Handles. 151 von 168 Prozessen der Benutzersitzung waren prüfbar, insgesamt 151 von 341. Die Momentaufnahme garantiert keinen exklusiven Zugriff. Der Port wurde weder geöffnet noch beschrieben. Die Freigabe für den seriellen Test steht aus.
+
+## 15. Dezember 2026 — einmaliger serieller GD101-Gegenversuch
+
+- Nach ausdrücklicher Freigabe wurde COM4 unmittelbar vor der Probe über die Windows-Gerätekennung und Portzuordnung bestätigt. Der GODIAG-Tester und andere geprüfte Diagnoseprogramme waren geschlossen. Vorab bestand die Antwortprüfung drei positive und sieben negative synthetische Kontrollen.
+- Einmalige separate PowerShell-Prüfung mit System.IO.Ports ohne J2534-DLL von 11:29:40,505 bis 11:29:44,910 UTC. COM4 geöffnet mit 38.400 Baud, 8N1, ohne Handshake, DTR und RTS deaktiviert. Einmal ATI mit abschließendem CR gesendet. In 4.002 ms null Bytes empfangen. Keine Kennung, daher ATRV ausgelassen. Kein Spannungswert, kein Reset, keine ECU-Abfrage, kein weiterer Versuch. Close kehrte zurück, IsOpen war anschließend false. Das private Protokoll unter %LOCALAPPDATA%/AutoDiag/private/gd101-20261215-first-elm/elm-probe.json wurde offline nachgeprüft.
+- Für diesen Zeitpunkt war COM4 zugänglich. Die ausbleibende Antwort ohne die Hersteller-DLL erklärt die J2534-Timeouts nicht eindeutig. Baudrate und ELM-Modus dieses Exemplars sind unbestätigt. Als Nächstes fahrzeugseitige Versorgung und Anschluss unabhängig prüfen sowie seriellen Betriebsmodus und Schnittstellenparameter für SP421-B klären. Keine weitere Hardwarefreigabe erteilt.
