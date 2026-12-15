@@ -2,6 +2,8 @@
 
 ## Unveröffentlicht nach v0.9.26
 
+- [Standprotokoll für den Q5](Q5-STANDPROTOKOLL.html), sichere lokale Neuanlage von zwei separaten HTML-Prüfblättern und Offline-Replay für exportierte Spannungsreihen unter Berichte. CLI über `supply-review` und `gra-cycle html`. Der GRA-Vergleich ergänzt die zwölf geplanten Spuren um gezielte Hinweise zu fehlenden Phasen und zum gemeldeten Ausfall.
+
 - [Signalmonitor und Zündzyklen](GRA-ZYKLEN.md) für Einzelaufnahmen und A/B-Vergleiche. Drei Bedienphasen pro Spur, separate Teildifferenzen, Herkunfts- und Profilprüfung, privates Zyklusformat und sechs Simulationen. CLI über `gra-cycle`. Keine neuen Hardwarezugriffe.
 
 - [GD101-Standtest](GD101-STANDTEST.md) mit schrittweiser Einzelfreigabe in Avalonia, fünf kombinierten Offline-Szenarien, zwei weiteren Adaptertests und privatem Export der letzten 16 Einzelproben. Motorvorschau mit separater Software-Nummer und optionalem Katalogabgleich.

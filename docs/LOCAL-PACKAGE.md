@@ -1,5 +1,7 @@
 # Local Windows development package
 
+[Standprotokoll für den Q5 ausdrucken](Q5-STANDPROTOKOLL.html). Unter **Berichte** lassen sich gespeicherte Spannungsreihen offline auswerten und als privates HTML-Blatt sichern.
+
 Unter **Signalvergleich → Vergleich simulieren** zeigt der [Signalmonitor](GRA-ZYKLEN.md) zwei getrennte Zündzyklen mit Beispieldaten.
 
 Für den ersten Test am Q5 siehe [GD101-Standtest](GD101-STANDTEST.md). Die Trockenübung unter **Hardware** benötigt weder Adapter noch Treiber.

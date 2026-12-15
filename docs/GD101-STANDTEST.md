@@ -1,5 +1,7 @@
 # AutoDiag · Standtest am Q5
 
+Das [Standprotokoll zum Ausdrucken](Q5-STANDPROTOKOLL.html) enthält Platz für einen Zündzyklus, die beobachtete Tempomatfunktion und den letzten tatsächlich ausgeführten Schritt. Unbekannte Werte offen lassen. Die Stellung EIN am Hebel belegt keine funktionierende Regelung.
+
 ## Ohne Fahrzeug üben
 
 Starte **AutoDiag.Desktop.exe → Hardware → J2534 → Standtest simulieren**. Die Auswahl **Spannungsabfall auf 11,79 V** zeigt den Stopp vor dem ersten Fahrzeugkontakt. **Motoridentität vollständig** endet mit einem frei erfundenen Beispiel. Die Simulation öffnet keinen Anschluss, lädt keine Hersteller-DLL und erteilt keine Freigabe.
@@ -23,6 +25,20 @@ $cli = '.\artifacts\probe-x64\AutoDiag.Cli.exe'
 ```
 
 Die letzte Zeile wertet erfundene Antwortbytes lokal aus. Die allgemeine Vorschau bezeichnet ihre Eingabe als ungeprüft. Eigene Simulationen bleiben in der Akte getrennt vom Fahrzeug.
+
+## Eine gespeicherte Spannungsreihe auswerten
+
+1. **Berichte → Beispiel mit Spannungsabfall** öffnet vier erfundene Einzelproben. Nach 12,60 V folgen 11,79 V, eine Zeitüberschreitung und 12,24 V. Der Stopp bei Probe 2 bleibt sichtbar. Die Simulation ist keine Aufforderung, nach einem Stopp weiterzumessen.
+2. Für eine vorhandene Datei unter **Berichte → Öffnen …** die unter **Hardware → Messreihe privat speichern** gesicherte JSON-Datei auswählen. Alternativ einen lokalen Pfad eingeben und **Auswerten** wählen. Das Ergebnis ist historisch und ungeprüft. Ein Import kann keine Freigabe erteilen und fügt keine Werte zur aktuellen Messreihe hinzu.
+3. Die Tabelle zeigt bis zu 16 gespeicherte Proben in Dateireihenfolge. Minimum und Maximum werden nur aus vorhandenen Werten berechnet. Ein gemessener Nullwert zählt als Messwert. Die erste Stoppnummer bezieht sich auf den gespeicherten Ausschnitt. Bei gleichlautenden oder rückläufigen UTC-Zeiten erscheint ein Hinweis. Fehlende Zeitangaben bleiben unbekannt.
+4. **Spannungsbefund privat speichern …** erstellt ein druckbares HTML-Blatt. Vorhandene Dateien bleiben erhalten. Die Datei enthält Uhrzeiten und ist unverschlüsselt. Das JSON-Original für die erneute Auswertung aufbewahren. Spannungsreihe und GRA-Zyklus haben keine gemeinsame bestätigte Fahrzeugkennung und werden getrennt ausgewertet.
+
+Die CLI akzeptiert lokale Dateien im Format `autodiag.supply-review.v1` bis 32 KiB. Der Import prüft Quelle, Status, Wertebereich und Extremwerte. Die Freitextzusammenfassung wird neu erstellt. Mit `supply-review sample` lassen sich die vier Beispiele als JSON auf stdout ausgeben.
+
+```powershell
+& $cli supply-review .\Spannung.json
+& $cli supply-review .\Spannung.json .\Spannung-neu.html
+```
 
 ## Beim nächsten Termin
 

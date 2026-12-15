@@ -31,6 +31,14 @@ AutoDiag erkennt den Zündwechsel nicht selbst. Die App prüft die Angaben forma
 - **Gesperrt** bedeutet, dass die Zuordnung für diese Spur keinen Vergleich erlaubt. Die Detailzeile nennt den Grund. Bei einem anderen Softwarestand von 01 kann 16 weiterhin vergleichbar sein. Unterschiedliche Fahrzeugprofile oder Quellen schließen den gesamten Vergleich aus.
 - Die Versorgungsspannung ist eine manuelle Zusatzangabe. Zwei Einzelwerte belegen weder einen Spannungsverlauf noch eine Ursache für den Ausfall. Es erfolgt keine Übernahme aus der Hardwareansicht.
 
+## Prüfplan für die Gegenprobe
+
+Der Monitor zählt zwölf geplante Spuren. Bremslicht und Bremspedal gehören zu 01. EIN, SET, RESUME, CANCEL und AUS werden für 01 und 16 getrennt geprüft. Das ist der Umfang des Prüfplans. Ob das Fahrzeug jede dieser Spuren bereitstellt, bleibt offen. Zusätzliche PLUS- und MINUS-Spuren erscheinen im Vergleich außerhalb dieser Zählung.
+
+Auch wenn beispielsweise SET in beiden Aufnahmen fehlt, steht es im Prüfplan. Bei einzelnen Messlücken zeigt der Plan den betroffenen Zyklus, die Bedienphase und die Datenqualität. Zwei einzeln erfasste Bremskanäle können zwischen A und B vergleichbar sein, obwohl für den Vergleich der beiden Kanäle innerhalb einer Aufnahme die gemeinsame Antwort fehlt. Zwölf vergleichbare Spuren allein bestätigen keine GRA-Freigabe.
+
+**Prüfplan mit allen Spuren speichern …** schreibt ein privates, druckbares HTML-Dokument. Der Anzeigefilter ändert den Export nicht. Es enthält Zyklusnamen, Erfassungszeiten, manuelle Angaben, Prüfsummen, Zustände und offene Punkte. Rohantworten und lokale Profil-ID bleiben außerhalb des Blatts. Das Dokument ist unverschlüsselt und ersetzt keine der beiden Originaldateien.
+
 ## CLI und Dateiformat
 
 Im entpackten Paket lassen sich alle sechs Simulationen mit PowerShell durchspielen.
@@ -41,6 +49,8 @@ $cli = '.\artifacts\probe-x64\AutoDiag.Cli.exe'
 & $cli gra-cycle suite
 & $cli gra-cycle demo partial
 ```
+
+Das Ergebnis von `gra-cycle compare` enthält den ergänzenden Abschnitt `plan` mit Anzahl der vergleichbaren und geplanten Spuren, der gemeldeten Funktion und offenen Punkten. `gra-cycle html A.json B.json NEU.html` erstellt dasselbe Prüfblatt wie der Monitor.
 
 - `gra-cycle sample set A` und `gra-cycle sample set B` geben vollständige synthetische Eingabedateien als JSON auf stdout aus. Als UTF-8 speichern.
 - `gra-cycle pack CAPTURE.json CATALOG.json PROFILE ID REPORT VOLTS NEW_FILE.json` setzt die oben genannten Standbedingungen voraus. PROFILE ist die 32-stellige lokale Profil-ID in Kleinbuchstaben, bei Simulation ausschließlich `-`. ID ist der eigene Zyklusname, REPORT ist `working`, `failed` oder `unknown`. VOLTS verwendet einen Dezimalpunkt oder `-` für unbekannt. Es wird keine vorhandene Datei überschrieben.

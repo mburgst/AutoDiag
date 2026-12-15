@@ -1,5 +1,7 @@
 # AutoDiag 0.9.26 — lokale Fahrzeugdiagnose-Workbench
 
+**Für den Standtest ausdrucken** · [Q5-Standprotokoll](docs/Q5-STANDPROTOKOLL.html). Unter **Berichte** eine gespeicherte Spannungsreihe auswerten. Unter **Signalvergleich** einen privaten Prüfplan aus zwei GRA-Zyklen erstellen.
+
 **Sporadischer Tempomatausfall** · Unter **Signalvergleich → Vergleich simulieren** zwei Zündzyklen nebeneinander ansehen. [Signalmonitor mit sechs Offline-Beispielen](docs/GRA-ZYKLEN.md).
 
 **Für den nächsten Q5-Termin** unter **Hardware → J2534 → Standtest simulieren** den Ablauf ohne Kabel üben. [Kurzanleitung zum GD101](docs/GD101-STANDTEST.md). Die Hardwareansicht trennt Adapterprobe, Spannungsreihe und einzeln bestätigte Fahrzeugabfragen. Für alle experimentellen CLI-Fahrzeugabfragen sind DLL-Pfad und SHA-256 der geprüften Treiberdatei erforderlich.

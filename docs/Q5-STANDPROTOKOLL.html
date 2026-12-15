@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>AutoDiag · Q5 Standprotokoll</title>
+<style>
+*{box-sizing:border-box}body{max-width:185mm;margin:1.5em auto;padding:0 12px;color:#17283d;font:15px/1.45 system-ui,sans-serif}
+header{display:flex;justify-content:space-between;color:#086960;border-bottom:3px solid #086960;padding:.4em 0;letter-spacing:.08em;font-weight:650}
+h1{font-size:1.65em;margin:.6em 0 .1em}h2{font-size:1.16em;margin:1em 0 .35em}p{margin:.4em 0}
+aside{border-left:4px solid #ad5806;background:#fff2df;padding:.55em .9em;margin:1em 0}
+table{width:100%;border-collapse:collapse;font-size:.95em}th,td{text-align:left;vertical-align:top;padding:.45em;border:1px solid #aebfce}
+th{background:#e8f0f6}td:first-child{width:29%;font-weight:600}td:last-child{width:39%}
+.line{border-bottom:1px solid #879eb1;height:2em}footer{margin-top:1.3em;font-size:.9em;color:#3b536d}
+@page{size:A4;margin:13mm}@media print{body{font-size:10pt;padding:0;margin:0}tr,aside{break-inside:avoid}}
+</style>
+</head>
+<body>
+<header><span>AutoDiag</span><span>STANDPROTOKOLL · PRIVAT</span></header>
+<h1>Audi Q5 8R · sporadischer Tempomatausfall</h1>
+<p>2010 · 2.0 TDI quattro · Automatik · GD101 &nbsp; / &nbsp; Ein Blatt pro Zündzyklus</p>
+<p class="line">Datum und Uhrzeit mit Zeitzone</p>
+<p class="line">Fahrzeugprofil und Zyklusname</p>
+<aside><strong>Vor jedem Zugriff einzeln freigeben.</strong> Bei unklarer Versorgung, Kommunikationsfehler oder ungeklärter Adapterfreigabe stoppen. Keine automatische Wiederholung. Dieses Blatt erteilt keine Freigabe.</aside>
+<h2>1 &nbsp; Ausgangslage</h2>
+<p>□ Fahrzeug steht und ist gesichert &nbsp; □ Motor aus &nbsp; □ Zündungszustand geklärt</p>
+<p>□ Andere Diagnoseprogramme geschlossen &nbsp; □ Versorgung geklärt &nbsp; □ Neue Messreihe</p>
+<p>GRA in diesem Zyklus laut Beobachtung &nbsp; □ unbekannt &nbsp; □ funktionierte &nbsp; □ ausgefallen</p>
+<p>Hebel vor dem Einschalten der Zündung &nbsp; □ EIN &nbsp; □ AUS &nbsp; □ unbekannt</p>
+<h2>2 &nbsp; Nur tatsächlich durchgeführte Schritte eintragen</h2>
+<table>
+<thead><tr><th>Getrennter Schritt</th><th>Beobachtung</th><th>Uhrzeit, Wert oder Fehler</th></tr></thead>
+<tbody>
+<tr><td>Versorgung</td><td>Quelle und Spannung in V</td><td></td></tr>
+<tr><td>ELM327 · falls geprüft</td><td>Anschluss, Kennung, ATRV, Anschluss geschlossen?</td><td></td></tr>
+<tr><td>J2534 · falls geprüft</td><td>Treiber, Öffnen, API, Spannung, Schließen</td><td></td></tr>
+<tr><td>Standard-OBD · separat</td><td>Nur bei geklärter Vorbereitung. PID 00, Antwort-ID oder Fehler</td><td></td></tr>
+<tr><td>Motoridentität · falls belegt</td><td>Quelle, Teilenummer und Softwarestand</td><td></td></tr>
+</tbody>
+</table>
+<p>AutoDiag-Prüfbereich 11,8–15,5 V. Einzelwerte belegen keine stabile Versorgung. Eine Standard-OBD-Antwort bestätigt keine Audi-Signalbelegung.</p>
+<h2>3 &nbsp; Befund sichern</h2>
+<p>□ Messreihe separat gesichert &nbsp; □ Fehlerphase festgehalten &nbsp; □ Adapterzustand geklärt</p>
+<p class="line">Dateinamen und Abbruchgrund</p>
+<p class="line">Offene Frage für die nächste Prüfung</p>
+<footer>Spannungsdatei unter Berichte öffnen. Für den GRA-Vergleich sind zwei gesonderte Aufnahmen mit passenden Definitionen erforderlich. Unbekannte Werte offen lassen. Keine aktive Diagnose während der Fahrt.</footer>
+</body>
+</html>
