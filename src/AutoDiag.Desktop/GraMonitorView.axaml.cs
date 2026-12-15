@@ -10,6 +10,13 @@ public partial class GraMonitorView : UserControl
     private static readonly FilePickerFileType Json = new("AutoDiag Zündzyklus") {Patterns=["*.json"]};
     public GraMonitorView()=>InitializeComponent();
 
+    private async void SaveSheet(object? sender,RoutedEventArgs e)
+    {
+        if(DataContext is not MainViewModel vm || vm.MonitorComparison is not {} pair)return;
+        var status=await TestSheetDialog.Save(this,"Tempomat",()=>OfflineTestSheet.Cruise(pair));
+        if(ReferenceEquals(vm.MonitorComparison,pair))vm.CycleFileStatus=status;
+    }
+
     private async void PickCycle(object? sender,RoutedEventArgs e)
     {
         if(DataContext is not MainViewModel vm || sender is not Button button || TopLevel.GetTopLevel(this) is not {} top)return;

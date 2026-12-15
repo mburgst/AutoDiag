@@ -31,32 +31,12 @@ public static class GraRecording
         UnmappedMemberHandling = JsonUnmappedMemberHandling.Disallow
     };
 
-    internal static string JsonPath(string path)
-    {
-        var full = Path.GetFullPath(path);
-        if (!full.EndsWith(".json", StringComparison.OrdinalIgnoreCase) ||
-            OperatingSystem.IsWindows() && (full.StartsWith(@"\\") || full.AsSpan(2).Contains(':') ||
-            System.Text.RegularExpressions.Regex.IsMatch(full, @"(?i)(^|\\)(con|aux|nul|prn|com[0-9¹²³]|lpt[0-9¹²³]) *[.\\]")))
-            throw new InvalidDataException("Lokale JSON-Datei erforderlich.");
-        return full;
-    }
-
-    internal static byte[] ReadJson(string path, int maxBytes)
-    {
-        using var stream = File.OpenRead(JsonPath(path));
-        if (stream.Length < 1 || stream.Length > maxBytes) throw new InvalidDataException("Aufzeichnung leer oder zu groß.");
-        var bytes = new byte[(int)stream.Length];
-        stream.ReadExactly(bytes);
-        if (stream.ReadByte() != -1) throw new InvalidDataException("Dateigröße geändert.");
-        return bytes;
-    }
-
-    public static GraCapture ReadCapture(string path) => Parse(ReadJson(path,512_000));
+    public static GraCapture ReadCapture(string path) => Parse(OfflineEvidenceFiles.ReadJson(path,512_000));
     public static GraReview Load(string path, string? definitions = null) =>
         Review(ReadCapture(path), LoadCatalog(definitions));
 
     public static DefinitionCatalog? LoadCatalog(string? path) =>
-        string.IsNullOrWhiteSpace(path) ? null : MeasurementDefinitions.Load(JsonPath(path));
+        string.IsNullOrWhiteSpace(path) ? null : MeasurementDefinitions.Load(OfflineEvidenceFiles.JsonPath(path));
 
     public static GraReview MotorPreview(string responder, string? part, string? software, string? version, string? definitions=null)
     {

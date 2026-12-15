@@ -15,7 +15,10 @@ Invoke-OfflineCheck 'sdk' @('--info')
 Invoke-OfflineCheck 'restore' @('restore','AutoDiag.slnx')
 Invoke-OfflineCheck 'build' @('build','AutoDiag.slnx','-c','Release','--no-restore')
 Invoke-OfflineCheck 'checks' @('run','--project','tests/AutoDiag.Checks','-c','Release','--no-build')
-$cli = @('run','--project','src/AutoDiag.Cli','-c','Release','--no-build','--')
+# Run the freshly built CLI in a separate process per check, without re-evaluating MSBuild each time.
+$tfm = ([xml](Get-Content -Raw -LiteralPath 'Directory.Build.props')).Project.PropertyGroup.TargetFramework
+$cli = @(Join-Path $PSScriptRoot "src/AutoDiag.Cli/bin/Release/$tfm/AutoDiag.Cli.dll")
+if (-not (Test-Path -LiteralPath $cli[0] -PathType Leaf)) { throw 'Release CLI missing after solution build.' }
 Invoke-OfflineCheck 'adapter-lab' ($cli + @('adapter-lab','suite'))
 Invoke-OfflineCheck 'gra-lab' ($cli + @('gra-lab','suite'))
 $gra = Get-Content -Raw -LiteralPath (Join-Path $logDir 'gra-lab.stdout.txt') | ConvertFrom-Json
@@ -44,6 +47,20 @@ $pair = Get-Content -Raw -LiteralPath (Join-Path $logDir 'gra-cycle-compare.stdo
 if ($pair.source -ne 'simulation' -or $pair.changed -ne 1 -or $pair.same -ne 11 -or
     $pair.rows[0].step -ne 'set' -or $pair.rows[0].module -ne '01' -or $pair.rows[0].changedPhases[0] -ne 'during' -or
     $null -ne $pair.b.capturedUtc -or $null -ne $pair.b.context.supplyVolts) { throw 'Cycle file comparison failed.' }
+if ($pair.plan.complete -ne 12 -or $pair.plan.planned -ne 12 -or $pair.plan.open.Count -ne 1) { throw 'Cycle follow-up failed.' }
+$cycleHtml = Join-Path $logDir 'cycles.html'
+Invoke-OfflineCheck 'gra-cycle-html' ($cli + @('gra-cycle','html',$cycleA,$cycleB,$cycleHtml))
+Invoke-OfflineCheck 'gra-cycle-no-overwrite' ($cli + @('gra-cycle','html',$cycleA,$cycleB,$cycleHtml)) 1
+if ((Get-Content -Raw -LiteralPath $cycleHtml) -notmatch '01 SET') { throw 'Cycle test sheet failed.' }
+$seriesFile = Join-Path $logDir 'supply.json'
+$seriesHtml = Join-Path $logDir 'supply.html'
+Invoke-OfflineCheck 'supply-sample' ($cli + @('supply-review','sample'))
+Get-Content -Raw -LiteralPath (Join-Path $logDir 'supply-sample.stdout.txt') | Set-Content -Encoding utf8 -LiteralPath $seriesFile
+Invoke-OfflineCheck 'supply-review' ($cli + @('supply-review',$seriesFile))
+$series = Get-Content -Raw -LiteralPath (Join-Path $logDir 'supply-review.stdout.txt') | ConvertFrom-Json
+if ($series.source -ne 'simulation' -or $series.firstStop -ne 2 -or $series.gaps -ne 1 -or $series.min -ne 11.79) { throw 'Voltage replay failed.' }
+Invoke-OfflineCheck 'supply-html' ($cli + @('supply-review',$seriesFile,$seriesHtml))
+if ((Get-Content -Raw -LiteralPath $seriesHtml) -notmatch '11,79 V') { throw 'Voltage test sheet failed.' }
 Invoke-OfflineCheck 'elm-lab' ($cli + @('elm-lab','suite'))
 $elm = Get-Content -Raw -LiteralPath (Join-Path $logDir 'elm-lab.stdout.txt') | ConvertFrom-Json
 $low = $elm.runs | Where-Object scenario -eq 'low'

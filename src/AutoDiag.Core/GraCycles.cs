@@ -14,7 +14,10 @@ public sealed record GraCycleInfo(GraCycleContext Context, string Revision, stri
 public sealed record GraComparisonRow(string Module, string Step, GraTrack? A, GraTrack? B,
     string State, string? Reason, string[] ChangedPhases, string[] UnknownPhases);
 public sealed record GraCycleComparison(string Schema, string Source, GraCycleInfo A, GraCycleInfo B,
-    GraComparisonRow[] Rows, int Changed, int Same, int Incomplete, int Blocked, string NextCheck, string Limit);
+    GraComparisonRow[] Rows, int Changed, int Same, int Incomplete, int Blocked, string NextCheck, string Limit)
+{
+    public required GraFollowUp Plan { get; init; }
+}
 
 public static class GraCycles
 {
@@ -49,7 +52,7 @@ public static class GraCycles
         return review;
     }
 
-    public static GraCycle Load(string path) => Parse(GraRecording.ReadJson(path,MaxBytes));
+    public static GraCycle Load(string path) => Parse(OfflineEvidenceFiles.ReadJson(path,MaxBytes));
 
     public static GraCycle Parse(ReadOnlySpan<byte> bytes)
     {
@@ -70,7 +73,7 @@ public static class GraCycles
         _=Review(cycle);
         string text=ReportJson.Serialize(cycle);
         if (Encoding.UTF8.GetByteCount(text)>MaxBytes) throw new InvalidDataException("Zyklusdatei zu groß.");
-        DiagnosticDossier.SaveNewText(GraRecording.JsonPath(path),text);
+        DiagnosticDossier.SaveNewText(OfflineEvidenceFiles.JsonPath(path),text);
     }
 
     private static string Revision<T>(T value) => Convert.ToHexString(SHA256.HashData(
@@ -129,9 +132,11 @@ public static class GraCycles
             .OrderBy(g=>g.Min(Priority)).ThenBy(g=>g.Key,StringComparer.Ordinal)
             .SelectMany(g=>g.OrderBy(Priority).ThenBy(r=>r.Module,StringComparer.Ordinal).ThenBy(r=>r.Step,StringComparer.Ordinal))
             .ToArray();
+        var plan=GraFollowUp.Build(ordered,a,b,first.Context,second.Context);
         return new("autodiag.gra-comparison.v1",a.Source,Info(first,a),Info(second,b),ordered,
-            Count("changed"),Count("same"),Count("incomplete"),Count("blocked"),Next(ordered,a,b),
-            "A und B sind die gewählte Reihenfolge. Profil, Zündwechsel, Spannung und GRA-Funktion sind Angaben zur Aufnahme. Keine Synchronität, Ursache oder Reparatur belegt.");
+            Count("changed"),Count("same"),Count("incomplete"),Count("blocked"),Next(ordered,a,b,plan),
+            "A und B sind die gewählte Reihenfolge. Profil, Zündwechsel, Spannung und GRA-Funktion sind Angaben zur Aufnahme. Keine Synchronität, Ursache oder Reparatur belegt.")
+            {Plan=plan};
     }
 
     private static string? Incompatible(GraIdentity a,GraIdentity b,GraTrack x,GraTrack y)
@@ -145,7 +150,7 @@ public static class GraCycles
         return null;
     }
 
-    private static string Next(GraComparisonRow[] rows,GraReview a,GraReview b)
+    private static string Next(GraComparisonRow[] rows,GraReview a,GraReview b,GraFollowUp plan)
     {
         if(a.BrakeDifferences.Length>0 || b.BrakeDifferences.Length>0)
             return "Bremskanäle weichen innerhalb einer Aufnahme ab. Betroffene Phasen und Polarität beider Kanäle prüfen.";
@@ -161,6 +166,7 @@ public static class GraCycles
         if(rows.Any(r=>r.State=="blocked"))return "Zuordnung der gesperrten Spuren überprüfen. Dafür ist keine Änderung ableitbar.";
         if(rows.Any(r=>r.State=="incomplete"))return "Messlücken in den betreffenden Phasen klären. Fehlende Werte belegen keinen Wechsel.";
         if(rows.Any(r=>r.A?.State!="expected"))return "Gleiche, aber auffällige Verläufe. Bedienfolge und Signalbelegung prüfen.";
+        if(plan.Open.Length>0)return plan.Open[0];
         return "Erfasste Zustände stimmen überein. Bei unterschiedlicher Funktion GRA-Freigabe und Sperrgrund separat prüfen.";
     }
 }

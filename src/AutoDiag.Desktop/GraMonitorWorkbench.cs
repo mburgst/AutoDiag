@@ -72,6 +72,11 @@ public sealed partial class MainViewModel
     public string MonitorEvidence { get; private set; }="";
     public bool HasMonitor=>_monitorTracks.Length>0;
     public bool MonitorPair { get; private set; }
+    public GraCycleComparison? MonitorComparison { get; private set; }
+    public string MonitorPlan=>MonitorComparison?.Plan is {} plan
+        ? $"{plan.Complete} von {plan.Planned} geplanten Spuren vergleichbar · "+plan.FunctionContext : "";
+    public string MonitorOpen=>MonitorComparison?.Plan is {} plan
+        ? string.Join("\n",plan.Open.Select(p=>"• "+p)) : "";
     public int MonitorFirstSpan=>MonitorPair?1:3;
     public MonitorTrack[] MonitorRows=>AttentionOnly?_monitorTracks.Where(t=>t.Attention).ToArray():_monitorTracks;
     public bool AttentionOnly { get=>_attentionOnly; set { _attentionOnly=value; Notify(); RefreshMonitorRows(); } }
@@ -120,25 +125,26 @@ public sealed partial class MainViewModel
         var b=result.B;
         string context=Describe("A",a.Context,a.CapturedUtc)+"\n"+Describe("B",b.Context,b.CapturedUtc);
         string status=$"{result.Changed} verschieden   ·   {result.Same} gleich   ·   {result.Incomplete} lückenhaft   ·   {result.Blocked} gesperrt";
-        SetMonitor(result.Source,status,context,result.NextCheck,ReportJson.Serialize(new{a,b,result.Limit}),result.Rows,true,null);
+        SetMonitor(result.Source,status,context,result.NextCheck,ReportJson.Serialize(new{a,b,result.Limit}),result.Rows,result,null);
     }
 
     private void ShowSingle(GraReview review,string context,string evidence,(GraCapture,DefinitionCatalog)? input)
     {
         var rows=review.Tracks.OrderBy(t=>t.State=="expected").Select(t=>
             new GraComparisonRow(t.Signal.Channel,t.Signal.Step,t,null,"single",null,[],[]));
-        SetMonitor(review.Source,"Einzelaufnahme",context,review.NextCheck,evidence,rows,false,input);
+        SetMonitor(review.Source,"Einzelaufnahme",context,review.NextCheck,evidence,rows,null,input);
     }
 
     private void ClearMonitor(string message="Eingabe geändert · erneut auswerten.") =>
-        SetMonitor("",message,"","","",[],false,null);
+        SetMonitor("",message,"","","",[],null,null);
 
     private void SetMonitor(string source,string status,string context,string next,string evidence,
-        IEnumerable<GraComparisonRow> rows,bool pair,(GraCapture,DefinitionCatalog)? input)
+        IEnumerable<GraComparisonRow> rows,GraCycleComparison? comparison,(GraCapture,DefinitionCatalog)? input)
     {
         _singleInput=input;
         CycleId=""; CycleVoltage=""; CycleReport=0;
-        MonitorPair=pair;
+        MonitorComparison=comparison;
+        MonitorPair=comparison!=null;
         MonitorStatus=(source switch {"simulation"=>"SIMULATION   ·   ","offline-unverified"=>"OFFLINE · ungeprüft   ·   ",_=>""})+status;
         MonitorContext=context;
         MonitorNext=next;
@@ -146,7 +152,7 @@ public sealed partial class MainViewModel
         _monitorTracks=rows.Select(MonitorTrack.From).ToArray();
         AttentionOnly=false;
         foreach(var n in new[]{nameof(MonitorPair),nameof(MonitorFirstSpan),nameof(MonitorStatus),nameof(MonitorNext),nameof(MonitorContext),
-            nameof(MonitorEvidence),nameof(HasMonitor),nameof(CanPackCycle),nameof(CycleTarget)})Notify(n);
+            nameof(MonitorPlan),nameof(MonitorOpen),nameof(MonitorEvidence),nameof(HasMonitor),nameof(CanPackCycle),nameof(CycleTarget)})Notify(n);
     }
 
     private void RefreshMonitorRows()

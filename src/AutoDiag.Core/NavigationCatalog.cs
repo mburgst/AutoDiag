@@ -19,7 +19,7 @@ public static class NavigationCatalog
         new(6,"Messwerte","Measurements","Live-Daten","Live data","telemetry replay aufzeichnung"),
         new(15,"Messwerte","Measurements","Messwert-Workbench","Measurement workbench","csv import diagramm cursor korrelation correlation instrument thermostat kühlmittel"),
         new(16,"Dokumentation","Records","Werkstattbefund","Workshop findings","freeze frame fehlervergleich"),
-        new(5,"Dokumentation","Records","Berichte","Reports","export json html"),
+        new(5,"Dokumentation","Records","Berichte","Reports","export json html Spannungsreihe Spannungsarchiv Einzelproben supply replay"),
         new(10,"Dokumentation","Records","Fahrzeughistorie","Vehicle history","sqlite backup wartung reparatur"),
         new(18,"Entwicklung","Development","Virtuelles ECU-Labor","Virtual ECU lab","simulator simulation test bordnetz kühlung"),
         new(14,"System","System","Einstellungen","Settings","theme sprache language dark light")});

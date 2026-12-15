@@ -89,6 +89,11 @@
         </Border>
       </ThemeVariantScope>
       <TextBlock Text="{Binding MonitorNext}" TextWrapping="Wrap" FontWeight="SemiBold"/>
+      <StackPanel Spacing="6" IsVisible="{Binding MonitorPair}">
+        <TextBlock Text="{Binding MonitorPlan}" TextWrapping="Wrap"/>
+        <TextBlock Text="{Binding MonitorOpen}" TextWrapping="Wrap"/>
+        <Button Content="Prüfplan mit allen Spuren speichern …" Click="SaveSheet"/>
+      </StackPanel>
       <CheckBox Content="Nur Auffälligkeiten, Lücken und Sperren" IsChecked="{Binding AttentionOnly,Mode=TwoWay}"/>
       <TextBlock Classes="muted" TextWrapping="Wrap" Text="Drei Stichproben je Bedienung. Zeiten gelten je Aufnahme. Bei Zyklen gelten Stand, Automatik, Zündung an und Motor aus als Angaben. GRA-Funktion und Spannung sind manuell erfasst."/>
       <Expander Header="Als neuen Zündzyklus sichern" IsVisible="{Binding CanPackCycle}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch">
