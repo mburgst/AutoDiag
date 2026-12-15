@@ -1,6 +1,6 @@
 # Q5 first vehicle evidence checklist
 
-Target: Audi Q5 8R, 2010, 2.0 TDI 170 PS quattro; engine code, gearbox, installed ECUs and actual protocols unconfirmed. Adapter: GODIAG GD101, awaiting validation. No real GRA measurement has been collected yet.
+Target: Audi Q5 8R, 2010, 2.0 TDI 170 PS quattro. The owner reports an automatic transmission. Exact gearbox, engine code, installed ECU identities and module protocols remain open. The GD101 has answered separate ELM identification and voltage checks. The last reported 11.79 V is below the project's 11.8 V threshold. No real GRA measurement has been collected yet. [Offline capture review](GRA-CAPTURE.md) covers separate engine and column responses and two brake channels.
 
 1. Run the existing Windows preflight and offline checks (`prepare-hardware.ps1`, matching architecture), inspect errors, fix build issues. Do not run live commands in CI. Ensure the UI starts and the simulation/real labels remain clear.
 2. Install only the manufacturer's driver. Use `drivers` and `driver-check`; note DLL architecture and version, and review provenance. Registry entries are not proof of a connected device. Follow `FIRST-HARDWARE-TEST.md` for the individually confirmed probe and stationary standard-OBD tests; stop at any unstable supply/communication error. No additional application or adapter connected simultaneously.

@@ -1,5 +1,7 @@
 # AutoDiag 0.9.26 — lokale Fahrzeugdiagnose-Workbench
 
+**Steuergeräte und Tempomatsignale offline prüfen** unter **UDS / OEM → Ablauf simulieren**. Sieben Fälle zeigen den Abgleich von Teilenummer und Softwarestand, Hebelwerten in 01 und 16 sowie zwei Bremskanälen in 01. [Aufnahmen, Einzelantworten und CLI](docs/GRA-CAPTURE.md). Die tatsächliche Audi-Belegung und die Live-Erfassung fehlen noch.
+
 **Entwicklungsprototyp, Windows-Offline-Build geprüft.** Vorgesehen für Audi Q5 8R (2010), 2.0 TDI, GODIAG GD101, .NET 10 und Avalonia. Kein Cloud-Dienst und kein Abo erforderlich. Die OEM-Tempomatdiagnose bleibt Simulation bzw. manuelle Auswertung. Die Steuergeräteliste enthält unbestätigte Kandidaten, keinen Scan. Beide J2534-Adapterproben endeten beim Öffnen mit Timeout. Die experimentellen Fahrzeugabfragen über AutoDiag stehen noch aus. Der [Entwicklungsstand](docs/CODEX-STATUS.md) dokumentiert die Laufzeitprüfungen und offenen Gates.
 
 **GD101 offline ausprobieren** geht unter **Hardware → ELM327 · GD101 über USB → Simulieren**. Dieser zweite Verbindungsweg zeigt die ELM-Kennung und die Versorgungsspannung. Die Windows-Suche öffnet keinen Anschluss. Erst die bestätigte Einzelprobe sendet ATI und bei gültiger Kennung ATRV. [Anleitung und CLI](docs/ELM327.md)

@@ -23,7 +23,7 @@ foreach($arch in ($WorkerArchitectures | Select-Object -Unique)) {
     $worker=Join-Path $stage "artifacts/probe-$arch"
     Run-Dotnet @('publish','src/AutoDiag.Cli','-c','Release','-r',"win-$arch",'--self-contained','true','-o',$worker)
 }
-Copy-Item -Path @('LICENSE','docs/LOCAL-PACKAGE.md','docs/FIRST-HARDWARE-TEST.md','docs/ELM327.md') -Destination $stage
+Copy-Item -Path @('LICENSE','docs/LOCAL-PACKAGE.md','docs/FIRST-HARDWARE-TEST.md','docs/ELM327.md','docs/GRA-CAPTURE.md') -Destination $stage
 $inventory=Join-Path $stage 'dependency-inventory.json'
 & dotnet package list --project AutoDiag.slnx --include-transitive --format json --output-version 1 > $inventory
 if($LASTEXITCODE -ne 0){throw 'Dependency inventory failed.'}
