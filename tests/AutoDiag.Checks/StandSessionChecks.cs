@@ -49,6 +49,33 @@ internal static class StandSessionChecks
         var power=new SupplyReview(ElmReading.Live,[new(null,11.79m,"voltage-out-of-range")],11.79m,11.79m,"");
         var low=second with {Supply=JsonSerializer.SerializeToElement(power,ReportJson.Options)};
         var warning=StandSessions.Review(low);
+        check(early.StopChecks is [{Slot:"A",Kind:"open-timeout",Probes.Length:0}] &&
+            early.Html().Contains("Fehlercode") && early.NextCheck.Contains("kein ECU-Befund"),"No vehicle conclusion from open timeout");
+        check(warning.StopChecks is [{Kind:"supply",Probes:[1]}] && warning.NextCheck.Contains("Versorgung"),"Low supply gets specific next check");
+        check(pair.StopChecks.Length==0 && pair.Html().Contains("Nur bei gemeldetem Ausfall (B)"),"Report contrasts without artificial stop");
+        var lowManual=b with {Gra=b.Gra! with {Context=b.Gra!.Context with {SupplyVolts=11.79m}}};
+        var manual=StandSessions.Review(a,lowManual);
+        check(manual.StopChecks is [{Slot:"B",Kind:"supply",Probes.Length:0}] && manual.B is {ManualVoltageStop:true,Supply.FirstStop:null} &&
+            manual.Html().Contains("11,79 V") && manual.B.Supply.Min==12.34m,"Manual low value distinct from normal adapter observation");
+        var release=StandSessions.Review(a with {Stop="communication"},lowManual with {Stop="release"});
+        check(release.StopChecks is [{Slot:"B",Kind:"release"},{Kind:"supply"},{Slot:"A",Kind:"communication"}] &&
+            release.Signals?.Changed==1 && release.NextCheck.Contains("nicht erneut öffnen") && !release.Html().Contains("Weiterleitung"),
+            "Release has priority across slots and retained offline evidence");
+        StandSession Recorded(string origin,params SupplyPoint[] points)=>second with
+            {Supply=JsonSerializer.SerializeToElement(new SupplyReview(origin,points,points.Min(p=>p.Volts),
+                points.Max(p=>p.Volts),""),ReportJson.Options)};
+        var multiple=StandSessions.Review(Recorded(ElmReading.Live,new(null,11.79m,"close-failed"),
+            new(null,null,"voltage-timeout"),new(null,null,"voltage-unsupported"),new(null,12.4m,"within-development-limits")));
+        check(multiple.StopChecks is [{Kind:"release",Probes:[1]},{Kind:"supply",Probes:[1]},{Kind:"voltage",Probes:[2,3]}],
+            "Do not lose low reading on failed release or erase a stop with later success");
+        foreach(var (state,kind) in new[]{("identity-invalid","identity"),("identity-timeout","identity"),
+            ("port-unavailable","port"),("unexpected-input","input"),("communication-error","communication"),
+            ("voltage-invalid","voltage"),("voltage-unavailable","voltage"),("api-mismatch","api")})
+        {
+            var origin=state is "api-mismatch" or "voltage-unavailable"?"hardware-probe":ElmReading.Live;
+            var review=StandSessions.Review(Recorded(origin,new SupplyPoint(null,null,state)));
+            check(review.StopChecks.Single().Kind==kind && review.A.Supply?.Min==null,"Specific offline follow-up for "+state);
+        }
         check(warning.A is {HasStop:true,Supply.FirstStop:1} && warning.NextCheck.Contains("Stopp"),"Voltage stop independent of manual field");
         var other=first with {Supply=JsonSerializer.SerializeToElement(power with {Source="hardware-probe"},ReportJson.Options)};
         check(StandSessions.Review(low,other).Findings.Any(s=>s.Contains("Adapterwege")),"Different voltage origins remain separate");

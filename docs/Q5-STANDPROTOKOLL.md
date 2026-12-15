@@ -27,6 +27,22 @@ Das Protokoll ist eine Offline-Funktion. Es führt keine Messung aus und erteilt
 - Ein manueller Abbruch und ein Stopp in der Spannungsreihe bleiben beide sichtbar. Spätere Werte belegen keine Freigabe. Bei gleicher gemeldeter Ausgangsstellung und unterschiedlicher Funktion erklärt die Stellung allein die Abweichung nicht. Der Schalter selbst kann damit weder bestätigt noch ausgeschlossen werden.
 - Ein einzelnes oder fehlendes GRA-Protokoll ergibt keinen Signalvergleich. Mit zwei passenden Aufnahmen gelten zusätzlich die Prüfungen des Signalmonitors. Ohne belegte Signaldefinitionen lassen sich keine Aussagen über die tatsächliche Übertragung an das Motorsteuergerät treffen.
 
+## Wenn der Versuch abbricht
+
+**Zuordnung prüfen** zeigt den wichtigsten Stopp zuerst. Buchstaben bezeichnen die gewählten Dateien, Probennummern die Reihenfolge innerhalb der jeweiligen Spannungsreihe. Eine rein manuelle Angabe hat keine Probennummer. Die Reihenfolge der Hinweise gibt an, was in den vorhandenen Unterlagen zuerst zu klären ist. Es wird kein neuer Versuch gestartet.
+
+| Befund | Nächster Schritt mit vorhandenen Daten |
+| --- | --- |
+| Anschlussfreigabe ungeklärt | Schließbefund und letzte protokollierte Phase prüfen. Anschluss nicht erneut öffnen. Prozessende allein belegt keine Freigabe. |
+| Versorgung unklar oder außerhalb 11,8–15,5 V | Quelle und Messzeit feststellen. Die aktuelle Versorgung bleibt vor einer weiteren Probe zu klären. |
+| API abweichend oder Timeout beim Öffnen | Gespeicherte Treiberzuordnung, letzte bestätigte Phase und Fehlercode prüfen. Der Öffnungsfehler sagt nichts über die Erreichbarkeit des Motorsteuergeräts aus. |
+| Port, Empfang, ATI oder Spannungsantwort auffällig | Im separaten ELM-Einzelbefund die betroffene Phase nachsehen. Fehlende Spannung offen lassen. |
+| Kommunikation abgebrochen | Die letzte bestätigte Antwort vom abgebrochenen Schritt trennen. |
+
+Ein fehlgeschlagener Abschluss mit 11,79 V ergibt zwei Prüfpunkte für dieselbe Probe. Ein späterer höherer Wert hebt keinen davon auf. Auch die manuelle GRA-Spannung wird gesondert angezeigt. Sie bleibt außerhalb von Minimum, Maximum und Messzeiten der Adapterreihe. Eine manuelle Angabe außerhalb des Prüfbereichs erzeugt einen eigenen Warnhinweis, selbst wenn alle Adapterproben im Bereich liegen. Keine dieser historischen Angaben erteilt oder entzieht eine aktuelle Hardwarefreigabe.
+
+Bei zwei GRA-Aufnahmen bleiben [Gegenbefunde](GRA-ZYKLEN.md) auch bei einem Stopp einsehbar. Das Standprotokoll gibt zuerst den offenen Stopp aus. Der separat geöffnete Signalmonitor wertet nur die GRA-Dateien aus. Im JSON von `stand-session review` stehen die Hinweise unter `stopChecks` mit `slot`, `kind`, `probes` und `action`. Die Eingabedatei bleibt im Format v1.
+
 ## CLI im entpackten Paket
 
 ```powershell

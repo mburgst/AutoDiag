@@ -89,12 +89,14 @@ $logB = Join-Path $logDir 'session-B.json'
 Invoke-OfflineCheck 'stand-session-pair' ($cli + @('stand-session','review',$logA,$logB))
 $sessions = Get-Content -Raw -LiteralPath (Join-Path $logDir 'stand-session-pair.stdout.txt') | ConvertFrom-Json
 if ($sessions.source -ne 'simulation' -or $sessions.signals.changed -ne 1 -or $sessions.b.reportedCruise -ne 'failed') { throw 'Stand session pair failed.' }
+if ($sessions.signals.plan.contrasts[0].pattern -ne 'failed-only' -or $sessions.signals.plan.contrasts[0].failedSlot -ne 'B' -or $sessions.stopChecks.Count -ne 0) { throw 'SET contrast lost.' }
 Invoke-OfflineCheck 'stand-session-html' ($cli + @('stand-session','html',$logA,$logB,(Join-Path $logDir 'pair.html')))
 $manual = Join-Path $logDir 'manual-session.json'
 Invoke-OfflineCheck 'stand-session-create' ($cli + @('stand-session','create',[guid]::NewGuid().ToString('N'),'Start1','-','on','unknown','open-timeout','-','-','-',$manual))
 Invoke-OfflineCheck 'stand-session-abort' ($cli + @('stand-session','review',$manual))
 $abort = Get-Content -Raw -LiteralPath (Join-Path $logDir 'stand-session-abort.stdout.txt') | ConvertFrom-Json
 if (!$abort.a.hasStop -or $null -ne $abort.a.supply -or $null -ne $abort.a.ignitionUtc) { throw 'Timeout record lost or missing data fabricated.' }
+if ($abort.stopChecks[0].kind -ne 'open-timeout' -or $abort.stopChecks[0].probes.Count -ne 0) { throw 'Opening timeout not isolated.' }
 Invoke-OfflineCheck 'stand-session-reject-mixed' ($cli + @('stand-session','review',$manual,$logB)) 1
 Invoke-OfflineCheck 'elm-lab' ($cli + @('elm-lab','suite'))
 $elmAnswer = Join-Path $logDir 'elm-answer.json'

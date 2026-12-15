@@ -66,7 +66,8 @@ public sealed partial class MainViewModel
             return "A   "+Line(r.A)+(r.B==null?"":"\nB   "+Line(r.B));
         }
     }
-    public string LogFindings=>LogReview is {} r?string.Join("\n",r.Findings.Append(r.NextCheck)):"";
+    public string LogFindings=>LogReview is {} r
+        ? string.Join("\n",r.StopChecks.Skip(1).Select(c=>c.Summary).Concat(r.Findings).Prepend(r.NextCheck)):"";
 
     public ICommand LogNowCommand {get;private set;}=null!;
     public ICommand LogPreviewCommand {get;private set;}=null!;

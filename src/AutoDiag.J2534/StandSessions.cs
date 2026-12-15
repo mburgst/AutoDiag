@@ -22,7 +22,9 @@ public sealed record StandObservation(string CycleId,string? IgnitionUtc,string 
         "open-timeout"=>"Zeitüberschreitung beim Öffnen","communication"=>"Kommunikationsabbruch",
         "supply"=>"Versorgung unklar","release"=>"Adapterfreigabe ungeklärt",_=>"kein Stopp eingetragen"
     };
-    public bool HasStop=>Stop!="none" || Supply?.FirstStop!=null;
+    public decimal? ManualGraVolts { get; init; }
+    public bool ManualVoltageStop=>GraFollowUp.OutsideSupplyRange(ManualGraVolts);
+    public bool HasStop=>Stop!="none" || Supply?.FirstStop!=null || ManualVoltageStop;
     public string Summary=>$"{CycleId}   ·   Zündung {IgnitionUtc??"Zeit unbekannt"}\n"+
         $"Hebel vorher {Lever}   ·   GRA {Function}   ·   {StopText}\n"+
         (Supply==null?"Keine Spannungsreihe":Supply.Label+" · "+Supply.Summary+"\n"+
@@ -35,6 +37,7 @@ public sealed record StandObservation(string CycleId,string? IgnitionUtc,string 
 public sealed record StandSessionReview(string Source,string? VehicleProfileId,StandObservation A,StandObservation? B,
     GraCycleComparison? Signals,string[] Findings,string NextCheck)
 {
+    public required StandStopCheck[] StopChecks { get; init; }
     public string Schema=>"autodiag.stand-session-review.v1";
     public string Label=>Source=="simulation"?"SIMULATION":"OFFLINE · manuell zugeordnet · ungeprüft";
     public string Limit=>"Reihenfolge nach Auswahl. Profil und Zündwechsel laut Angabe. Keine bestätigte Fahrzeugidentität, Ursache oder Live-Freigabe.";
@@ -62,12 +65,14 @@ public sealed record StandSessionReview(string Source,string? VehicleProfileId,S
             sheet.Text("Revision · "+entry.Revision);
         }
         sheet.Heading("Auswertung");
-        foreach(var finding in Findings)sheet.Text(finding);
         sheet.Text(NextCheck);
+        foreach(var check in StopChecks.Skip(1))sheet.Text(check.Summary);
+        foreach(var finding in Findings)sheet.Text(finding);
         if(Signals is {} comparison)
         {
             sheet.Heading($"GRA · {comparison.Plan.Complete} von {comparison.Plan.Planned} geplanten Spuren vergleichbar");
-            sheet.Text(comparison.NextCheck);
+            if(StopChecks.Length==0)sheet.Text(comparison.NextCheck);
+            else sheet.Text("Nur gespeicherte Signalbefunde. Stopp bleibt bestehen.");
             foreach(var item in comparison.Plan.Open)sheet.Text("□ "+item);
         }
         sheet.Text(Limit);
@@ -167,7 +172,8 @@ public static class StandSessions
         if(start!=null && Times(supply,gra).Any(t=>t<start))
             throw new InvalidDataException("Eine zugeordnete Messung liegt vor der angegebenen Zündzeit.");
         string revision=Convert.ToHexString(SHA256.HashData(JsonSerializer.SerializeToUtf8Bytes(session,Options)));
-        return new(session.CycleId,session.IgnitionUtc,session.LeverBefore,session.ReportedCruise,session.Stop,session.Note,supply,gra,revision);
+        return new(session.CycleId,session.IgnitionUtc,session.LeverBefore,session.ReportedCruise,session.Stop,session.Note,supply,gra,revision)
+            {ManualGraVolts=session.Gra?.Context.SupplyVolts};
     }
 
     public static StandSessionReview Review(StandSession first,StandSession? second=null)
@@ -207,17 +213,22 @@ public static class StandSessions
         foreach(var (slot,item) in new[]{("A",a),("B",b)})
         {
             if(item==null)continue;
-            if(item.HasStop)findings.Add($"{slot} · Stopp dokumentiert. "+(item.Stop=="none"?"":item.StopText+". ")+
-                (item.Supply?.FirstStop is {} n?$"Spannungsreihe ab Probe {n} prüfen.":""));
+            if(item.Stop!="none")findings.Add($"{slot} · Manuell dokumentiert · {item.StopText}.");
+            if(item.Supply?.FirstStop!=null)findings.Add($"{slot} · {item.Supply.NextCheck}");
+            if(item.ManualGraVolts is {} volts)
+                findings.Add($"{slot} · GRA-Angabe (manuell) · {volts.ToString(CultureInfo.GetCultureInfo("de-DE"))} V"+
+                    (item.ManualVoltageStop?" · Stopp außerhalb 11,8–15,5 V.":""));
             if(item.IgnitionUtc==null || item.Supply?.MissingTimes>0 || item.Gra is {CapturedUtc:null})
                 findings.Add($"{slot} · Zeitangaben unvollständig. Zeitliche Zuordnung nur laut Angabe.");
             if(item.Supply?.TimeConflict==true)findings.Add($"{slot} · Zeitfolge der Einzelproben prüfen.");
             if(item.Supply==null)findings.Add($"{slot} · Versorgung nicht durch eine Messreihe dokumentiert.");
         }
-        string next=a.HasStop || b?.HasStop==true?"Stopp zuerst klären. Keine automatische Wiederholung oder Freigabe.":
+        if(signals!=null)findings.AddRange(signals.Plan.Contrasts.Select(c=>c.Finding));
+        var checks=StandStopPlan.Build(a,b);
+        string next=checks.Length>0?"Stopp · "+checks[0].Summary+" Keine automatische Wiederholung oder Freigabe.":
             signals?.NextCheck??(b==null?"Für die Gegenprobe einen getrennten Zündzyklus mit eigenen Angaben sichern.":
             "Verfügbarkeit passender GRA-Aufnahmen für beide Zyklen klären.");
-        return new(first.Source,first.VehicleProfileId,a,b,signals,findings.ToArray(),next);
+        return new(first.Source,first.VehicleProfileId,a,b,signals,findings.ToArray(),next){StopChecks=checks};
     }
 
     public static StandSession Example(string slot)
