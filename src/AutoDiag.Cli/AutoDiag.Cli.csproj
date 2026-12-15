@@ -1,1 +1,11 @@
-<Project Sdk="Microsoft.NET.Sdk"><PropertyGroup><OutputType>Exe</OutputType></PropertyGroup><ItemGroup><ProjectReference Include="../AutoDiag.Core/AutoDiag.Core.csproj"/><ProjectReference Include="../AutoDiag.J2534/AutoDiag.J2534.csproj"/></ItemGroup><ItemGroup><ProjectReference Include="../AutoDiag.History/AutoDiag.History.csproj"/></ItemGroup></Project>
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../AutoDiag.Core/AutoDiag.Core.csproj" />
+    <ProjectReference Include="../AutoDiag.J2534/AutoDiag.J2534.csproj" />
+    <ProjectReference Include="../AutoDiag.History/AutoDiag.History.csproj" />
+    <PackageReference Include="System.IO.Ports" Version="10.0.0" />
+  </ItemGroup>
+</Project>

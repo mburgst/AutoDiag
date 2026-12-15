@@ -22,7 +22,7 @@ public static class ProbeWorker
     {
         if(timeout<=TimeSpan.Zero||timeout>TimeSpan.FromMinutes(2))throw new ArgumentOutOfRangeException(nameof(timeout));
         var values=args.ToArray();
-        var category=values.Any(x=>x is "driver-check")?OperationCategory.DriverInspection:values.Any(x=>x is "probe" or "_probe-worker")?OperationCategory.AdapterProbe:values.Any(x=>x is "engine-uds" or "_engine-uds-worker")?OperationCategory.EngineUds:values.Any(x=>x is "obd-route" or "obd-snapshot" or "obd-faults" or "_route-worker" or "_obd-worker" or "_fault-worker")?OperationCategory.StandardObd:OperationCategory.OtherWorker;
+        var category=values.Any(x=>x is "driver-check")?OperationCategory.DriverInspection:values.Any(x=>x is "probe" or "_probe-worker" or "_elm-worker")?OperationCategory.AdapterProbe:values.Any(x=>x is "engine-uds" or "_engine-uds-worker")?OperationCategory.EngineUds:values.Any(x=>x is "obd-route" or "obd-snapshot" or "obd-faults" or "_route-worker" or "_obd-worker" or "_fault-worker")?OperationCategory.StandardObd:OperationCategory.OtherWorker;
         var watch=Stopwatch.StartNew();var outcome=OperationOutcome.Failed;
         string? runId=OperationalLog.Enabled?Guid.NewGuid().ToString("N"):null;
         void Journal(StageState state){if(runId is null)return;try{WorkerStageJournal.Append(WorkerStageJournal.DirectoryPath,runId,WorkerStage.Process,state);}catch(Exception ex) when(ex is IOException or UnauthorizedAccessException or System.Security.SecurityException){}}
@@ -58,7 +58,7 @@ public static class ProbeWorker
                 finally{_ = drains.ContinueWith(t=>{_ = t.Exception;},CancellationToken.None,TaskContinuationOptions.OnlyOnFaulted|TaskContinuationOptions.ExecuteSynchronously,TaskScheduler.Default);}
                 if(ex is OperationCanceledException){
                     if(cancel.IsCancellationRequested)throw new OperationCanceledException("Worker abgebrochen. Adapter manuell prüfen und neu verbinden."+RunSuffix(),ex,cancel);
-                    throw new TimeoutException("J2534-Worker Timeout. Nicht automatisch erneut versuchen; Adapterzustand prüfen."+RunSuffix(),ex);
+                    throw new TimeoutException("Adapter-Worker Timeout. Nicht automatisch erneut versuchen; Adapterzustand prüfen."+RunSuffix(),ex);
                 }
                 throw;
             }

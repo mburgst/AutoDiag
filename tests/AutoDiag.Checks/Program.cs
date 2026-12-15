@@ -6,6 +6,7 @@ if(args.Length==1&&args[0]=="--worker-fixture-echo"){Console.Write("fixture-ok")
 if(args.Length==1&&args[0]=="--worker-fixture-hang"){Thread.Sleep(10000);return;}
 if(args.Length==1&&args[0]=="--worker-fixture-large"){Console.Write(new string('x',2*1024*1024+1));return;}
 void Assert(bool condition,string message){if(!condition)throw new Exception(message);Console.WriteLine("PASS: "+message);}
+ElmChecks.Run(Assert);
 CruiseSession Full(Scenario s){var x=new CruiseSession(s);foreach(var step in CruiseSession.Steps)x.Capture(step.Id);return x;}
 Assert(new CruiseSession(Scenario.Healthy).Results.All(x=>x.Observation==Observation.NotTested),"Initial state not tested");
 Assert(Full(Scenario.Healthy).Results.All(x=>x.Observation==Observation.Changed),"Healthy demo changes");
@@ -998,6 +999,9 @@ Assert(VirtualAdapterLab.Run("foreign-positive").Reads == 3, "Wrong envelope and
 Assert(VirtualAdapterLab.Run("positive").Evidence!.SupportedPids.SequenceEqual(new[]{"05","20"}), "Bitmap decoded through shared loop");
 var workerStatusFixture = ReportJson.Serialize(new {version=AppVersion.Value,architecture="X86",nativeMessageSize=4152,mode="read-only-development"});
 WorkerCompatibility.Validate(workerStatusFixture,"x86");
+WorkerCompatibility.Validate(workerStatusFixture.Insert(1,"\"elm327\":true,"),"x86",requireElm:true);
+Reject(()=>WorkerCompatibility.Validate(workerStatusFixture,"x86",requireElm:true),"Legacy worker cannot handle ELM327");
+Assert(NavigationCatalog.Search("ELM327").Single().Index==4 && NavigationCatalog.Search("ATRV").Single().Index==4,"ELM327 and ATRV lead to hardware");
 Reject(()=>WorkerCompatibility.Validate(workerStatusFixture,"x64"),"Mismatched worker architecture");
 Reject(()=>WorkerCompatibility.Validate(workerStatusFixture.Replace(AppVersion.Value,"0.0.0"),"x86"),"Mismatched worker version");
 Reject(()=>WorkerCompatibility.Validate(workerStatusFixture.Replace("4152","4151"),"x86"),"Mismatched worker layout");

@@ -17,6 +17,18 @@ Invoke-OfflineCheck 'build' @('build','AutoDiag.slnx','-c','Release','--no-resto
 Invoke-OfflineCheck 'checks' @('run','--project','tests/AutoDiag.Checks','-c','Release','--no-build')
 $cli = @('run','--project','src/AutoDiag.Cli','-c','Release','--no-build','--')
 Invoke-OfflineCheck 'adapter-lab' ($cli + @('adapter-lab','suite'))
+Invoke-OfflineCheck 'elm-lab' ($cli + @('elm-lab','suite'))
+$elm = Get-Content -Raw -LiteralPath (Join-Path $logDir 'elm-lab.stdout.txt') | ConvertFrom-Json
+$low = $elm.runs | Where-Object scenario -eq 'low'
+if ($elm.source -ne 'simulation' -or $elm.total -ne 11 -or $elm.passed -ne $elm.total -or
+    $low.result.voltage -ne 11.79 -or !$low.result.stop -or $low.result.state -ne 'voltage-out-of-range') {
+    throw 'ELM327 simulation or low voltage check failed.'
+}
+Invoke-OfflineCheck 'elm-requires-consent' ($cli + @('elm-probe','COM99',('A' * 64))) 1
+$deniedElm = Get-Content -Raw -LiteralPath (Join-Path $logDir 'elm-requires-consent.stderr.txt') | ConvertFrom-Json
+if ($deniedElm.type -ne 'ArgumentException' -or $deniedElm.error -notlike '*--confirm-stationary*') {
+    throw 'ELM327 consent check failed.'
+}
 Invoke-OfflineCheck 'lifecycle-lab' ($cli + @('lifecycle-lab','suite'))
 Invoke-OfflineCheck 'probe-lab' ($cli + @('probe-lab','suite'))
 $lab = Get-Content -Raw -LiteralPath (Join-Path $logDir 'probe-lab.stdout.txt') | ConvertFrom-Json
