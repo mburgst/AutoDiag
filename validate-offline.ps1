@@ -19,6 +19,17 @@ Invoke-OfflineCheck 'checks' @('run','--project','tests/AutoDiag.Checks','-c','R
 $tfm = ([xml](Get-Content -Raw -LiteralPath 'Directory.Build.props')).Project.PropertyGroup.TargetFramework
 $cli = @(Join-Path $PSScriptRoot "src/AutoDiag.Cli/bin/Release/$tfm/AutoDiag.Cli.dll")
 if (-not (Test-Path -LiteralPath $cli[0] -PathType Leaf)) { throw 'Release CLI missing after solution build.' }
+foreach ($way in 'j2534','elm') {
+    Invoke-OfflineCheck "worker-check-$way" ($cli + @('worker-check',$way))
+    $startup = Get-Content -Raw -LiteralPath (Join-Path $logDir "worker-check-$way.stdout.txt") | ConvertFrom-Json
+    $expectedMode = if ($way -eq 'elm') { 'ELM327' } else { 'J2534' }
+    if ($startup.schema -ne 'autodiag.worker-startup.v1' -or $startup.source -ne 'offline-worker-status' -or
+        $startup.mode -ne $expectedMode -or $startup.state -ne 'compatible' -or !$startup.compatible -or
+        $startup.timeoutSeconds -ne 10 -or $null -eq $startup.elapsedMs -or $startup.elapsedMs -lt 0) {
+        throw "Unexpected worker startup report for $way. Private logs: $logDir"
+    }
+}
+Invoke-OfflineCheck 'worker-check-reject-extra' ($cli + @('worker-check','elm','extra')) -ExpectedExit 1
 Invoke-OfflineCheck 'adapter-lab' ($cli + @('adapter-lab','suite'))
 Invoke-OfflineCheck 'gra-lab' ($cli + @('gra-lab','suite'))
 $gra = Get-Content -Raw -LiteralPath (Join-Path $logDir 'gra-lab.stdout.txt') | ConvertFrom-Json

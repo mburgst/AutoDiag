@@ -25,6 +25,17 @@ internal static class StandChecks
         var probe=new ProbeResult("hardware-probe","fixture","fw","v","04.04","synthetic fixture",11.799,"ok")
             {DriverSha256=binding.Sha256,VoltageUtc=utc};
         var a=history.Append(binding,probe);
+        check(a.FirstStop==1 && !ReportJson.Serialize(a).Contains("firstStop"),
+            "Live stop retains the storage contract and uses unrounded voltage");
+        var afterStop=new SupplyHistory();
+        afterStop.Append(binding,probe);
+        var later=afterStop.Append(binding,probe with{SupplyVoltage=12.5,VoltageUtc=utc.AddSeconds(5)});
+        check(later.FirstStop==1 && SupplyReplay.FromSeries(later).FirstStop==later.FirstStop,
+            "A later normal voltage cannot clear an earlier stop");
+        afterStop.Clear();
+        check(afterStop.Append(binding,probe with{SupplyVoltage=12.5}).FirstStop==null,"Explicit series reset isolates subsequent measurements");
+        check(new SupplyHistory().Append(binding,probe with{ApiVersion="03.00",SupplyVoltage=12.5}).FirstStop==1,
+            "In-range voltage does not hide an unexpected API");
         check(a.Min==11.799m && a.Points[0].State=="voltage-out-of-range" && a.Summary.Contains("11,799 V"),
             "No rounding into J2534 range");
         var missing=probe with{SupplyVoltage=null,VoltageStatus="unsupported",VoltageUtc=null};
@@ -58,6 +69,8 @@ internal static class StandChecks
         Invalid(()=>history.Append(port,elm),"Synthetic ELM reading stays isolated");
         var fixture=elm with {Source=ElmReading.Live,Port=port.Port,VoltageUtc=utc};
         var c=history.Append(port,fixture);
+        check(c.FirstStop==null && new SupplyHistory().Append(port,fixture with{Closed=false}).FirstStop==1,
+            "Failed ELM release remains a stop even with normal voltage");
         check(SupplyReplay.FromSeries(c) is {Origin:ElmReading.Live,Source:"offline-unverified",Min:12.56m},
             "Direct ELM copy remains separate offline evidence");
         check(c.Points.Length==1 && c.Min==12.56m && c.Points[0].Utc==utc,"Connection switch isolates series");

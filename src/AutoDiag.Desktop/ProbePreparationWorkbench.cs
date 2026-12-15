@@ -7,9 +7,9 @@ public sealed partial class MainViewModel
     private sealed record ProbePreparation(ProbeDriverBinding Binding,string WorkerPath);
     private ProbePreparation? _probePreparation;
 
-    public bool CanConfirmProbe=>HardwareIdle&&!ElmMode&&_probePreparation is not null;
+    public bool CanConfirmProbe=>HardwareIdle&&!SupplyStopped&&!ElmMode&&_probePreparation is not null;
     public bool CanStartProbe=>CanConfirmProbe&&ConfirmHardware;
-    public string ProbePreparationStatus=>_probePreparation is null
+    public string ProbePreparationStatus=>SupplyStopped?"Stopp in der aktuellen Messreihe. Keine weitere Adapterprobe.":_probePreparation is null
         ?"Für die Adapterprobe zuerst die ausgewählte registrierte DLL statisch prüfen."
         :"Treiber und SHA-256 sind für diese Auswahl vorgemerkt. Die Adapterprobe braucht deine Bestätigung.";
 

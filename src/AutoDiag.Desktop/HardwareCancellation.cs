@@ -14,6 +14,7 @@ public sealed partial class MainViewModel
     private string _hardwareOperationInfo="Kein aktiver Worker. Stage-Journal optional über AUTODIAG_OPERATION_LOG=1.";
     public string HardwareOperationInfo{get=>_hardwareOperationInfo;private set{_hardwareOperationInfo=value;Notify();}}
     private void InitializeHardwareCancellation(){
+        TestStartupCommand=new ActionCommand(async _=>await TestStartup());
         CancelHardwareCommand=new ActionCommand(_=>RequestHardwareCancellation());
         LifecycleSuiteCommand=new ActionCommand(_=>{
             var runs=VirtualLifecycleLab.Suite();
@@ -22,7 +23,16 @@ public sealed partial class MainViewModel
     }
     private void BeginHardware(){_standStop=null;ResetStandDemo();_hardwareCancellation=new();HardwareOperationInfo="Worker läuft. Abbruch möglich; keine automatische Wiederholung.";HardwareBusy=true;}
     private void EndHardware(){_hardwareCancellation?.Dispose();_hardwareCancellation=null;HardwareBusy=false;}
-    public void RequestHardwareCancellation(){if(!CanCancelHardware)return;_hardwareCancellation!.Cancel();InvalidateHardware();ClearProbePreparation();HardwareOperationInfo="Abbruch angefordert. Prozessende abwarten; Adapter anschließend manuell prüfen und neu verbinden.";Notify(nameof(CanCancelHardware));}
+    public void RequestHardwareCancellation()
+    {
+        if(!CanCancelHardware)return;
+        _hardwareCancellation!.Cancel();
+        InvalidateHardware();
+        ClearProbePreparation();
+        HardwareOperationInfo=_statusOnly?"Statusprüfung wird abgebrochen. Prozessende abwarten.":
+            "Abbruch angefordert. Prozessende abwarten; Adapter anschließend manuell prüfen und neu verbinden.";
+        Notify(nameof(CanCancelHardware));
+    }
     private void LockHardware()
     {
         _hardwareLocked=true;
@@ -31,6 +41,13 @@ public sealed partial class MainViewModel
         NotifyElmControls();
     }
     private void HandleHardwareFailure(Exception ex){
+        if(ex is WorkerStatusException status)
+        {
+            InvalidateStartup();
+            HardwareOperationInfo=StartupText="Stopp vor dem angeforderten Schritt · "+status.Result.Summary;
+            _standStop=StartupText;
+            return;
+        }
         _standStop=ex.Message.Contains("PassThruOpen: J2534-Status 0x00000009",StringComparison.Ordinal)
             ? StandTestLab.OpenTimeoutAdvice : "Stopp · "+ex.Message;
         InvalidateHardware();ClearProbePreparation();

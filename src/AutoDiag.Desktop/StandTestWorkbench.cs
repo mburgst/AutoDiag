@@ -28,6 +28,7 @@ public sealed partial class MainViewModel
     internal SupplyReview? CurrentSupply { get; private set; }
     public string SupplySummary => CurrentSupply?.Summary ?? "";
     public bool HasSupply => CurrentSupply != null;
+    private bool SupplyStopped => CurrentSupply?.FirstStop!=null;
     public string SupplyFileStatus { get=>_supplyFileStatus; internal set { _supplyFileStatus=value; Notify(); } }
     public ICommand StandDemoCommand { get; private set; } = null!;
     public ICommand ClearSupplyCommand { get; private set; } = null!;
@@ -73,6 +74,14 @@ public sealed partial class MainViewModel
         SupplyFileStatus="";
         Notify(nameof(SupplySummary));
         Notify(nameof(HasSupply));
+        if(SupplyStopped)
+        {
+            ConfirmHardware=false;
+            ConfirmStationary=false;
+            ElmConsent=false;
+        }
+        NotifyProbePreparation();
+        NotifyElmControls();
         SeriesChanged();
     }
 
@@ -90,7 +99,7 @@ public sealed partial class MainViewModel
         prepared.Binding == _probedBinding && prepared.Binding.DriverId==driver.Id &&
         prepared.Binding.LibraryPath==driver.LibraryPath;
 
-    public bool CanConfirmStationary => HardwareIdle && ProbeAccepted && _lastFaultReport == null;
+    public bool CanConfirmStationary => HardwareIdle && !SupplyStopped && ProbeAccepted && _lastFaultReport == null;
     public bool CanQueryRoute => CanConfirmStationary && ConfirmStationary && _routeDriverId == null;
     public bool CanQuerySnapshot => CanConfirmStationary && ConfirmStationary &&
         _routeDriverId == _probedBinding?.DriverId && _snapshotDriverId == null;
@@ -109,6 +118,9 @@ public sealed partial class MainViewModel
         {
             if (HardwareLocked) return "Stopp · Freigabe des Adapters ungeklärt. Adapter prüfen und Anwendung neu starten.";
             if (HardwareBusy) return "Prüfung läuft · Auf Abschluss warten. Keine automatische Wiederholung.";
+            if (CurrentSupply?.FirstStop is {} stop)
+                return $"Stopp bei Probe {stop}. "+(_standStop==null?"":_standStop+" ")+
+                    "Ursache klären, Messreihe sichern und vor einer neuen Prüfung bewusst zurücksetzen.";
             if (_standStop != null) return _standStop;
             if (ElmMode) return "ELM327 · Nur Kennung und Spannung. Eine Einzelmessung bestätigt keine stabile Versorgung.";
             if (SelectedDriver == null) return "1 · Andere Diagnoseprogramme schließen. Treiber suchen und den registrierten J2534-Treiber auswählen.";

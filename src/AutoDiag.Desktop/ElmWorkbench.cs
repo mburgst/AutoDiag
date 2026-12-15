@@ -24,6 +24,7 @@ public sealed partial class MainViewModel
         {
             if (!HardwareIdle || value is not (0 or 1) || value == _connectionIndex) return;
             _connectionIndex = value;
+            ResetStartup();
             ResetSupply();
             ClearProbePreparation();
             SetProbeResponse(null);
@@ -52,7 +53,7 @@ public sealed partial class MainViewModel
         }
     }
 
-    public bool CanConfirmElm => ElmMode && HardwareIdle && _elmPort != null && ElmPorts.Contains(_elmPort);
+    public bool CanConfirmElm => ElmMode && HardwareIdle && !SupplyStopped && _elmPort != null && ElmPorts.Contains(_elmPort);
     public bool ElmConsent
     {
         get => _elmConsent;
@@ -144,8 +145,7 @@ public sealed partial class MainViewModel
         ShowElm(null, read ? "Adapter wird geprüft …" : "Windows-Anschlüsse werden geprüft …");
         try
         {
-            var arch = new[] { "x64", "x86", "arm64" }.FirstOrDefault(a =>
-                File.Exists(Path.Combine(WorkerRoot, "probe-" + a, "AutoDiag.Cli.exe")));
+            var arch = ElmArchitecture(WorkerRoot);
             if (!OperatingSystem.IsWindows() || arch == null)
                 throw new IOException("Windows-Worker fehlt. Bitte das vollständige Windows-Paket verwenden.");
             var path = Path.Combine(WorkerRoot, "probe-" + arch, "AutoDiag.Cli.exe");

@@ -2,6 +2,12 @@ using AutoDiag.Core;
 using AutoDiag.History;
 using AutoDiag.J2534;
 // Child process fixtures only: no driver calls or vehicle access.
+if(args is ["status"])
+{
+    Console.Write(ReportJson.Serialize(new{version=AppVersion.Value,architecture="X86",nativeMessageSize=4152,
+        mode="read-only-development",pinnedEcu=true,hardwareProbe=true}));
+    return;
+}
 if(args.Length==1&&args[0]=="--worker-fixture-echo"){Console.Write("fixture-ok");return;}
 if(args.Length==1&&args[0]=="--worker-fixture-journal")
 {
@@ -1025,7 +1031,9 @@ Assert(VirtualAdapterLab.Run("foreign-positive").Reads == 3, "Wrong envelope and
 Assert(VirtualAdapterLab.Run("positive").Evidence!.SupportedPids.SequenceEqual(new[]{"05","20"}), "Bitmap decoded through shared loop");
 var workerStatusFixture = ReportJson.Serialize(new {version=AppVersion.Value,architecture="X86",nativeMessageSize=4152,mode="read-only-development"});
 WorkerCompatibility.Validate(workerStatusFixture,"x86");
-WorkerCompatibility.Validate(workerStatusFixture.Insert(1,"\"pinnedEcu\":true,"),"x86",requireEcuBinding:true);
+WorkerCompatibility.Validate(workerStatusFixture.Insert(1,"\"pinnedEcu\":true,\"hardwareProbe\":true,"),"x86",requireEcuBinding:true);
+Reject(()=>WorkerCompatibility.Validate(workerStatusFixture.Insert(1,"\"pinnedEcu\":true,\"hardwareProbe\":false,"),"x86",requireEcuBinding:true),
+    "Worker without J2534 probe capability rejected even with ECU binding");
 Reject(()=>WorkerCompatibility.Validate(workerStatusFixture,"x86",requireEcuBinding:true),"Pre-binding worker rejected for ECU handoff");
 Reject(()=>WorkerCompatibility.Validate(workerStatusFixture.Insert(1,"\"pinnedEcu\":false,"),"x86",requireEcuBinding:true),"Disabled ECU binding rejected");
 WorkerCompatibility.Validate(workerStatusFixture.Insert(1,"\"elm327\":true,"),"x86",requireElm:true);
@@ -1064,6 +1072,16 @@ using(var cancelled20=new CancellationTokenSource()){
 
 // Actual child-process tests when the .NET suite runs; no shell or adapter.
 var testExe20=Environment.ProcessPath??throw new InvalidOperationException("Test process path unavailable");
+var statusTest=WorkerCompatibility.InspectAsync(testExe20,"x86",CancellationToken.None,requireEcuBinding:true).GetAwaiter().GetResult();
+Assert(statusTest is {Compatible:true,Mode:"J2534",Source:"offline-worker-status",ElapsedMs:>=0,TimeoutSeconds:10},
+    "Fresh status-only test child is compatible without adapter access");
+var elmMismatch=WorkerCompatibility.InspectAsync(testExe20,"x86",CancellationToken.None,requireElm:true).GetAwaiter().GetResult();
+Assert(elmMismatch is {Compatible:false,State:"incompatible",Mode:"ELM327"},"ELM handshake rejected by J2534-only fixture");
+var absent=Path.Combine(Path.GetTempPath(),Guid.NewGuid().ToString("N"),"AutoDiag.Cli.exe");
+try{WorkerCompatibility.CheckAsync(absent,"x86",requireEcuBinding:true).GetAwaiter().GetResult();throw new Exception("Missing worker accepted");}
+catch(WorkerStatusException ex){Assert(ex.Result.State=="missing"&&!ex.Result.Compatible,"Missing worker is a startup problem before the adapter stage");}
+try{WorkerCompatibility.InspectAsync(absent,"x86",new CancellationToken(true)).GetAwaiter().GetResult();throw new Exception("Ignored cancellation");}
+catch(OperationCanceledException){Assert(true,"Pre-cancelled worker status remains cancelled");}
 string[] ChildArgs20(string flag)=>Path.GetFileNameWithoutExtension(testExe20).Equals("dotnet",StringComparison.OrdinalIgnoreCase)?[System.Reflection.Assembly.GetExecutingAssembly().Location,flag]:[flag];
 var echo20=ProbeWorker.RunAsync(testExe20,ChildArgs20("--worker-fixture-echo"),TimeSpan.FromSeconds(15)).GetAwaiter().GetResult();
 var journalTicket=new WorkerJournalRequest();

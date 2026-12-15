@@ -126,10 +126,23 @@
               <ComboBoxItem Content="ELM327 · GD101 über USB"/>
             </ComboBox>
           </Grid>
+          <ThemeVariantScope RequestedThemeVariant="Dark">
           <Border CornerRadius="10" Background="#17283D" Padding="16,12">
             <StackPanel Spacing="6">
               <TextBlock Text="GD101  ·  STANDTEST" Foreground="#A9CAE9" FontSize="12" FontWeight="SemiBold"/>
               <TextBlock Text="{Binding StandHint}" TextWrapping="Wrap" Foreground="White" FontWeight="SemiBold"/>
+              <Expander HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" Foreground="White">
+                <Expander.Header><TextBlock Text="Worker vorab offline prüfen" Foreground="White"/></Expander.Header>
+                <StackPanel Spacing="6">
+                  <TextBlock Text="Nur aus einem vertrauenswürdigen lokalen Paket starten. Prüft den Programmstart für den gewählten Weg ohne Adapterzugriff. Zeitlimit 10 s." Foreground="#BDD0E5" TextWrapping="Wrap"/>
+                  <TextBlock Text="{Binding StartupPath}" Foreground="#BDD0E5" TextWrapping="Wrap"/>
+                  <WrapPanel>
+                    <Button Command="{Binding TestStartupCommand}" IsEnabled="{Binding HardwareIdle}" Content="Worker-Status prüfen" Margin="0,0,6,0"/>
+                    <Button Command="{Binding CancelHardwareCommand}" IsEnabled="{Binding CanCancelHardware}" IsVisible="{Binding HardwareBusy}" Content="Abbrechen"/>
+                  </WrapPanel>
+                  <TextBlock Text="{Binding StartupText}" Foreground="White" TextWrapping="Wrap"/>
+                </StackPanel>
+              </Expander>
               <WrapPanel>
                 <Button Content="Q5-Standprotokoll" Command="{Binding OpenStandLogCommand}" IsEnabled="{Binding HardwareIdle}" Margin="0,0,8,4"/>
                 <Button Content="Gespeicherte Spannung unter Berichte prüfen" Command="{Binding NavigateCommand}" CommandParameter="5" IsEnabled="{Binding HardwareIdle}"/>
@@ -145,6 +158,7 @@
               </StackPanel>
             </StackPanel>
           </Border>
+          </ThemeVariantScope>
           <StackPanel IsVisible="{Binding ElmMode}" Spacing="10">
             <Border CornerRadius="10" Background="#17283D" Padding="16,12">
               <StackPanel Spacing="7">

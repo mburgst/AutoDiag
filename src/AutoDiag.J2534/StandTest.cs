@@ -7,6 +7,16 @@ namespace AutoDiag.J2534;
 public sealed record SupplyPoint(DateTimeOffset? Utc, decimal? Volts, string State);
 public sealed record SupplyReview(string Source, SupplyPoint[] Points, decimal? Min, decimal? Max, string Summary)
 {
+    [System.Text.Json.Serialization.JsonIgnore]
+    public int? FirstStop
+    {
+        get
+        {
+            int index=Array.FindIndex(Points,IsStop);
+            return index<0?null:index+1;
+        }
+    }
+    internal static bool IsStop(SupplyPoint point)=>point.State!="within-development-limits" || point.Volts is null or <11.8m or >15.5m;
     public string Schema => "autodiag.supply-review.v1";
     public void SaveNew(string path) => DiagnosticDossier.SaveNewText(path,ReportJson.Serialize(this));
 }
@@ -65,7 +75,7 @@ public sealed class SupplyHistory
         var label=source switch { "simulation"=>"SIMULATION", ElmReading.Live=>"ELM327", _=>"J2534" };
         var readings=points.TakeLast(4).Select(p =>
             (p.Utc is {} time ? $"{time:HH:mm:ss} " : "") + Volts(p.Volts) +
-            (p.State != "within-development-limits" || p.Volts is null or < 11.8m or > 15.5m ? " (Stopp)" : ""));
+            (SupplyReview.IsStop(p) ? " (Stopp)" : ""));
         string range=points.Count(p=>p.Volts!=null)>1 ? $" · Min {Volts(min)} · Max {Volts(max)}" : "";
         string count=points.Length==1 ? "1 Einzelprobe" : $"{points.Length} Einzelproben";
         return new(source,points,min,max,
