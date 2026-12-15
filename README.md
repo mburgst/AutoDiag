@@ -1,5 +1,9 @@
 # AutoDiag 0.9.26 — lokale Fahrzeugdiagnose-Workbench
 
+**Wo verbinde ich den GD101?** Oben **OBD-Adapter verbinden** anklicken. Beim ersten Einstieg öffnet sich die USB-Auswahl. **Anschlüsse suchen** zeigt passende Geräte unter Windows. Den eigenen GD101 auswählen, die einmalige Prüfung im Stand bestätigen und **Kennung und Spannung lesen** drücken. [Anleitung und Grenzen](docs/ELM327.md).
+
+**Was kann ich am Fahrzeug auslesen?** Über ELM327 nur Kennung und Spannung des Adapters. Unter **Hardware → J2534 · Windows-Treiber** gibt es nach erfolgreicher Vorprüfung experimentelle, einzeln freizugebende Standard-OBD-Abfragen. Die Live-Abfrage von Tempomathebel und Bremspedal am Q5 steht noch aus. Der Signalmonitor zeigt Simulationen oder gespeicherte Aufnahmen.
+
 **ELM327-Einzelbefund** · [Kennung, Spannung und Abschluss offline prüfen](docs/ELM327.md). Desktop und CLI lesen eine private Antwortdatei, gleichen Werte mit den empfangenen Bytes ab und erstellen auf Wunsch ein Prüfblatt. Das Standprotokoll kann den einzelnen Spannungspunkt direkt übernehmen.
 
 **Vor dem Anschließen** · [Worker offline prüfen](docs/GD101-STANDTEST.md) unter **Hardware**. Der Test misst den lokalen Start der gewählten AutoDiag-CLI und prüft ihre Statusantwort. Im entpackten Paket unterstützt die CLI `worker-check j2534` und `worker-check elm`. Das Ergebnis liefert keine Hardwarefreigabe.

@@ -1,5 +1,7 @@
 # AutoDiag · Standtest am Q5
 
+**Einstieg** · Oben **OBD-Adapter verbinden** oder auf der Übersicht **Zur Adapterprüfung** wählen. Die Schaltflächen öffnen die Vorbereitung. Für den ersten [USB-Adaptertest](ELM327.md) unter **ELM327 · GD101 über USB** auf **Anschlüsse suchen** klicken. Für den getrennten J2534-Weg rechts oben **J2534 · Windows-Treiber** auswählen. Vor einem Wechsel die bisherige Reihe sichern. Kein Weg startet beim Öffnen eine Geräteabfrage.
+
 Über **Q5-Standprotokoll** öffnet sich die [digitale Erfassung](Q5-STANDPROTOKOLL.md) unter Berichte. Auch ein Abbruch vor dem ersten Messwert lässt sich dort dokumentieren. Ausstehende Bestätigungen werden beim Seitenwechsel zurückgesetzt.
 
 Das [Standprotokoll zum Ausdrucken](Q5-STANDPROTOKOLL.html) enthält Platz für einen Zündzyklus, die beobachtete Tempomatfunktion und den letzten tatsächlich ausgeführten Schritt. Unbekannte Werte offen lassen. Die Stellung EIN am Hebel belegt keine funktionierende Regelung.

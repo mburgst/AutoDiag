@@ -2,6 +2,8 @@
 
 ## Nach v0.9.26 — aktive Prioritäten
 
+- [GD101 direkt öffnen](ELM327.md) über die neue Schaltfläche in der Kopfleiste. Beim nächsten einzeln freigegebenen Standtest die tatsächliche USB-Auswahl, Anzeige der Adapterantwort und bestätigtes Schließen prüfen. Die Live-Erfassung von Hebel und Bremse bleibt offen.
+
 - [Standprotokoll](Q5-STANDPROTOKOLL.md) ordnet Abbrüche nach Prüfbedarf. Der [Signalvergleich](GRA-ZYKLEN.md) zeigt Auffälligkeiten im Ausfallzyklus und Gegenbefunde getrennt. Beim nächsten Termin die aktuelle Versorgung separat klären und pro Start Hebelstellung, tatsächlich bekannte Funktion und eventuellen Abbruch dokumentieren. Für die spätere Signalprüfung fehlen weiterhin bestätigte Kennungen, Routen und unabhängige Definitionen.
 
 - [ELM327-Einzelbefund](ELM327.md) mit Offline-Prüfung, privatem Prüfblatt und Übernahme in die Standdokumentation. Beim nächsten ausdrücklich genehmigten Versuch zuerst die Originalantwort sichern. Wenn keine gültige Spannung vorliegt oder das Schließen ungeklärt bleibt, die erfassten Phasen getrennt beurteilen. Kein automatischer Wechsel zu J2534.
