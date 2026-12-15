@@ -35,6 +35,7 @@ public sealed partial class MainViewModel
     private void InitializeStand()
     {
         InitializeArchive();
+        InitializeStandLog();
         StandDemoCommand=new ActionCommand(_=>
         {
             if (!HardwareIdle) return;

@@ -61,6 +61,22 @@ $series = Get-Content -Raw -LiteralPath (Join-Path $logDir 'supply-review.stdout
 if ($series.source -ne 'simulation' -or $series.firstStop -ne 2 -or $series.gaps -ne 1 -or $series.min -ne 11.79) { throw 'Voltage replay failed.' }
 Invoke-OfflineCheck 'supply-html' ($cli + @('supply-review',$seriesFile,$seriesHtml))
 if ((Get-Content -Raw -LiteralPath $seriesHtml) -notmatch '11,79 V') { throw 'Voltage test sheet failed.' }
+foreach ($slot in 'A','B') {
+    Invoke-OfflineCheck "stand-session-$slot" ($cli + @('stand-session','sample',$slot))
+    Get-Content -Raw -LiteralPath (Join-Path $logDir "stand-session-$slot.stdout.txt") | Set-Content -Encoding utf8 -LiteralPath (Join-Path $logDir "session-$slot.json")
+}
+$logA = Join-Path $logDir 'session-A.json'
+$logB = Join-Path $logDir 'session-B.json'
+Invoke-OfflineCheck 'stand-session-pair' ($cli + @('stand-session','review',$logA,$logB))
+$sessions = Get-Content -Raw -LiteralPath (Join-Path $logDir 'stand-session-pair.stdout.txt') | ConvertFrom-Json
+if ($sessions.source -ne 'simulation' -or $sessions.signals.changed -ne 1 -or $sessions.b.reportedCruise -ne 'failed') { throw 'Stand session pair failed.' }
+Invoke-OfflineCheck 'stand-session-html' ($cli + @('stand-session','html',$logA,$logB,(Join-Path $logDir 'pair.html')))
+$manual = Join-Path $logDir 'manual-session.json'
+Invoke-OfflineCheck 'stand-session-create' ($cli + @('stand-session','create',[guid]::NewGuid().ToString('N'),'Start1','-','on','unknown','open-timeout','-','-','-',$manual))
+Invoke-OfflineCheck 'stand-session-abort' ($cli + @('stand-session','review',$manual))
+$abort = Get-Content -Raw -LiteralPath (Join-Path $logDir 'stand-session-abort.stdout.txt') | ConvertFrom-Json
+if (!$abort.a.hasStop -or $null -ne $abort.a.supply -or $null -ne $abort.a.ignitionUtc) { throw 'Timeout record lost or missing data fabricated.' }
+Invoke-OfflineCheck 'stand-session-reject-mixed' ($cli + @('stand-session','review',$manual,$logB)) 1
 Invoke-OfflineCheck 'elm-lab' ($cli + @('elm-lab','suite'))
 $elm = Get-Content -Raw -LiteralPath (Join-Path $logDir 'elm-lab.stdout.txt') | ConvertFrom-Json
 $low = $elm.runs | Where-Object scenario -eq 'low'

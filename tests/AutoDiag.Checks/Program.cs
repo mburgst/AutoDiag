@@ -11,6 +11,7 @@ GraChecks.Run(Assert);
 StandChecks.Run(Assert);
 GraCycleChecks.Run(Assert);
 TestSheetChecks.Run(Assert);
+StandSessionChecks.Run(Assert);
 CruiseSession Full(Scenario s){var x=new CruiseSession(s);foreach(var step in CruiseSession.Steps)x.Capture(step.Id);return x;}
 Assert(new CruiseSession(Scenario.Healthy).Results.All(x=>x.Observation==Observation.NotTested),"Initial state not tested");
 Assert(Full(Scenario.Healthy).Results.All(x=>x.Observation==Observation.Changed),"Healthy demo changes");

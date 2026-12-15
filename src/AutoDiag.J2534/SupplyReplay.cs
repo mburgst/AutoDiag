@@ -16,7 +16,9 @@ public sealed record SupplyReplay(string Source,string Origin,SupplyObservation[
     public string Limit=>"Einzelproben ohne Fahrzeugkennung. Keine Aussage über die Zwischenzeit, Batteriezustand oder aktuelle Freigabe.";
     public string Label=>Origin switch { "simulation"=>"SIMULATION",ElmReading.Live=>"OFFLINE · ELM327 · ungeprüft",_=>"OFFLINE · J2534 · ungeprüft" };
     public static string Voltage(decimal? value)=>value is {} v ? v.ToString("0.00#",CultureInfo.GetCultureInfo("de-DE"))+" V":"unbekannt";
-    public string Summary=>$"{Points.Length} Proben · Min {Voltage(Min)} · Max {Voltage(Max)} · Lücken {Gaps} · Werte ohne Zeit {MissingTimes}";
+    public string Summary=>Points.Length==1
+        ? $"1 Probe · {Voltage(Points[0].Volts)} · Lücken {Gaps} · Werte ohne Zeit {MissingTimes}"
+        : $"{Points.Length} Proben · Min {Voltage(Min)} · Max {Voltage(Max)} · Lücken {Gaps} · Werte ohne Zeit {MissingTimes}";
 
     // Read the v1 envelope explicitly. Computed properties such as Schema cannot be validated by
     // deserializing straight into SupplyReview. Never display imported free-form summary text.
