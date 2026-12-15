@@ -1,5 +1,7 @@
 # AutoDiag 0.9.26 — lokale Fahrzeugdiagnose-Workbench
 
+**ELM327-Einzelbefund** · [Kennung, Spannung und Abschluss offline prüfen](docs/ELM327.md). Desktop und CLI lesen eine private Antwortdatei, gleichen Werte mit den empfangenen Bytes ab und erstellen auf Wunsch ein Prüfblatt. Das Standprotokoll kann den einzelnen Spannungspunkt direkt übernehmen.
+
 **Vor dem Anschließen** · [Worker offline prüfen](docs/GD101-STANDTEST.md) unter **Hardware**. Der Test misst den lokalen Start der gewählten AutoDiag-CLI und prüft ihre Statusantwort. Im entpackten Paket unterstützt die CLI `worker-check j2534` und `worker-check elm`. Das Ergebnis liefert keine Hardwarefreigabe.
 
 **Q5-Standtest dokumentieren** · [Digitales Standprotokoll](docs/Q5-STANDPROTOKOLL.md) unter **Berichte → Q5 · Standprotokoll und Gegenprobe**. Über **Zwei Starts simulieren** das unterschiedliche Verhalten bei gleicher Ausgangsstellung durchspielen. Eine vorhandene Spannungsreihe lässt sich über **Aktuelle Messreihe übernehmen** als feste Kopie zuordnen.

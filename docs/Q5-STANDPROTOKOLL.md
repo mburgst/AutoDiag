@@ -16,6 +16,8 @@ Das Protokoll ist eine Offline-Funktion. Es führt keine Messung aus und erteilt
 
 ## Was AutoDiag prüfen kann
 
+- **Spannung wählen** akzeptiert auch einen [ELM-Einzelbefund](ELM327.md) desselben Standtests. AutoDiag prüft die Antwortbytes und übernimmt genau einen Punkt mit Messzeit, soweit bekannt. Eine fehlende Spannung bleibt eine Lücke. Unbestätigtes Schließen nach erfolgreicher Öffnung hat als Stopp Vorrang. Den vollständigen ELM-Befund für die getrennte Beurteilung aufbewahren.
+
 - Die Momentaufnahme bleibt bei späteren Messungen unverändert. AutoDiag weist auf Änderungen hin und verwirft die Vorschau. Für eine neue Kopie erst **Momentaufnahme entfernen**. Ein Profilwechsel oder **Eingaben leeren** entfernt die Kopie aus dem Formular. Die ursprüngliche Messreihe unter Hardware bleibt separat. Vor jedem Fahrzeug- oder Zündwechsel sichern und dort zurücksetzen. Vor einem Wechsel des Verbindungswegs ebenfalls sichern.
 - **Timeout beim Öffnen** nur mit eindeutiger ursprünglicher Fehlermeldung zu PassThruOpen wählen. Bei einem Zeitlimit des Workers ohne dokumentierten Abschluss **Kommunikationsabbruch** wählen und die offene Phase in der Notiz festhalten. Das [Probenjournal](GD101-STANDTEST.md) bleibt eine separate private Datei.
 

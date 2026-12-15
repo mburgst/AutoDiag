@@ -1,5 +1,7 @@
 # Local Windows development package
 
+Für den GD101 nach einer ELM-Probe den [privaten Einzelbefund](ELM327.md) vor dem Wechsel zu J2534 sichern. Ein gespeicherter Einzelbefund lässt sich jederzeit ohne angeschlossenen Adapter auswerten.
+
 Das ZIP zuerst vollständig in einen neuen Ordner entpacken. Dann **AutoDiag.Desktop.exe → Hardware → Worker vorab offline prüfen**. Bei einem vertrauenswürdigen Paket lässt sich für jeden Weg die Statusabfrage vorab testen. Der [GD101-Leitfaden](GD101-STANDTEST.md) erklärt die Ergebnisse und die CLI-Befehle.
 
 Unter **Berichte → Q5 · Standprotokoll und Gegenprobe** zwei Starts simulieren oder einen einzelnen Standtest dokumentieren. [Digitales Standprotokoll](Q5-STANDPROTOKOLL.md).

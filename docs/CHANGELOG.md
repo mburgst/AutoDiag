@@ -2,6 +2,10 @@
 
 ## Unveröffentlicht nach v0.9.26
 
+- Die CLI gibt den Worker-Status über einen eigenen kurzen Startpfad aus. Architektur und Nachrichtengröße werden weiterhin zur Laufzeit ermittelt. Die Zeitgrenze für den Status bleibt bei zehn Sekunden.
+
+- [ELM327-Einzelbefunde](ELM327.md) privat sichern, mit den ursprünglichen Antwortbytes abgleichen und lokal als HTML ausgeben. Die CLI unterstützt `elm-lab capture` und `elm-review`. Das Standprotokoll liest eine geprüfte Einzelantwort direkt als Spannungsquelle. Der Desktop prüft eingehende Einzelantworten vor der Übernahme und hält das Sichern vorhandener Daten auch bei gesperrtem Hardwarezugriff offen.
+
 - Offline-Prüfung des Worker-Starts mit Zeitmessung in Desktop und CLI. Fehlende Programme, Startfehler, Zeitlimit und unpassende Statusantworten bleiben vom eigentlichen Adapterzugriff getrennt. J2534 prüft zusätzlich die gemeldete Unterstützung der Adapterprobe.
 - Ein Stopp der laufenden Spannungsreihe bleibt im Desktop sichtbar und sperrt weitere Bestätigungen für Adapter und Fahrzeug. Abbruchgrund und Messreihe können weiterhin gesichert werden.
 

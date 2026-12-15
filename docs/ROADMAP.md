@@ -2,6 +2,8 @@
 
 ## Nach v0.9.26 — aktive Prioritäten
 
+- [ELM327-Einzelbefund](ELM327.md) mit Offline-Prüfung, privatem Prüfblatt und Übernahme in die Standdokumentation. Beim nächsten ausdrücklich genehmigten Versuch zuerst die Originalantwort sichern. Wenn keine gültige Spannung vorliegt oder das Schließen ungeklärt bleibt, die erfassten Phasen getrennt beurteilen. Kein automatischer Wechsel zu J2534.
+
 - [Worker-Startprüfung](GD101-STANDTEST.md) für beide Verbindungswege und Sperre bei einem Stopp in der aktuellen Messreihe. Für den nächsten Termin Statusprüfung, Adapterantwort und Kommunikation mit dem Fahrzeug getrennt dokumentieren. Eine messbare Startverzögerung allein erklärt keinen vom Treiber gemeldeten Fehler.
 
 - Das optionale J2534-Probenjournal und die direkte Übernahme einer Spannungsreihe sind offline umgesetzt. Beim nächsten separat freigegebenen Versuch den Originalfehler neben der letzten dokumentierten Phase aufbewahren. Bei fehlendem Abschluss keine Treiberlaufzeit oder Ursache unterstellen. Aus dem Standprotokoll lässt sich später gezielt eine Gegenprobe für denselben Q5 auswählen.

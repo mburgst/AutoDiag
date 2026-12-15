@@ -18,6 +18,8 @@ Für den GD101 ist vor der Treiberauswahl x86 die Voreinstellung für J2534. Bei
 
 Die angezeigte Zeit umfasst Prozessstart, Antwort und Auswertung. Für die spätere Hardwareoperation prüft AutoDiag den Status erneut. Das Ergebnis der Vorprüfung kann keine Freigabe erteilen. Bei einem Fehler **vor** dem angeforderten Schritt keinen PassThruOpen-Timeout ins Standprotokoll eintragen.
 
+Den Programmstart möglichst vor dem Fahrzeugtermin ohne parallel laufenden Build prüfen. Das Zeitlimit löst den Abbruch aus. Das Beenden des Hilfsprozesses und die Auswertung können zusätzliche Zeit kosten. Auch ein schneller Status sagt nichts darüber aus, ob der GD101 erreichbar ist.
+
 **2. Mit Beispieldaten üben.**
 
 Starte **AutoDiag.Desktop.exe → Hardware → J2534 → Standtest simulieren**. Die Auswahl **Spannungsabfall auf 11,79 V** zeigt den Stopp vor dem ersten Fahrzeugkontakt. **Motoridentität vollständig** endet mit einem frei erfundenen Beispiel. Die Simulation öffnet keinen Anschluss, lädt keine Hersteller-DLL und erteilt keine Freigabe.
@@ -68,6 +70,10 @@ Die CLI akzeptiert lokale Dateien im Format `autodiag.supply-review.v1` bis 32 K
 4. **J2534 separat vorbereiten.** Im J2534-Modus die installierten Treiber suchen und den registrierten GODIAG-Eintrag der API 04.04 für x86 auswählen. Die statische Prüfung liest die Treiberdatei. Nach gesonderter Freigabe der Adapterprobe können Version und Versorgung gelesen werden. Bei einem Fehler in PassThruOpen stoppen. Es gibt dann keine Steuergerätedaten. Die beiden früheren Treiber-Timeouts traten bereits nach rund 16 Sekunden auf.
 5. **Erst nach positiver Prüfung und eigener Freigabe** ist der einzelne PID-00-Test der nächste Fahrzeugschritt. Die Oberfläche benennt genau die nächste Abfrage. Eine positive Antwort bestätigt ausschließlich die Standard-OBD-Route. Die nachfolgenden Schritte bleiben getrennt. Siehe [Hardwareverfahren](FIRST-HARDWARE-TEST.md).
 6. **Steuergeräteidentifikation getrennt behandeln.** Unter **UDS / OEM → Gespeicherte Antworten oder Aufnahme auswerten** können bereits vorliegende Motorantworten derselben Sitzung geprüft werden. Benötigt werden die Antwort-ID, Teilenummer F187 und Softwarestand F189. Die optionale Software-Nummer F188 bleibt separat. Ein vorhandener Definitionskatalog wird formal abgeglichen. Die Seite sendet keine Anfragen. [Anleitung zur GRA-Auswertung](GRA-CAPTURE.md)
+
+### Direkt nach der ELM-Probe
+
+Vor dem Wechsel zu J2534 **ELM-Einzelbefund privat speichern …**. Bei einer Störung lassen sich damit Startdaten, Kennung, Spannung und Schließen [später getrennt prüfen](ELM327.md). Enthält die Messreihe weitere Versuche, diese zusätzlich als Reihe sichern. Das Standprotokoll nimmt wahlweise die Reihe oder den Einzelbefund an.
 
 ### Stopp in der aktuellen Messreihe
 
