@@ -19,6 +19,14 @@ Invoke-OfflineCheck 'checks' @('run','--project','tests/AutoDiag.Checks','-c','R
 $tfm = ([xml](Get-Content -Raw -LiteralPath 'Directory.Build.props')).Project.PropertyGroup.TargetFramework
 $cli = @(Join-Path $PSScriptRoot "src/AutoDiag.Cli/bin/Release/$tfm/AutoDiag.Cli.dll")
 if (-not (Test-Path -LiteralPath $cli[0] -PathType Leaf)) { throw 'Release CLI missing after solution build.' }
+Invoke-OfflineCheck 'worker-status' ($cli + @('status'))
+$workerInfo = Get-Content -Raw -LiteralPath (Join-Path $logDir 'worker-status.stdout.txt') | ConvertFrom-Json
+if ($workerInfo.version -ne ([xml](Get-Content -Raw -LiteralPath 'Directory.Build.props')).Project.PropertyGroup.Version -or
+    $workerInfo.nativeMessageSize -ne 4152 -or $workerInfo.architecture -notin 'x86','x64','arm64' -or
+    !$workerInfo.os -or $workerInfo.liveEcu -ne 'experimental-mode01-mode03-and-engine-uds' -or
+    $workerInfo.mode -ne 'read-only-development' -or !$workerInfo.hardwareProbe -or !$workerInfo.pinnedEcu -or !$workerInfo.elm327) {
+    throw "Incomplete worker status. Private logs: $logDir"
+}
 foreach ($way in 'j2534','elm') {
     Invoke-OfflineCheck "worker-check-$way" ($cli + @('worker-check',$way))
     $startup = Get-Content -Raw -LiteralPath (Join-Path $logDir "worker-check-$way.stdout.txt") | ConvertFrom-Json
