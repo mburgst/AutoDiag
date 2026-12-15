@@ -1,5 +1,7 @@
 # AutoDiag 0.9.26 — lokale Fahrzeugdiagnose-Workbench
 
+**Vor dem Anschließen** · [Worker offline prüfen](docs/GD101-STANDTEST.md) unter **Hardware**. Der Test misst den lokalen Start der gewählten AutoDiag-CLI und prüft ihre Statusantwort. Im entpackten Paket unterstützt die CLI `worker-check j2534` und `worker-check elm`. Das Ergebnis liefert keine Hardwarefreigabe.
+
 **Q5-Standtest dokumentieren** · [Digitales Standprotokoll](docs/Q5-STANDPROTOKOLL.md) unter **Berichte → Q5 · Standprotokoll und Gegenprobe**. Über **Zwei Starts simulieren** das unterschiedliche Verhalten bei gleicher Ausgangsstellung durchspielen. Eine vorhandene Spannungsreihe lässt sich über **Aktuelle Messreihe übernehmen** als feste Kopie zuordnen.
 
 **J2534-Abbruch einordnen** · Optional die nächste vorbereitete Adapterprobe lokal protokollieren. [Probenjournal auswerten](docs/GD101-STANDTEST.md) oder mit der CLI über `probe-review --journal DATEI.jsonl` prüfen. Ein Zeitlimit des Workers allein belegt keinen Fehlercode des Treibers.

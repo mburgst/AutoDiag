@@ -2,6 +2,9 @@
 
 ## Unveröffentlicht nach v0.9.26
 
+- Offline-Prüfung des Worker-Starts mit Zeitmessung in Desktop und CLI. Fehlende Programme, Startfehler, Zeitlimit und unpassende Statusantworten bleiben vom eigentlichen Adapterzugriff getrennt. J2534 prüft zusätzlich die gemeldete Unterstützung der Adapterprobe.
+- Ein Stopp der laufenden Spannungsreihe bleibt im Desktop sichtbar und sperrt weitere Bestätigungen für Adapter und Fahrzeug. Abbruchgrund und Messreihe können weiterhin gesichert werden.
+
 - [GD101-Probenjournal](GD101-STANDTEST.md) für genau einen vorbereiteten J2534-Versuch im Desktop. Die Offline-Auswertung in Desktop und CLI trennt protokollierte Fehler, Zeitlimits, Abbrüche und fehlende Rückkehr. Abstände zwischen UTC-Ereignissen nur für eindeutig gepaarte Phasen.
 - Das Standprotokoll kann eine geprüfte Spannungsreihe aus J2534 oder ELM327 direkt als Momentaufnahme übernehmen. Die Zuordnung erfordert ein Profil. Eine neue Messreihe ändert die Kopie nicht und erfordert eine neue Vorschau. Bei Profilwechsel wird die Kopie entfernt.
 

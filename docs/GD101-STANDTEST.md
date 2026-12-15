@@ -6,6 +6,20 @@ Das [Standprotokoll zum Ausdrucken](Q5-STANDPROTOKOLL.html) enthält Platz für 
 
 ## Ohne Fahrzeug üben
 
+**1. Programmstart prüfen.** Unter **Hardware** den vorgesehenen Verbindungsweg wählen und **Worker vorab offline prüfen** aufklappen. Den angezeigten Programmpfad prüfen. Nur die eigene vertrauenswürdige AutoDiag-Kopie verwenden. **Worker-Status prüfen** startet einmal das lokale Hilfsprogramm mit `status`. Die Prüfung sucht keine Anschlüsse, lädt keine Hersteller-DLL und sendet nichts zum Fahrzeug. Sie setzt ausstehende Bestätigungen zurück.
+
+Für den GD101 ist vor der Treiberauswahl x86 die Voreinstellung für J2534. Bei einer Auswahl gilt die Architektur des ausgewählten Treibers. ELM327 verwendet wie die Anschlussauswahl den ersten vorhandenen Worker in der Reihenfolge x64, x86, arm64. Den Verbindungsweg **vor** einer Messreihe wählen. Ein Wechsel setzt die Reihe zurück.
+
+| Ergebnis | Bedeutung |
+|---|---|
+| Worker-Status passt | Version, Architektur, Datenlayout, Modus und benötigte Funktionen passen laut Statusantwort. Kein Nachweis der Treiberkompatibilität oder einer Verbindung. |
+| Zeitlimit bei der Statusabfrage | Die lokale Statusprüfung ist am Zehn-Sekunden-Limit gescheitert. Keine Adapterprobe. Systemlast und vollständige Paketextraktion prüfen. |
+| Worker fehlt, Startfehler oder falsche Antwort | Ordner und Paketversion prüfen. Keine Dateien aus verschiedenen Programmständen mischen. |
+
+Die angezeigte Zeit umfasst Prozessstart, Antwort und Auswertung. Für die spätere Hardwareoperation prüft AutoDiag den Status erneut. Das Ergebnis der Vorprüfung kann keine Freigabe erteilen. Bei einem Fehler **vor** dem angeforderten Schritt keinen PassThruOpen-Timeout ins Standprotokoll eintragen.
+
+**2. Mit Beispieldaten üben.**
+
 Starte **AutoDiag.Desktop.exe → Hardware → J2534 → Standtest simulieren**. Die Auswahl **Spannungsabfall auf 11,79 V** zeigt den Stopp vor dem ersten Fahrzeugkontakt. **Motoridentität vollständig** endet mit einem frei erfundenen Beispiel. Die Simulation öffnet keinen Anschluss, lädt keine Hersteller-DLL und erteilt keine Freigabe.
 
 | Simulation | Was am Ende offen bleibt |
@@ -20,6 +34,8 @@ Offline aus dem entpackten Paket in PowerShell testen.
 
 ```powershell
 $cli = '.\artifacts\probe-x64\AutoDiag.Cli.exe'
+& $cli worker-check elm
+& '.\artifacts\probe-x86\AutoDiag.Cli.exe' worker-check j2534
 & $cli stand-lab suite
 & $cli stand-lab run open-timeout
 & $cli stand-lab run voltage-drop
@@ -52,6 +68,10 @@ Die CLI akzeptiert lokale Dateien im Format `autodiag.supply-review.v1` bis 32 K
 4. **J2534 separat vorbereiten.** Im J2534-Modus die installierten Treiber suchen und den registrierten GODIAG-Eintrag der API 04.04 für x86 auswählen. Die statische Prüfung liest die Treiberdatei. Nach gesonderter Freigabe der Adapterprobe können Version und Versorgung gelesen werden. Bei einem Fehler in PassThruOpen stoppen. Es gibt dann keine Steuergerätedaten. Die beiden früheren Treiber-Timeouts traten bereits nach rund 16 Sekunden auf.
 5. **Erst nach positiver Prüfung und eigener Freigabe** ist der einzelne PID-00-Test der nächste Fahrzeugschritt. Die Oberfläche benennt genau die nächste Abfrage. Eine positive Antwort bestätigt ausschließlich die Standard-OBD-Route. Die nachfolgenden Schritte bleiben getrennt. Siehe [Hardwareverfahren](FIRST-HARDWARE-TEST.md).
 6. **Steuergeräteidentifikation getrennt behandeln.** Unter **UDS / OEM → Gespeicherte Antworten oder Aufnahme auswerten** können bereits vorliegende Motorantworten derselben Sitzung geprüft werden. Benötigt werden die Antwort-ID, Teilenummer F187 und Softwarestand F189. Die optionale Software-Nummer F188 bleibt separat. Ein vorhandener Definitionskatalog wird formal abgeglichen. Die Seite sendet keine Anfragen. [Anleitung zur GRA-Auswertung](GRA-CAPTURE.md)
+
+### Stopp in der aktuellen Messreihe
+
+Bei fehlender oder auffälliger Spannung, abweichender API oder nicht bestätigtem Schließen eines geöffneten ELM-Anschlusses zeigt der Desktop den ersten Stopp der Reihe. Auch ein späterer Einzelwert im Prüfbereich hebt ihn nicht auf. Die laufende Reihe sperrt weitere Adapterproben und Fahrzeugabfragen. Messreihe sichern, Ursache klären und erst dann **Messreihe und Vorbereitung zurücksetzen**. Ein Zurücksetzen bestätigt weder stabile Versorgung noch die Freigabe des Adapters. Eine gesperrte Hardwareverbindung bleibt gesperrt.
 
 ## Bei einer J2534-Störung den Ablauf nachvollziehen
 
