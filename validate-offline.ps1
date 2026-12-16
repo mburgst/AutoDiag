@@ -102,6 +102,13 @@ Invoke-OfflineCheck 'elm-fault-suite' ($cli + @('elm-fault-lab','suite'))
 $ef = Get-Content -Raw -LiteralPath (Join-Path $logDir 'elm-fault-suite.stdout.txt') | ConvertFrom-Json
 if ($ef.source -ne 'simulation' -or $ef.total -lt 31 -or $ef.total -ne $ef.passed -or !$workerInfo.elmMode03) { throw 'ELM Mode 03 lab failed.' }
 Invoke-OfflineCheck 'elm-fault-multi' ($cli + @('elm-fault-lab','run','multi'))
+Invoke-OfflineCheck 'gra-module-faults' ($cli + @('gra-module-faults','examples/gra-module-faults-demo.json'))
+$graFaults = Get-Content -Raw -LiteralPath (Join-Path $logDir 'gra-module-faults.stdout.txt') | ConvertFrom-Json
+if ($graFaults.liveAllowed -ne $false -or $graFaults.modules.Count -ne 2 -or
+    $graFaults.modules[0].codes[0] -ne '123456' -or $graFaults.modules[1].outcome -ne 'reported-empty') {
+    throw 'Unexpected offline GRA module results.'
+}
+Invoke-OfflineCheck 'gra-module-plan' ($cli + @('gra-module-faults','examples/reference-baseline-demo.json'))
 $multi = Get-Content -Raw -LiteralPath (Join-Path $logDir 'elm-fault-multi.stdout.txt') | ConvertFrom-Json
 if (($multi.result.report.codes -join ',') -ne 'P0133,P0420,P0100,P0300' -or $multi.result.report.source -ne 'simulation') { throw 'ELM multi-frame codes missing.' }
 Invoke-OfflineCheck 'elm-fault-no-consent' ($cli + @('elm-faults','COM99',('A' * 64),'--confirm-stationary-stable')) 1

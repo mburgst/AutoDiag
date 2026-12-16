@@ -1,0 +1,60 @@
+{
+  "schema": "autodiag.gra-module-faults.v1",
+  "reference": {
+    "schema": "autodiag.reference-scan.v1",
+    "source": "simulation",
+    "tool": "carport",
+    "toolVersion": "DEMO",
+    "vehicleAlias": "synthetischer-q5",
+    "capturedAt": "2026-01-01T12:00:00+00:00",
+    "modules": [
+      {
+        "address": "19",
+        "reachability": "responded",
+        "installation": "reported-present",
+        "partNumber": "DEMO-G",
+        "softwareVersion": "0001",
+        "protocol": "uds"
+      },
+      {
+        "address": "03",
+        "reachability": "responded",
+        "installation": "reported-present",
+        "partNumber": "DEMO-A",
+        "softwareVersion": "0002",
+        "protocol": "uds"
+      },
+      {
+        "address": "16",
+        "reachability": "responded",
+        "installation": "reported-present",
+        "partNumber": "DEMO-L",
+        "softwareVersion": "0003",
+        "protocol": "kwp2000"
+      }
+    ]
+  },
+  "faults": [
+    {
+      "address": "03",
+      "kind": "uds-1902ff",
+      "codes": null,
+      "replies": [
+        {
+          "elapsedMs": 10,
+          "hex": "7F1978"
+        },
+        {
+          "elapsedMs": 150,
+          "hex": "59020F12345608"
+        }
+      ]
+    },
+    {
+      "address": "16",
+      "kind": "reported-empty",
+      "codes": null,
+      "replies": null
+    }
+  ]
+}

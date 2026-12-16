@@ -22,6 +22,7 @@ if(args.Length==1&&args[0]=="--worker-fixture-large"){Console.Write(new string('
 void Assert(bool condition,string message){if(!condition)throw new Exception(message);Console.WriteLine("PASS: "+message);}
 ElmChecks.Run(Assert);
 ElmFaultChecks.Run(Assert);
+GraModuleFaultChecks.Run(Assert);
 GraChecks.Run(Assert);
 StandChecks.Run(Assert);
 GraCycleChecks.Run(Assert);

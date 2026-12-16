@@ -53,27 +53,36 @@ public static class ReferenceScans
                 throw new InvalidDataException("Ungültige, doppelte oder inkonsistente Modulbeobachtung.");
         }
     }
-    public static ReferenceScanCapture Parse(string text)
+    internal static JsonDocument ReadDocument(string text)
     {
         if (text is null || Encoding.UTF8.GetByteCount(text)>MaxBytes) throw new InvalidDataException("Referenzscan fehlt oder ist zu groß.");
+        var doc=JsonDocument.Parse(text,new JsonDocumentOptions{MaxDepth=12});
         try {
-            using var doc=JsonDocument.Parse(text,new JsonDocumentOptions{MaxDepth=12});
             void Check(JsonElement e) {
                 if(e.ValueKind==JsonValueKind.Object){var names=new HashSet<string>(StringComparer.OrdinalIgnoreCase);foreach(var p in e.EnumerateObject()){if(!names.Add(p.Name))throw new InvalidDataException("Doppeltes Referenzscan-Feld.");Check(p.Value);}}
                 else if(e.ValueKind==JsonValueKind.Array)foreach(var x in e.EnumerateArray())Check(x);
             }
-            var root=doc.RootElement;Check(root);
+            Check(doc.RootElement);
+            return doc;
+        }catch{doc.Dispose();throw;}
+    }
+    public static ReferenceScanCapture Parse(string text)
+    {
+        try {
+            using var doc=ReadDocument(text);
+            var root=doc.RootElement;
             if(root.ValueKind!=JsonValueKind.Object||!root.TryGetProperty("capturedAt",out var time)||time.ValueKind!=JsonValueKind.String)throw new InvalidDataException("Erfassungszeit fehlt.");
             var t=time.GetString();if(t is null||!(t.EndsWith('Z')||(t.Length>=6&&(t[^6] is '+' or '-')&&t[^3]==':')))throw new InvalidDataException("Explizite Zeitzone erforderlich.");
             var c=root.Deserialize<ReferenceScanCapture>(Strict)??throw new InvalidDataException("Leerer Referenzscan.");Validate(c);return c;
         }catch(JsonException ex){throw new InvalidDataException("Ungültiges Referenzscan-JSON.",ex);}
     }
-    public static ReferenceScanCapture Load(string path)
+    public static ReferenceScanCapture Load(string path)=>Parse(ReadText(path));
+    internal static string ReadText(string path)
     {
         using var s=File.OpenRead(path);if(s.Length>MaxBytes)throw new InvalidDataException("Referenzscan zu groß.");
         var b=new byte[checked((int)s.Length)+1];int n=s.ReadAtLeast(b,b.Length,false);
         if(n!=b.Length-1)throw new InvalidDataException("Dateigröße während des Lesens verändert.");
-        try{return Parse(new UTF8Encoding(false,true).GetString(b,0,n).TrimStart('\uFEFF'));}
+        try{return new UTF8Encoding(false,true).GetString(b,0,n).TrimStart('\uFEFF');}
         catch(DecoderFallbackException ex){throw new InvalidDataException("Ungültiges UTF-8.",ex);}
     }
     public static ReferenceScanCapture Template(string tool)=>new("autodiag.reference-scan.v1","manual-unverified",tool,"unbekannt","lokaler-q5",default,[]);
