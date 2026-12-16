@@ -1,6 +1,6 @@
 # AutoDiag 0.9.26 — lokale Fahrzeugdiagnose-Workbench
 
-**Tempomat und Fehlerspeicher** · Im Reiter **Fehlerspeicher** lassen sich [ABS und Lenksäulenelektronik getrennt offline auswerten](docs/GRA-MODULBEFUNDE.md). **Beispiel ansehen** funktioniert ohne Adapter. **Modulbefund öffnen …** liest eigene normalisierte Beobachtungen oder einen Referenzscan.
+**Tempomat und Fehlerspeicher** · Unter **Fehlerspeicher → Tempomat** spielen **03 ABS simulieren** und **16 Lenksäule simulieren** die [Identifikation und Fehlerabfrage am virtuellen Modul](docs/GRA-MODULBEFUNDE.md) durch. Vorhandene normalisierte CAN-Aufnahmen und externe Referenzbefunde lassen sich getrennt öffnen. Die echten Audi-Diagnosewege bleiben offen.
 
 **Wo verbinde ich den GD101?** Oben **OBD-Adapter verbinden** anklicken. Beim ersten Einstieg öffnet sich die USB-Auswahl. **Anschlüsse suchen** zeigt passende Geräte unter Windows. Den eigenen GD101 auswählen, die einmalige Prüfung im Stand bestätigen und **Kennung und Spannung lesen** drücken. [Anleitung und Grenzen](docs/ELM327.md).
 

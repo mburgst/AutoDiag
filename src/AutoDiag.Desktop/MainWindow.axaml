@@ -140,8 +140,13 @@
           </StackPanel></Border>
           <Border Classes="panel" x:Name="GraModulePanel"><StackPanel Spacing="7">
             <TextBlock Classes="h2" Text="Tempomat · ABS und Lenksäulenelektronik" TextWrapping="Wrap"/>
-            <TextBlock Text="03 ABS / ESP · Bremssignal     16 Lenksäule · Hebelsignale" TextWrapping="Wrap"/>
-            <TextBlock Classes="muted" Text="Nur Offline-Auswertung. Ein leerer Motorbefund sagt nichts über diese beiden Fehlerspeicher aus." TextWrapping="Wrap"/>
+            <TextBlock Text="Direktabfrage offline testen · Identifikation → Abgleich → Fehlerspeicher" TextWrapping="Wrap"/>
+            <WrapPanel>
+              <Button Content="03 ABS simulieren" Tag="03" Click="SimulateGraDirect_Click" Margin="0,0,8,4"/>
+              <Button Content="16 Lenksäule simulieren" Tag="16" Click="SimulateGraDirect_Click" Margin="0,0,8,4"/>
+              <Button Content="CAN-Aufnahme öffnen …" Click="OpenGraModules_Click" Tag="direct" Margin="0,0,0,4"/>
+            </WrapPanel>
+            <TextBlock Classes="muted" Text="Externe Modulbefunde und Referenzscans · getrennt von Standard-OBD" TextWrapping="Wrap"/>
             <WrapPanel>
               <Button Content="Modulbefund öffnen …" Click="OpenGraModules_Click" Margin="0,0,8,4"/>
               <Button Content="Beispiel ansehen" Click="DemoGraModules_Click" Margin="0,0,8,4"/>

@@ -110,6 +110,11 @@ if ($graFaults.liveAllowed -ne $false -or $graFaults.modules.Count -ne 2 -or
 }
 Invoke-OfflineCheck 'gra-module-plan' ($cli + @('gra-module-faults','examples/reference-baseline-demo.json'))
 foreach ($moduleId in '03','16') {
+    Invoke-OfflineCheck "gra-virtual-$moduleId" ($cli + @('gra-direct','simulate',$moduleId,'mismatch'))
+    $virtualRead = Get-Content -Raw -LiteralPath (Join-Path $logDir "gra-virtual-$moduleId.stdout.txt") | ConvertFrom-Json
+    if ($virtualRead.sentFrames.Count -ne 2 -or $virtualRead.report.outcome -ne 'identity-mismatch') {
+        throw "Virtual $moduleId continued after mismatched software."
+    }
     Invoke-OfflineCheck "gra-direct-$moduleId" ($cli + @('gra-direct','review',"examples/gra-direct-$moduleId.json"))
     $direct = Get-Content -Raw -LiteralPath (Join-Path $logDir "gra-direct-$moduleId.stdout.txt") | ConvertFrom-Json
     if ($direct.liveAllowed -ne $false -or $direct.address -ne $moduleId -or

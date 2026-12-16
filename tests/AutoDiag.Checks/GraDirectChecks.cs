@@ -4,6 +4,21 @@ internal static class GraDirectChecks
 {
     internal static void Run(Action<bool, string> check)
     {
+        foreach (var address in new[] { "03", "16" })
+        {
+            var tx = address == "03" ? "501" : "502";
+            string[] frames = [tx+" 03 22 F1 87", tx+" 03 22 F1 89", tx+" 03 19 02 FF"];
+            foreach (var (scenario, sent, outcome) in new[] {
+                ("identity",2,"identity-only"), ("faults",3,address == "03" ? "positive" : "positive-empty"),
+                ("mismatch",2,"identity-mismatch"), ("supply",2,"supply-stop"),
+                ("silent",1,"no-response"), ("negative",3,"negative") })
+            {
+                var trial = GraDirectLab.Run(address,scenario);
+                check(trial.SentFrames.SequenceEqual(frames[..sent]) && trial.Report.Outcome == outcome &&
+                    !trial.Report.LiveAllowed && (scenario == "faults" || trial.Report.Faults?.Codes == null),
+                    $"GRA direct virtual endpoint {address} {scenario}");
+            }
+        }
         var c = GraDirectLab.Sample("03");
         var first = c.Exchanges[0];
         var second = c.Exchanges[1];

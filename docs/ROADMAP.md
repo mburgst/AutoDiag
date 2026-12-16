@@ -2,6 +2,8 @@
 
 ## Nach v0.9.26 — aktive Prioritäten
 
+- Die [direkte UDS-Abfrage im Offline-Test](GRA-MODULBEFUNDE.md) prüft 03 und 16 einzeln mit virtueller Gegenstelle und normalisierten CAN-Aufzeichnungen. Nächster Nachweis ist eine unabhängig zugeordnete Aufnahme mit tatsächlichem Verbau, Protokoll, Identität und Diagnoseweg. KWP2000 getrennt behandeln. Keine Übernahme der Testkennungen in den Live-Pfad.
+
 - [GRA-Modulbefunde](GRA-MODULBEFUNDE.md) für 03 und 16 offline verfügbar. Für den Q5 zuerst Verbau und Identitäten einschließlich Gateway 19 dokumentieren. Pro Modul die tatsächliche Diagnoseverbindung, den lesenden Dienst und die Eignung des GD101 nachweisen. Erst nach separater Freigabe am stehenden Fahrzeug prüfen. Fehlerspeicher und tatsächliche Schalterzustände getrennt bewerten.
 
 - [ELM327-Fehlerspeicher](ELM327.md) über die Übersicht und den Reiter Fehlerspeicher. Nächster Nachweis nach separater Freigabe am stehenden Q5 mit stabiler Versorgung. Bestätigung der Adaptereinstellungen, PID 00, zweite Spannungsprobe, Mode 03 und Portabschluss im privaten Protokoll prüfen. Bei einem Stopp die konkrete Phase auswerten. Kein automatischer Wechsel zu einer anderen Adresse oder zu J2534.

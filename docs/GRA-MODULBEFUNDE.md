@@ -2,6 +2,10 @@
 
 ## Bedienung ohne Adapter
 
+Im Reiter **Fehlerspeicher** unter **Tempomat** startet **03 ABS simulieren** oder **16 Lenksäule simulieren** jeweils eine eigene virtuelle UDS-Abfrage. Das ABS-Beispiel enthält zwei erfundene Rohcodes. Die virtuelle Lenksäule antwortet mit einer leeren Liste. Jeder Aufruf ersetzt die vorangegangene Offline-Ansicht. Der GD101 bleibt geschlossen.
+
+Mit **CAN-Aufnahme öffnen …** lässt sich eine normalisierte AutoDiag-Datei auswerten. Im Paket stehen dafür `gra-direct-03.json` und `gra-direct-16.json` bereit. Die Kennungen und Steuergeräte in beiden Dateien sind erfunden. Die Dateien dienen nur dem Offline-Test. Die virtuelle Lenksäule spricht in diesem Beispiel UDS. Das separate Referenzbeispiel weiter unten verwendet KWP2000. Daraus lässt sich das Protokoll des Q5 nicht ableiten.
+
 Unter **Fehlerspeicher → Tempomat · ABS und Lenksäulenelektronik** zeigt **Beispiel ansehen** einen erfundenen ABS-Code und eine ausdrücklich leere Liste für die Lenksäule. **Modulbefund öffnen …** liest eine lokale JSON-Datei. Ein AutoDiag-Referenzscan allein zeigt den Prüfbedarf. **Ansicht leeren** entfernt die eingeblendete Aufnahme aus der Ansicht. Die Datei bleibt erhalten. Der Suchfilter gilt für Standard-OBD und die bisherige Demo.
 
 Der obere Button **Fehlerspeicher auslesen** bereitet weiterhin nur die bisherige GD101-Einzelabfrage vor. OBD Mode 03 ist der Dienst für gespeicherte Standardcodes. Die gleich geschriebene logische Adresse 03 im Fahrzeugprofil steht für ABS/ESP. Aus der Antwort 7E8 ergeben sich weder der Diagnoseweg zum ABS noch der zur Lenksäulenelektronik. Ein leerer OBD-Befund beantwortet die Frage nach den beiden Speichern nicht.
@@ -16,7 +20,32 @@ Der obere Button **Fehlerspeicher auslesen** bereitet weiterhin nur die bisherig
 
 Für den zeitweiligen Ausfall pro Zündzyklus den Erfassungskontext festhalten. Je Aufnahme nur ein Fahrzeug, ein Werkzeug und ein zusammengehöriger Standtest. Ein gemeldeter Code ist ein Prüfhinweis. Eine leere Antwort sagt nichts darüber aus, ob der Motor ein bestimmtes Schaltsignal erkennt. Eine bestätigte fahrzeugspezifische Signalzuordnung bleibt erforderlich.
 
-## Dateiformat und CLI
+## Identifikation und direkte Einzelabfrage im Offline-Test
+
+Die Simulation erzeugt zuerst die UDS-Leseanfrage für die Teilenummer (F187), dann für die Softwareversion (F189). Das virtuelle Modul prüft Ziel, Nutzdaten und Reihenfolge. Nur nach exakter Übereinstimmung beider Felder mit der Referenz folgt die Fehlerstatusabfrage (19 02 FF). Die CLI kann auch nach der Identifikation aufhören. Im virtuellen Test lässt sich an `sentFrames` ablesen, welche Anfragen die Gegenstelle erhalten hat. Diese Liste enthält ausschließlich simulierte CAN-Rahmen.
+
+```powershell
+dotnet run --project src/AutoDiag.Cli -c Release -- gra-direct simulate 03 identity
+dotnet run --project src/AutoDiag.Cli -c Release -- gra-direct simulate 16 faults
+dotnet run --project src/AutoDiag.Cli -c Release -- gra-direct simulate 03 mismatch
+dotnet run --project src/AutoDiag.Cli -c Release -- gra-direct review examples/gra-direct-03.json
+```
+
+Zusätzliche Szenarien sind `supply` für einen Spannungsabfall vor dem Fehlerspeicher, `silent` für die ausbleibende erste Antwort und `negative` für eine abgelehnte Fehlerstatusabfrage. `gra-direct sample 03` oder `gra-direct sample 16` liefert die synthetische Eingabedatei.
+
+### Eigene normalisierte CAN-Aufzeichnung
+
+Nur unabhängig dokumentierte, bereits vorliegende Beobachtungen eines zusammengehörigen Tests verwenden. Die Auswertung öffnet weder eine serielle Schnittstelle noch eine Hersteller-DLL. Sie kann keine Route freigeben. Kein allgemeiner Import von Busmitschnitten oder Herstellerdateien.
+
+- `autodiag.gra-direct.v1`, maximal 128 KiB UTF-8. `reference` enthält den Referenzscan einschließlich Quelle, Aufnahmebeginn mit expliziter Zeitzone, Fahrzeugalias und der Meldungen zu 19 sowie dem gewählten Ziel `address` (03 oder 16). Verbau und Antwort müssen jeweils dokumentiert sein. Für 19 ist die gemeldete Identität erforderlich, für das Ziel das Protokoll UDS. Ohne passende Daten bleibt der betreffende Schritt offen.
+- `scope` ist `identity` für höchstens zwei Schritte oder `faults` für höchstens drei. Unbekannte Zielidentität darf im ersten Fall als Beobachtung vorliegen. Eine eigene Beobachtung ersetzt keine Vergleichsreferenz. Teilenummer und Softwareversion bleiben eine druckbare ASCII-Vorschau ohne herstellerspezifische Umdeutung. Führende Nullen und Großschreibung werden exakt verglichen.
+- `requestId` und `responseId` sind unterschiedliche dreistellige Hexangaben aus der Aufzeichnung. Unterstützt wird hier nur die eingegrenzte 11-Bit-CAN-Darstellung mit ISO-TP. Die Standard-OBD-Kennungen 7DF bis 7EF sind ausgeschlossen. Alle Daten werden ausschließlich als Eingabe für den Decoder behandelt.
+- Pro Eintrag unter `exchanges` steht `startMs` relativ zum Aufnahmebeginn, `voltage` in Volt für den vorher dokumentierten Versorgungspunkt und `requestFrame` für den aufgezeichneten Anfragerahmen mit CAN-ID und Längenbyte. Jedes Element von `replies` enthält die Abschlusszeit `elapsedMs` relativ zur jeweiligen Anfrage und unter `frames` alle zugehörigen Datenrahmen dieser Antwort in Reihenfolge. Keine Flusskontrollrahmen einfügen. Antwortzeiten nicht schätzen. Ausbleibende Antwort als leere Antwortfolge dokumentieren.
+- Pro Schritt höchstens vier Sekunden, bis zu acht Zwischenantworten und insgesamt 25 Sekunden als interne Prüfgrenzen. Abbruch bei fehlender oder außerhalb des Entwicklungsbereichs liegender Spannung, abweichender Identität, falscher Zuordnung, ungültiger Reihenfolge oder nicht eindeutiger Antwort. Keine Wiederholung. Eine Übernahme von Rohcodes setzt einen auswertbaren Status voraus. Details stehen in `steps`, `unusedExchanges` und `faults` des Ergebnisses.
+
+Die Auswertung prüft Anwendungsdaten und Rahmen einer Aufzeichnung. Gateway-Verbindungsaufbau, reale Adaptereinstellungen, tatsächliche Flusskontrolle und die Eignung des GD101 für das jeweilige Ziel sind damit nicht nachgewiesen.
+
+## Dateiformat und CLI für Referenzbefunde
 
 ```powershell
 dotnet run --project src/AutoDiag.Cli -c Release -- gra-module-faults examples/gra-module-faults-demo.json

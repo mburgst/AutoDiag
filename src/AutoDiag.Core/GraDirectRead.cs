@@ -76,7 +76,9 @@ public static class GraDirectRead
 
     // Only the predefined UDS operations can advance the state machine. Imported request
     // frames must match the generated request. They are never used as commands.
-    public static GraDirectReport Replay(GraDirectCapture c)
+    public static GraDirectReport Replay(GraDirectCapture c) => Execute(c, null);
+
+    internal static GraDirectReport Execute(GraDirectCapture c, GraDirectLab.VirtualModule? simulated)
     {
         Validate(c);
         var plan = ReferenceScanPlan.Build(c.Reference, "cruise");
@@ -121,6 +123,7 @@ public static class GraDirectRead
             try
             {
                 var request = UdsRead.Request(op);
+                if (simulated != null) e = simulated.Exchange(c.RequestId, op, e);
                 if (!ElmFaults.DecodeCanPayload([e.RequestFrame], c.RequestId).SequenceEqual(request))
                     return Stop("wrong-request", "Aufgezeichnete Anfrage weicht vom festen Ablauf ab.");
                 matchedRequest = Convert.ToHexString(request);

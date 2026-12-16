@@ -2,6 +2,8 @@
 
 ## Unveröffentlicht nach v0.9.26
 
+- **Identifikation vor dem Fehlerspeicher** für die virtuellen Module 03 und 16. Desktop und CLI prüfen die beiden Identitätsfelder vor der UDS-Statusabfrage. Lokale CAN-Aufnahmen lassen sich einschließlich Mehrfachrahmen, Zeitgrenzen und Versorgungsstopps prüfen. Keine neue Hardwareoperation.
+
 - **Tempomat im Reiter Fehlerspeicher** zeigt [getrennte Offline-Befunde für ABS und Lenksäulenelektronik](GRA-MODULBEFUNDE.md). Referenzscan, manuell gemeldete Codes und UDS-Antworten bleiben unterscheidbar. GUI und CLI verwenden dieselbe Auswertung. Der Live-Umfang des GD101 bleibt unverändert.
 
 - **Fehlerspeicher auslesen** bereitet die experimentelle Einzelabfrage bestätigter Standard-OBD-Codes über den GD101 im ELM327-Modus vor. Getrennte Zustimmung, feste Route, zweite Spannungsprüfung, Prüfung mehrteiliger Antworten und privates JSON-Protokoll. Erfolgreiche Ergebnisse erscheinen im Reiter Fehlerspeicher und lassen sich mit eigener Quellenkennung in der Fahrzeughistorie sichern. Die reine Adapterprüfung bleibt ohne Fahrzeuganfrage.
