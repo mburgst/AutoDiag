@@ -126,8 +126,8 @@
             <Button Grid.Column="1" Content="Fehlerspeicher auslesen" Click="OpenElmFaults_Click" IsEnabled="{Binding !HardwareBusy}"
                     Background="#1463C6" Foreground="White" FontWeight="SemiBold" Padding="14,9" CornerRadius="6"/>
           </Grid>
-          <TextBlock Text="GD101 über ELM327 · Eine bestätigte Abfrage im Stand. Keine Löschung." TextWrapping="Wrap"/>
-          <TextBox Text="{Binding FaultQuery,Mode=TwoWay}" Watermark="Code suchen · Demo auch nach Adresse/Beschreibung"/>
+          <TextBlock Text="GD101 über ELM327 · Oben werden nur Standard-OBD-Codes des Motors abgefragt. Keine Löschung." TextWrapping="Wrap"/>
+          <TextBox Text="{Binding FaultQuery,Mode=TwoWay}" Watermark="Standard-OBD und Demo durchsuchen"/>
           <Border Classes="panel"><StackPanel Spacing="8"><TextBlock Classes="h2" Text="Standard-OBD · experimentell"/><TextBlock Text="{Binding StandardFaultSummary}" TextWrapping="Wrap"/>
             <ItemsControl ItemsSource="{Binding FilteredStandardFaults}"><ItemsControl.ItemTemplate><DataTemplate><TextBlock Text="{Binding}" FontWeight="SemiBold" Margin="0,2"/></DataTemplate></ItemsControl.ItemTemplate></ItemsControl>
             <StackPanel IsVisible="{Binding CanSaveElmFaults}" Spacing="4">
@@ -137,6 +137,24 @@
             </StackPanel>
             <TextBlock Classes="muted" Text="Nur vorhandene gültige Mode-03-Antwort. Kein automatischer Abruf. Bei leerer Liste sind andere Fahrzeugfehler nicht ausgeschlossen." TextWrapping="Wrap"/>
             <Button Content="Zur Hardwareansicht" Command="{Binding NavigateCommand}" CommandParameter="4" HorizontalAlignment="Left"/>
+          </StackPanel></Border>
+          <Border Classes="panel" x:Name="GraModulePanel"><StackPanel Spacing="7">
+            <TextBlock Classes="h2" Text="Tempomat · ABS und Lenksäulenelektronik" TextWrapping="Wrap"/>
+            <TextBlock Text="03 ABS / ESP · Bremssignal     16 Lenksäule · Hebelsignale" TextWrapping="Wrap"/>
+            <TextBlock Classes="muted" Text="Nur Offline-Auswertung. Ein leerer Motorbefund sagt nichts über diese beiden Fehlerspeicher aus." TextWrapping="Wrap"/>
+            <WrapPanel>
+              <Button Content="Modulbefund öffnen …" Click="OpenGraModules_Click" Margin="0,0,8,4"/>
+              <Button Content="Beispiel ansehen" Click="DemoGraModules_Click" Margin="0,0,8,4"/>
+              <Button Content="Ansicht leeren" Click="ClearGraModules_Click" Margin="0,0,0,4"/>
+            </WrapPanel>
+            <TextBlock Text="{Binding GraModuleStatus}" TextWrapping="Wrap" FontWeight="SemiBold"/>
+            <ItemsControl ItemsSource="{Binding GraFaultRows}"><ItemsControl.ItemTemplate><DataTemplate>
+              <StackPanel Spacing="3" Margin="0,6">
+                <TextBlock Text="{Binding Title}" FontWeight="SemiBold" TextWrapping="Wrap"/>
+                <TextBlock Text="{Binding Detail}" TextWrapping="Wrap"/>
+                <TextBlock Classes="muted" Text="{Binding Next}" TextWrapping="Wrap"/>
+              </StackPanel>
+            </DataTemplate></ItemsControl.ItemTemplate></ItemsControl>
           </StackPanel></Border>
           <Border Classes="panel"><StackPanel Spacing="8"><TextBlock Classes="h2" Text="Simulation · künstliche DEMO-Codes"/><TextBlock Text="{Binding FaultSummary}" TextWrapping="Wrap"/><TextBlock Classes="muted" Text="{Binding FaultFilterStatus}" TextWrapping="Wrap"/>
             <ItemsControl ItemsSource="{Binding FilteredFaults}"><ItemsControl.ItemTemplate><DataTemplate><StackPanel Spacing="4" Margin="0,4"><TextBlock Text="{Binding Code}" FontWeight="Bold"/><TextBlock Text="{Binding Description}" TextWrapping="Wrap"/><TextBlock Classes="muted" Text="{Binding Address}"/></StackPanel></DataTemplate></ItemsControl.ItemTemplate></ItemsControl>

@@ -70,6 +70,10 @@ internal static class GraModuleFaultChecks
         RejectInput(demo with { Faults = [new("03","uds-1902ff", Replies:[new(5,"7F1978"),new(1,"5902FF")])] }, "time reversal");
         RejectInput(demo with { Reference = ReferenceScans.Demo(true) }, "no matching reference");
         Reject(json.Replace("reported-present","reported-absent"), "installation conflict");
+        var conflict = GraModuleFaults.Parse(ReportJson.Serialize(demo.Reference).Replace("reported-present","reported-absent"));
+        check(conflict.Modules.All(r => r.Outcome == "contradiction" && r.Codes is null &&
+            r.NextCheck == r.Module.NextCheck) && conflict.Gateway.State == "contradiction",
+            "GRA highlights conflicting reference even without separate fault observations");
         Reject(json.Replace("+00:00",""), "missing time zone");
         Reject(json.Replace("\"elapsedMs\": 10,", ""), "missing elapsed time");
         Reject(json.Replace("\"elapsedMs\": 10,", "\"elapsedMs\": 15, \"elapsedMs\": 10,"), "duplicate nested key");

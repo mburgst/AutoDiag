@@ -77,8 +77,12 @@ public static class GraModuleFaults
         const string verify = "Originalantwort, Modulzuordnung und Umfang der Abfrage prüfen.";
         GraModuleResult Open(string state, string detail, string? next = null) =>
             new(module, state, detail, null, null, next ?? verify);
-        if (observation is null) return Open("not-tested", "Kein Fehlerspeicherbefund.",
-            module.Identity?.State == "reported-complete" ? "Getrennten Fehlerspeicherbefund dokumentieren." : module.NextCheck);
+        if (observation is null)
+        {
+            if (module.State == "contradiction") return Open("contradiction", module.Reason, module.NextCheck);
+            return Open("not-tested", "Kein Fehlerspeicherbefund.",
+                module.Identity?.State == "reported-complete" ? "Getrennten Fehlerspeicherbefund dokumentieren." : module.NextCheck);
+        }
         if (module.State == "contradiction" || module.State == "reported-absent")
             throw new InvalidDataException($"Verbau und Befund für {module.Address} widersprechen sich.");
         if ((observation.Kind != "uds-1902ff" && observation.Replies is not null) ||

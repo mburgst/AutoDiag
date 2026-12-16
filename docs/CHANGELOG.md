@@ -2,6 +2,8 @@
 
 ## Unveröffentlicht nach v0.9.26
 
+- **Tempomat im Reiter Fehlerspeicher** zeigt [getrennte Offline-Befunde für ABS und Lenksäulenelektronik](GRA-MODULBEFUNDE.md). Referenzscan, manuell gemeldete Codes und UDS-Antworten bleiben unterscheidbar. GUI und CLI verwenden dieselbe Auswertung. Der Live-Umfang des GD101 bleibt unverändert.
+
 - **Fehlerspeicher auslesen** bereitet die experimentelle Einzelabfrage bestätigter Standard-OBD-Codes über den GD101 im ELM327-Modus vor. Getrennte Zustimmung, feste Route, zweite Spannungsprüfung, Prüfung mehrteiliger Antworten und privates JSON-Protokoll. Erfolgreiche Ergebnisse erscheinen im Reiter Fehlerspeicher und lassen sich mit eigener Quellenkennung in der Fahrzeughistorie sichern. Die reine Adapterprüfung bleibt ohne Fahrzeuganfrage.
 
 - **OBD-Adapter verbinden** ist auf jeder Seite erreichbar. Die Übersicht trennt den Einstieg zum GD101 vom Demo-Fortschritt. Auf der Hardwareseite stehen Anschlussauswahl und Einzelprobe vor den Simulationen. Die Suche findet auch „OBD Dongle“ und „Adapter verbinden“.

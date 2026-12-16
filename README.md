@@ -1,5 +1,7 @@
 # AutoDiag 0.9.26 — lokale Fahrzeugdiagnose-Workbench
 
+**Tempomat und Fehlerspeicher** · Im Reiter **Fehlerspeicher** lassen sich [ABS und Lenksäulenelektronik getrennt offline auswerten](docs/GRA-MODULBEFUNDE.md). **Beispiel ansehen** funktioniert ohne Adapter. **Modulbefund öffnen …** liest eigene normalisierte Beobachtungen oder einen Referenzscan.
+
 **Wo verbinde ich den GD101?** Oben **OBD-Adapter verbinden** anklicken. Beim ersten Einstieg öffnet sich die USB-Auswahl. **Anschlüsse suchen** zeigt passende Geräte unter Windows. Den eigenen GD101 auswählen, die einmalige Prüfung im Stand bestätigen und **Kennung und Spannung lesen** drücken. [Anleitung und Grenzen](docs/ELM327.md).
 
 **Fehlerspeicher auslesen** auf der Übersicht öffnet die [ELM327-Vorbereitung](docs/ELM327.md). Den GD101 auswählen und die einmalige Fahrzeugabfrage im Stand ausdrücklich bestätigen. Nach passender PID-00-Antwort und Spannungsprüfung liest AutoDiag gespeicherte abgasbezogene Standardcodes von 7E8. Kein Audi-Komplettscan. Die Live-Abfrage von Tempomathebel und Bremspedal am Q5 steht noch aus.
