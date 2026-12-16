@@ -79,18 +79,21 @@
           <Border Classes="panel"><StackPanel Spacing="8">
             <TextBlock Classes="h2" Text="GD101 · Erstidentifikation ohne CarPort" TextWrapping="Wrap"/>
             <TextBlock Text="Q5 8R · KWP2000 über VW TP 2.0 ist für Vergleichsgeräte belegt. Offline ohne Zugriff auf Adapter oder Fahrzeug." TextWrapping="Wrap"/>
-            <WrapPanel>
-              <Button Content="TP 2.0 simulieren" Click="TpDemo_Click" Margin="0,0,8,4"
+            <WrapPanel IsEnabled="{Binding HardwareIdle}">
+              <Button Content="Gateway 19 überwacht simulieren" Click="SupervisedGateway_Click" Margin="0,0,8,4"
                       Background="#1463C6" Foreground="White" FontWeight="SemiBold" Padding="12,7" CornerRadius="6"/>
+              <Button Content="TP 2.0 simulieren" Click="TpDemo_Click" Margin="0,0,8,4"/>
               <Button Content="J2534 simulieren" Click="CanDemo_Click" Margin="0,0,8,4"/>
               <Button Content="TP-Aufnahme öffnen …" Click="TpOpen_Click" Margin="0,0,8,4"
                       ToolTip.Tip="TP-Ziel und Identitätsanfrage aus einem lokalen Einzeldialog ermitteln"/>
               <Button Content="Gateway-Spur öffnen …" Click="GatewayTrace_Click" Margin="0,0,8,4"
-                      ToolTip.Tip="1A 9F und Gateway-Kennung aus einer gemeinsamen Spur vergleichen · Beispiel gd101-gateway-trace.json"/>
+                      ToolTip.Tip="Einzelanfrage oder Listenvergleich prüfen · gd101-gateway-first.json und gd101-gateway-trace.json"/>
               <Button Content="Diagnosewege anzeigen" Click="FirstIdReset_Click" Margin="0,0,8,4"/>
             </WrapPanel>
+            <Button Content="Gateway-Test abbrechen" IsVisible="{Binding GatewayLabBusy}"
+                    IsEnabled="{Binding CanCancelHardware}" Command="{Binding CancelHardwareCommand}"/>
             <TextBlock Text="Alternativer Offline-Test · UDS über ELM327" Classes="muted"/>
-            <WrapPanel>
+            <WrapPanel IsEnabled="{Binding HardwareIdle}">
               <Button Content="19 · 03 · 16 simulieren" Click="FirstIdDemo_Click" Margin="0,0,8,4"/>
               <Button Content="Spannungsabfall testen" Click="FirstIdSupply_Click" Margin="0,0,8,4"/>
               <Button Content="ID-Aufnahme öffnen …" Click="FirstIdOpen_Click" Margin="0,0,0,4"/>
@@ -111,7 +114,7 @@
                   <TextBlock Grid.Column="3" Text="{Binding Outcome}" TextWrapping="Wrap"/>
                 </Grid>
               </DataTemplate></ItemsControl.ItemTemplate></ItemsControl>
-              <Button Content="ID-Ansicht leeren" Click="FirstIdReset_Click"/>
+              <Button Content="ID-Ansicht leeren" Click="FirstIdReset_Click" IsEnabled="{Binding HardwareIdle}"/>
             </StackPanel>
           </StackPanel></Border>
           <TextBlock Classes="muted" Text="Q5-Kandidaten · manuelle Beobachtungen · kein realer Gateway-Scan" TextWrapping="Wrap"/>

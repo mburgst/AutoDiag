@@ -131,7 +131,10 @@ public sealed partial class MainViewModel
             if (r.Services.Length>0)
                 lines.Add(string.Join("   ·   ",r.Services.Select(s=>s.NegativeCode is int code
                     ? $"{s.Request} → NRC {code:X2}" : $"{s.Request} → {s.Bytes} Byte")));
-            if (r.ObservedTarget!=null)
+            if (!r.TimingAvailable) lines.Add("Keine Framezeiten · T1 und T3 ungeprüft.");
+            if (r.ObservedTarget!=null && r.Pairs.Length==0)
+                lines.Add($"Aufbau 0x{r.ObservedTarget} / 0x{r.SetupAnswer} · Keine Liste abgefragt.");
+            if (r.ObservedTarget!=null && r.Pairs.Length>0)
             {
                 lines.Add($"Aufbau 0x{r.ObservedTarget} / 0x{r.SetupAnswer} · Mögliche TP-Ziele " +
                     string.Join("   ",new[]{"19","03","16"}.Select(id=>
@@ -149,11 +152,61 @@ public sealed partial class MainViewModel
         catch (Exception ex) { SetFirstId("Gateway-Spur nicht auswertbar. " + ex.Message); }
     }
 
+    public bool GatewayLabBusy { get; private set; }
+
+    public async Task RehearseGateway()
+    {
+        if (!HardwareIdle) return;
+        GatewayLabBusy=true;
+        Notify(nameof(GatewayLabBusy));
+        _statusOnly=true;
+        _hardwareCancellation=new();
+        HardwareBusy=true;
+        try
+        {
+            ConfirmHardware=false;
+            ConfirmStationary=false;
+            ElmConsent=false;
+            var arch=SelectedDriver?.Architecture??"x86";
+            var path=WorkerPath;
+            SetFirstId($"SIMULATION · Gateway 19 · {arch} · Worker wird geprüft …");
+            HardwareOperationInfo=FirstIdStatus;
+            var r=await GatewayRehearsal.RunAsync(path,arch,"ok",HardwareToken);
+            if (HardwareToken.IsCancellationRequested)
+            {
+                SetFirstId("SIMULATION · Abgebrochen. Kein Ergebnis übernommen.");
+                return;
+            }
+            var details=r.Complete
+                ? $"\n{r.FramesChecked} Frames · {r.SupplyMv[0]/1000m:0.00} V und {r.SupplyMv[1]/1000m:0.00} V simuliert · {r.Identity!.PartCandidate}"
+                : "";
+            SetFirstId($"SIMULATION · Gateway 19 · {r.Architecture} · {r.ElapsedMs} ms\n{r.Detail}{details}\nKein Zugriff auf Adapter oder Fahrzeug.");
+        }
+        catch (Exception ex)
+        {
+            if (ex is WorkerTerminationException) LockHardware();
+            SetFirstId("SIMULATION · Testprozess fehlgeschlagen. " + ex.Message);
+        }
+        finally
+        {
+            HardwareOperationInfo=FirstIdStatus;
+            _statusOnly=false;
+            GatewayLabBusy=false;
+            Notify(nameof(GatewayLabBusy));
+            EndHardware();
+        }
+    }
+
     public void ResetFirstId(string? error = null) => SetFirstId(error ?? FirstIdIntro);
 }
 
 public partial class MainWindow
 {
+    private async void SupervisedGateway_Click(object? sender, RoutedEventArgs e)
+    {
+        if (DataContext is MainViewModel vm) await vm.RehearseGateway();
+    }
+
     private void FirstIdDemo_Click(object? sender, RoutedEventArgs e) =>
         (DataContext as MainViewModel)?.SimulateFirstId();
 
@@ -170,7 +223,7 @@ public partial class MainWindow
         (DataContext as MainViewModel)?.SimulateCan();
 
     private async void GatewayTrace_Click(object? sender, RoutedEventArgs e) =>
-        await OpenIdFile("Gateway-Spur mit 1A 9F öffnen",(vm,path)=>vm.OpenGatewayTrace(path));
+        await OpenIdFile("Gateway-Spur mit 1A 9B oder 1A 9F öffnen",(vm,path)=>vm.OpenGatewayTrace(path));
     private async void TpOpen_Click(object? sender, RoutedEventArgs e) =>
         await OpenIdFile("TP-2.0-Aufnahme öffnen",(vm,path)=>vm.OpenTp20(path));
     private async void FirstIdOpen_Click(object? sender, RoutedEventArgs e) =>

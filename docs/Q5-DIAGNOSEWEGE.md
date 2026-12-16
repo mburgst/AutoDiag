@@ -65,11 +65,31 @@ Der Kanal stützt die Interpretation des Paars 19 für das beobachtete Gerät. D
 dotnet src/AutoDiag.Cli/bin/Release/net10.0/AutoDiag.Cli.dll gd101-tp20 gateway-trace examples/gd101-gateway-trace.json
 ```
 
-Das Profil nimmt genau eine bereits vorliegende TP-Spur mit Quelle, Herkunft, Fahrzeugalias, Aufnahmezeit mit Zeitzone oder explizit `null` für unbekannt und höchstens 128 normalisierten Frames über maximal fünf Sekunden an. Die Quelle ist `simulation`, `published-unverified` oder `manual-unverified`. Nur dieses neue Format lässt eine ausdrücklich unbekannte Zeit zu. Der Prüfer zeichnet nichts auf. Es gibt keine Übernahme in die Fahrzeugakte oder eine Sendeanbindung.
+Das Profil nimmt genau eine bereits vorliegende TP-Spur mit Quelle, Herkunft, Fahrzeugalias, Aufnahmezeit mit Zeitzone oder explizit `null` für unbekannt und höchstens 128 normalisierten Frames über maximal fünf Sekunden an. Die Quelle ist `simulation`, `published-unverified` oder `manual-unverified`. Die relativen Framezeiten sind für dieses Profil Pflicht. Der Prüfer zeichnet nichts auf. Es gibt keine Übernahme in die Fahrzeugakte oder eine Sendeanbindung.
 
 Erwartet werden C0/D0 und A0/A1, dann 1A 9F als erster Dienst, optional 1A 9B und danach optional 1A 91. Zwischen den Antworten und dem nächsten Dienst oder Abschluss ist jeweils ein A3/A1 mit unveränderten Parametern zulässig. Die Zähler je Richtung laufen über Dienstgrenzen und den Übergang F auf 0 fort. Der Prüfer kontrolliert Kanal, Länge, Blockgrenzen, ACKs, T1 für Bestätigungen, T3 zwischen Datenframes einer Antwort und A8 in beiden Richtungen. Nur eine vollständige, widerspruchsfreie Übertragung darf Zielkandidaten liefern. Eine alleinige Antwort auf 1A 9F liefert keine Teilekennung. Fehlende, mehrdeutige oder dem Aufbau widersprechende Paare für 19 verhindern die Zuordnung. Das Verfahren kann die Herkunft einer Datei und die Authentizität der aufgezeichneten Frames nicht beweisen.
 
 Das Profil wertet eine vorhandene Beobachtung aus. Die bisherige Einzelprüfung verlangt weiter genau 1A 9B und die Spannungs- und Abschlussangaben. Die J2534-Simulation sendet weder 1A 9F noch 1A 91. Der nächste belastbare Nachweis ist eine rechtmäßig vorliegende Spur des passenden Audi-Gateways mit eindeutigem Fahrzeugkontext und erster Identitätsanfrage. Ein abweichendes Datenformat bleibt offen.
+
+### Kann 1A 9B der erste Dienst sein?
+
+Bei einem anderen Gateway ja. Die [Hochschularbeit zum Passat CC TDI 2009, Tabelle 4.2.1](https://lnu.diva-portal.org/smash/get/diva2%3A224400/FULLTEXT01.pdf#page=16) zeigt 17 Frames vom Aufbau bis zum beidseitigen A8. Im abgebildeten Kanal folgt direkt 1A 9B. AutoDiag erkennt 48 Antwortbytes und das Kennungsmuster 3C0 907 530 L / 0152. Beim letzten Datensegment ergab sich die Länge aus den zwei sichtbaren Bytes. Zeiten fehlen. Der zuvor beschriebene Prüfstand mit 1K0 907 530 E / 0110 beginnt dagegen mit 1A 9F. Beide Spuren zeigen Ziel 0x1F und Aufbauantwort 0x21F. Keine gehört zum Audi-Vergleichsstand 8T0 907 468 T / 0105. Der erste Dienst im Ausschnitt belegt auch keine Vorgeschichte des Steuergeräts vor dem Mitschnitt.
+
+Für eine isolierte Erstanfrage öffnet derselbe Dialog auch `autodiag.tp20-gateway-first.v1` wie in `gd101-gateway-first.json`. Nur 1A 9B ist zulässig. Keine Liste, keine Folgeanfrage. Bei fehlenden relativen Zeiten muss jedes `elapsedUs` explizit `null` sein. Dann bleiben Dauer, T1 und T3 ungeprüft. Mischungen sind ungültig. Auch eine passende Kennung bestätigt die Herkunft und den Live-Kanal nicht.
+
+### Überwachte Generalprobe
+
+Im vollständig entpackten lokalen Paket **Steuergeräte → Gateway 19 überwacht simulieren** wählen. Der separate Testprozess simuliert zwei Spannungsmessungen und genau eine Identitätsanfrage. Die Oberfläche zeigt das simulierte Ergebnis oder den Abbruchgrund. **Gateway-Test abbrechen** verwirft den Lauf. Kein Adapter erforderlich. Die CLI unterstützt zusätzlich vier Fehlerfälle.
+
+```powershell
+$cli = 'src/AutoDiag.Cli/bin/Release/net10.0/AutoDiag.Cli.dll'
+dotnet $cli gd101-tp20 gateway-trace examples/gd101-gateway-first.json
+foreach ($case in 'ok','drop','timeout','wrong-id','cleanup') {
+    dotnet $cli gd101-tp20 supervise $case
+}
+```
+
+Die Fehlerfälle stehen für Spannungsabfall vor 1A 9B, ausbleibende oder fremde Aufbauantwort und ungeklärten Abschluss. Auch ein korrekt simulierter Fehler kann Exitcode 0 liefern. Für das Ergebnis zählen `state`, `complete` und `deviceClosed`. Die Simulation prüft weder den Treiber noch reale Laufzeiten.
 
 ## Vorbereitung des echten Weges
 

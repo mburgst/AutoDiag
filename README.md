@@ -1,6 +1,6 @@
 # AutoDiag 0.9.26 — lokale Fahrzeugdiagnose-Workbench
 
-**Gateway 19** · Unter **Steuergeräte → Gateway-Spur öffnen …** prüft AutoDiag eine [Beispielaufnahme](examples/gd101-gateway-trace.json) vom Kanalaufbau über 1A 9F bis zur Gateway-Kennung und zum Abschluss. Die [Quellen und Beleggrenzen für den Q5](docs/Q5-DIAGNOSEWEGE.md) bleiben vom eigenen Fahrzeug getrennt.
+**Gateway 19 offline testen** · Im lokalen Windows-Paket unter **Steuergeräte → Gateway 19 überwacht simulieren** den Ablauf mit einer einzelnen Identitätsanfrage ausprobieren. **Gateway-Spur öffnen …** prüft eine [einzelne 1A-9B-Anfrage](examples/gd101-gateway-first.json) oder die [längere Spur ab 1A 9F](examples/gd101-gateway-trace.json). Beide Beispiele sind erfunden. Der [konkrete Audi-Kanal](docs/Q5-DIAGNOSEWEGE.md) bleibt unbestätigt und für Live-Abfragen gesperrt.
 
 **GD101 offline testen** · Unter **Steuergeräte → J2534 simulieren** prüft AutoDiag den nativen Aufrufweg mit lokalen Testfunktionen. **TP-Aufnahme öffnen …** zeigt mögliche Zielnummern aus einer einzelnen Aufzeichnung. Ein Beispiel ist [gd101-tp20-observation.json](examples/gd101-tp20-observation.json).
 

@@ -28,6 +28,7 @@ Gd101IdentityChecks.Run(Assert);
 Gd101Tp20Checks.Run(Assert);
 Tp20AbiChecks.Run(Assert);
 GatewayTraceChecks.Run(Assert);
+GatewayRehearsalChecks.Run(Assert);
 GraChecks.Run(Assert);
 StandChecks.Run(Assert);
 GraCycleChecks.Run(Assert);

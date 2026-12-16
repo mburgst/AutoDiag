@@ -21,6 +21,7 @@ static void WriteStatus()
         json.WriteBoolean("pinnedEcu",true);
         json.WriteBoolean("elm327",true);
         json.WriteBoolean("elmMode03",true);
+        json.WriteString("gatewayLab",GatewayRehearsal.Schema);
         json.WriteString("mode","read-only-development");
         json.WriteEndObject();
     }
@@ -315,6 +316,21 @@ int Run(string[] args)
         case "digital-demo": if(args.Length!=1)throw new ArgumentException("digital-demo");Print(DigitalSignals.Demo());break;
         case "inventory-template": if(args.Length!=1)throw new ArgumentException("inventory-template");Print(ModuleInventory.Empty());break;
         case "standard-obd-review": if(args.Length!=5)throw new ArgumentException("standard-obd-review READINESS MODE03 MODE07 MODE0A (use - for missing)");Print(StandardObdReview.Analyze(args[1]=="-"?null:args[1],args[2]=="-"?null:args[2],args[3]=="-"?null:args[3],args[4]=="-"?null:args[4]));break;
+        case "gd101-tp20" when args is [_, "supervise"] or [_, "supervise", _]:
+        {
+            using var cancelGateway=new CancellationTokenSource();
+            ConsoleCancelEventHandler handler=(_,e)=>{e.Cancel=true;cancelGateway.Cancel();};
+            Console.CancelKeyPress+=handler;
+            try
+            {
+                var test=GatewayRehearsal.RunAsync(Environment.ProcessPath??throw new InvalidOperationException("Prozesspfad fehlt."),
+                    RuntimeInformation.ProcessArchitecture.ToString().ToLowerInvariant(),
+                    args.Length==3 ? args[2] : "ok",cancelGateway.Token).GetAwaiter().GetResult();
+                Print(test);
+                return test.State is "simulated" or "supply-stop" or "read-timeout" or "unexpected-id" or "cleanup-unconfirmed" ? 0 : 1;
+            }
+            finally { Console.CancelKeyPress-=handler; }
+        }
         case "gd101-tp20":
             if(args is [_, "plan"]) Print(Gd101Tp20.Plan());
             else if(args is [_, "inspect", var traceFile]) Print(Tp20Observation.Load(traceFile));
@@ -424,6 +440,11 @@ int Run(string[] args)
 }
 try
 {
+    if(args is ["_gateway-lab",var labId,var labCase] && Guid.TryParseExact(labId,"N",out var token))
+    {
+        Console.WriteLine(ReportJson.Serialize(GatewayRehearsal.Simulate(token,labCase)));
+        return 0;
+    }
     if(args.Length>0 && args[0]=="status")
     {
         WriteStatus();

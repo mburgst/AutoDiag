@@ -19,6 +19,7 @@ internal sealed class Tp20CanSession(Tp20Functions api, Func<int> elapsedUs)
     private int mv;
     private Tp20Capture template=null!;
     internal List<int> Supply { get; }=[];
+    internal Tp20Frame[] RecordedFrames => frames.ToArray();
     internal bool Closed { get; private set; }
 
     private static void Check(int rc,string phase)

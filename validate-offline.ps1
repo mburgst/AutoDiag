@@ -116,6 +116,21 @@ if ($observed.declaredDestination -ne $null -or $observed.observedTarget -ne '59
     $observed.partCandidate -ne 'DEMO0000019' -or $observed.liveAllowed -ne $false) { throw 'Unexpected TP observation.' }
 Invoke-OfflineCheck 'tp-gateway-record' ($cli + @('gd101-tp20','gateway-record','examples/gd101-gateway-record.json'))
 Invoke-OfflineCheck 'tp-gateway-trace' ($cli + @('gd101-tp20','gateway-trace','examples/gd101-gateway-trace.json'))
+Invoke-OfflineCheck 'tp-first' ($cli + @('gd101-tp20','gateway-trace','examples/gd101-gateway-first.json'))
+$firstTrace = Get-Content -Raw -LiteralPath (Join-Path $logDir 'tp-first.stdout.txt') | ConvertFrom-Json
+if ($firstTrace.state -ne 'identity-first' -or $firstTrace.firstService -ne '1A 9B' -or
+    !$firstTrace.timingAvailable -or $firstTrace.services.Count -ne 1 -or $firstTrace.routeConfirmed -ne $false -or
+    $firstTrace.liveAllowed -ne $false) { throw 'Unexpected first-service comparison.' }
+foreach ($testCase in 'ok','drop') {
+    Invoke-OfflineCheck "tp-supervise-$testCase" ($cli + @('gd101-tp20','supervise',$testCase))
+    $supervised = Get-Content -Raw -LiteralPath (Join-Path $logDir "tp-supervise-$testCase.stdout.txt") | ConvertFrom-Json
+    if ($supervised.source -ne 'simulation' -or $supervised.address -ne '19' -or $supervised.liveAllowed -ne $false -or
+        $supervised.routeConfirmed -ne $false -or !$supervised.deviceClosed -or
+        ($testCase -eq 'ok' -and (!$supervised.complete -or $supervised.identity.service -ne '1A 9B')) -or
+        ($testCase -eq 'drop' -and ($supervised.complete -or $supervised.state -ne 'supply-stop' -or $supervised.identity))) {
+        throw "Unexpected supervised test $testCase."
+    }
+}
 $traceResult = Get-Content -Raw -LiteralPath (Join-Path $logDir 'tp-gateway-trace.stdout.txt') | ConvertFrom-Json
 if ($traceResult.liveAllowed -ne $false -or $traceResult.routeConfirmed -ne $false -or !$traceResult.channelClosed -or
     $traceResult.framesChecked -ne 55 -or $traceResult.source -ne 'simulation' -or

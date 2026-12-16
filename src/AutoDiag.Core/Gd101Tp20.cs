@@ -63,13 +63,13 @@ public static class Gd101Tp20
         ValidateFrames(c.Frames);
     }
 
-    internal static void ValidateFrames(Tp20Frame[] frames)
+    internal static void ValidateFrames(Tp20Frame[] frames,bool untimed=false)
     {
         if (frames is not {Length: <= 128}) throw new InvalidDataException("Ungültige Frameanzahl.");
         int last = -1;
         foreach (var f in frames)
         {
-            if (f == null || f.ElapsedUs < last || f.ElapsedUs > 5_000_000 ||
+            if (f == null || (untimed ? f.ElapsedUs!=-1 : f.ElapsedUs<0 || f.ElapsedUs<last || f.ElapsedUs>5_000_000) ||
                 f.Direction is not ("tx" or "rx") || f.CanId is < 1 or > 0x7FF)
                 throw new InvalidDataException("Zeit, Richtung oder CAN-Kennung ungültig.");
             DiagnosticHex.Parse(f.Hex,8);
@@ -198,7 +198,7 @@ public static class Gd101Tp20
         {
             int start = Time;
             var ack = Next(direction,id);
-            if (Time-start > deadline) throw new Stop("ack-timeout","Bestätigung nach T1.");
+            if (start>=0 && Time-start > deadline) throw new Stop("ack-timeout","Bestätigung nach T1.");
             if (ack.Length != 1 || ack[0] != (0xB0 | sequence))
                 throw new Stop("invalid-ack","OK-Bestätigung oder Folgesequenz fehlt.");
         }

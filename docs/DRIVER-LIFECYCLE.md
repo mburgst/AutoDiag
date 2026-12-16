@@ -1,5 +1,11 @@
 # Driver lifecycle, cancellation and capture timing (0.9.20)
 
+## Gateway 19 supervised rehearsal (offline)
+
+The desktop and CLI use the existing process supervisor. Each run requires a fresh status response within 10 seconds, including the architecture, version, native message size, ECU binding capability and matching gateway lab schema. The subsequent simulation has a 15-second process deadline. A new run ID binds the reply to this attempt. This checks consistency only. The worker must still come from a trusted local build.
+
+The child accepts a fixed scenario and a run ID only. No driver path, imported route or arbitrary payload is accepted. Test functions model one TP channel, two supply checks and at most one KWP request (1A 9B). The parent verifies the bounded receipt against the expected calls, frames, supply readings and cleanup outcomes. It decodes the identity again only after a complete exchange. Cancellation discards the result. A simulated cleanup error retains the original read error and all three release errors. Process deadlines do not measure actual CAN timing or establish resource release on a GD101. Neither the status handshake nor the result grants hardware access.
+
 The native standard-OBD path and virtual lifecycle lab share `DriverLifecycle`. Open is followed by supply-voltage check, Connect, filter and the existing exchange. Acquired channels and devices are released in reverse order, even after errors. A failed acquisition is not released. Cleanup failures are aggregated with the original exception. The original read-only query set and CAN route are unchanged. Probe uses the same resource helper. No actual GD101 validation.
 
 ## Offline checks

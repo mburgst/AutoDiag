@@ -43,7 +43,9 @@ public static class Tp20NativeLab
         Callback<Connect>(nameof(Link)),Callback<Disconnect>(nameof(Unlink)),Callback<CanFilter>(nameof(FilterOn)),
         Callback<StopFilter>(nameof(FilterOff)),Callback<Transfer>(nameof(Transmit)),Callback<Transfer>(nameof(Receive)));
 
-    public static Tp20AbiResult Run(string address,string scenario="ok")
+    public static Tp20AbiResult Run(string address,string scenario="ok")=>Run(address,scenario,out _);
+
+    internal static Tp20AbiResult Run(string address,string scenario,out Tp20Frame[] frames)
     {
         if (scenario is not ("ok" or "open" or "close" or "voltage" or "drop" or "connect" or "disconnect" or
             "filter" or "switch" or "stop-filter" or "write" or "write-count" or "read" or "read-count" or
@@ -64,6 +66,7 @@ public static class Tp20NativeLab
         catch (IOException ex) { errors=[ex.Message]; }
         catch (AggregateException ex) { errors=ex.Flatten().InnerExceptions.Select(e=>e.Message).ToArray(); }
         finally { current=null; }
+        frames=session.RecordedFrames;
         return new(address,scenario,RuntimeInformation.ProcessArchitecture.ToString(),Marshal.SizeOf<Msg>(),
             f.Calls.ToArray(),session.Supply.ToArray(),f.Sent,f.Received,session.Closed,errors,observation);
     }

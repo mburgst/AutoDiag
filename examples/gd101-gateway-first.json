@@ -1,0 +1,117 @@
+{
+  "schema": "autodiag.tp20-gateway-first.v1",
+  "source": "simulation",
+  "origin": "Erfundener Einzelkanal",
+  "vehicleAlias": "GATEWAY-DEMO",
+  "capturedAt": null,
+  "frames": [
+    {
+      "elapsedUs": 0,
+      "direction": "tx",
+      "canId": 512,
+      "hex": "59 C0 00 10 60 03 01"
+    },
+    {
+      "elapsedUs": 3000,
+      "direction": "rx",
+      "canId": 601,
+      "hex": "00 D0 60 03 40 07 01"
+    },
+    {
+      "elapsedUs": 6000,
+      "direction": "tx",
+      "canId": 1856,
+      "hex": "A0 04 8A FF 0A FF"
+    },
+    {
+      "elapsedUs": 9000,
+      "direction": "rx",
+      "canId": 864,
+      "hex": "A1 04 8A FF 41 FF"
+    },
+    {
+      "elapsedUs": 12000,
+      "direction": "tx",
+      "canId": 1856,
+      "hex": "10 00 02 1A 9B"
+    },
+    {
+      "elapsedUs": 15000,
+      "direction": "rx",
+      "canId": 864,
+      "hex": "B1"
+    },
+    {
+      "elapsedUs": 18000,
+      "direction": "rx",
+      "canId": 864,
+      "hex": "2000305A9B44454D"
+    },
+    {
+      "elapsedUs": 21000,
+      "direction": "rx",
+      "canId": 864,
+      "hex": "214F303030303031"
+    },
+    {
+      "elapsedUs": 24000,
+      "direction": "rx",
+      "canId": 864,
+      "hex": "2239203030313900"
+    },
+    {
+      "elapsedUs": 27000,
+      "direction": "rx",
+      "canId": 864,
+      "hex": "0300000000000000"
+    },
+    {
+      "elapsedUs": 30000,
+      "direction": "tx",
+      "canId": 1856,
+      "hex": "B4"
+    },
+    {
+      "elapsedUs": 33000,
+      "direction": "rx",
+      "canId": 864,
+      "hex": "2400000000000000"
+    },
+    {
+      "elapsedUs": 36000,
+      "direction": "rx",
+      "canId": 864,
+      "hex": "2500000000000000"
+    },
+    {
+      "elapsedUs": 39000,
+      "direction": "rx",
+      "canId": 864,
+      "hex": "2600000000000000"
+    },
+    {
+      "elapsedUs": 42000,
+      "direction": "rx",
+      "canId": 864,
+      "hex": "1700"
+    },
+    {
+      "elapsedUs": 45000,
+      "direction": "tx",
+      "canId": 1856,
+      "hex": "B8"
+    },
+    {
+      "elapsedUs": 48000,
+      "direction": "tx",
+      "canId": 1856,
+      "hex": "A8"
+    },
+    {
+      "elapsedUs": 51000,
+      "direction": "rx",
+      "canId": 864,
+      "hex": "A8"
+    }
+  ]
+}

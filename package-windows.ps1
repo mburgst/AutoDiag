@@ -31,6 +31,7 @@ Copy-Item -LiteralPath 'examples/gd101-id-19.json','examples/gd101-id-03.json','
 Copy-Item -LiteralPath 'docs/Q5-DIAGNOSEWEGE.md','examples/gd101-tp20-19.json','examples/gd101-tp20-03.json','examples/gd101-tp20-16.json' -Destination $stage
 Copy-Item -LiteralPath 'examples/gd101-tp20-observation.json','examples/gd101-gateway-record.json' -Destination $stage
 Copy-Item -LiteralPath 'examples/gd101-gateway-trace.json' -Destination $stage
+Copy-Item -LiteralPath 'examples/gd101-gateway-first.json' -Destination $stage
 $inventory=Join-Path $stage 'dependency-inventory.json'
 & dotnet package list --project AutoDiag.slnx --include-transitive --format json --output-version 1 > $inventory
 if($LASTEXITCODE -ne 0){throw 'Dependency inventory failed.'}
