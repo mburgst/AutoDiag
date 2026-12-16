@@ -76,6 +76,34 @@
         </TabItem>
         <TabItem Header="{Binding NavModules}"><ScrollViewer><StackPanel Margin="12,16,6,6" Spacing="12">
           <TextBlock Classes="h1" Text="Steuergeräte &amp; Identität"/>
+          <Border Classes="panel"><StackPanel Spacing="8">
+            <TextBlock Classes="h2" Text="GD101 · Erstidentifikation ohne CarPort" TextWrapping="Wrap"/>
+            <TextBlock Text="Offline-Test über ELM327 · Kein Zugriff auf Adapter oder Fahrzeug" TextWrapping="Wrap"/>
+            <WrapPanel>
+              <Button Content="19 · 03 · 16 simulieren" Click="FirstIdDemo_Click" Margin="0,0,8,4"
+                      Background="#1463C6" Foreground="White" FontWeight="SemiBold" Padding="12,7" CornerRadius="6"/>
+              <Button Content="Spannungsabfall testen" Click="FirstIdSupply_Click" Margin="0,0,8,4"/>
+              <Button Content="ID-Aufnahme öffnen …" Click="FirstIdOpen_Click" Margin="0,0,0,4"/>
+            </WrapPanel>
+            <TextBlock Text="{Binding FirstIdStatus}" TextWrapping="Wrap" FontWeight="SemiBold"/>
+            <StackPanel Spacing="6" IsVisible="{Binding HasFirstIdRows}">
+              <Grid ColumnDefinitions="2*,1.1*,0.9*,1.1*" ColumnSpacing="8">
+                <TextBlock Classes="muted" Text="Steuergerät"/>
+                <TextBlock Grid.Column="1" Classes="muted" Text="Teilenummer"/>
+                <TextBlock Grid.Column="2" Classes="muted" Text="Version"/>
+                <TextBlock Grid.Column="3" Classes="muted" Text="Ergebnis"/>
+              </Grid>
+              <ItemsControl ItemsSource="{Binding FirstIdRows}"><ItemsControl.ItemTemplate><DataTemplate>
+                <Grid ColumnDefinitions="2*,1.1*,0.9*,1.1*" ColumnSpacing="8" Margin="0,3">
+                  <TextBlock Text="{Binding Module}" TextWrapping="Wrap" FontWeight="SemiBold"/>
+                  <TextBlock Grid.Column="1" Text="{Binding Part}" TextWrapping="Wrap"/>
+                  <TextBlock Grid.Column="2" Text="{Binding Version}" TextWrapping="Wrap"/>
+                  <TextBlock Grid.Column="3" Text="{Binding Outcome}" TextWrapping="Wrap"/>
+                </Grid>
+              </DataTemplate></ItemsControl.ItemTemplate></ItemsControl>
+              <Button Content="ID-Ansicht leeren" Click="FirstIdReset_Click"/>
+            </StackPanel>
+          </StackPanel></Border>
           <TextBlock Classes="muted" Text="Q5-Kandidaten · manuelle Beobachtungen · kein realer Gateway-Scan" TextWrapping="Wrap"/>
           <TextBox Text="{Binding ModuleSearch,Mode=TwoWay}" Watermark="Adresse, Name, Protokoll oder Teilenummer suchen"/>
           <Border Classes="panel"><StackPanel Spacing="8"><TextBlock Classes="h2" Text="Evidenzstatus"/><TextBlock Text="{Binding InventoryStatus}" TextWrapping="Wrap"/></StackPanel></Border>

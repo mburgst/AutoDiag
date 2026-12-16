@@ -1,5 +1,7 @@
 # Local Windows development package
 
+**Steuergeräte → 19 · 03 · 16 simulieren** startet die [GD101-Erstidentifikation im Offline-Test](GRA-MODULBEFUNDE.md). **ID-Aufnahme öffnen …** akzeptiert die drei mitgelieferten gd101-id-Beispiele einzeln.
+
 Unter **Fehlerspeicher → Tempomat** lassen sich [ABS und Lenksäulenelektronik offline auswerten](GRA-MODULBEFUNDE.md). Das Paket enthält ein synthetisches Beispiel.
 
 Für den GD101 nach einer ELM-Probe den [privaten Einzelbefund](ELM327.md) vor dem Wechsel zu J2534 sichern. Ein gespeicherter Einzelbefund lässt sich jederzeit ohne angeschlossenen Adapter auswerten.

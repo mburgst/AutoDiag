@@ -4,9 +4,31 @@
 
 Nein. CarPort ist eine optionale Vergleichsquelle. Für die eigenen Leseabläufe benötigt AutoDiag einen belegten Diagnoseweg und das passende Protokoll je Steuergerät. Eine externe Liste mit Teilenummern belegt für sich allein keinen CAN-Diagnoseweg. Die logischen Bezeichnungen 19, 03 und 16 liefern keine Sende- und Antwortkennungen.
 
-Der Inventardecoder kann bereits vorliegende, manuell zugeordnete UDS-Identitätsantworten für alle drei Module auswerten. Der direkte Offline-Ablauf beginnt dagegen erst mit einem vollständig dokumentierten Gateway und einer gemeldeten Antwort des jeweiligen Ziels 03 oder 16. Bei bekannter UDS-Zuordnung darf die Identifikation die noch unbekannte Teilenummer und Softwareversion auslesen. Das Ziel 19 selbst fehlt im direkten Ablauf. Die virtuelle Prüfung ersetzt daher keine Erstidentifikation am Fahrzeug.
+Die **Erstidentifikation** hat jetzt einen eigenen Offline-Ablauf für 19, 03 und 16. Er benötigt keine vorab bekannten Identitätsfelder, keine Verbauliste, keinen früheren Kontakt und keinen Referenzscan. Der separate Prüfweg für den **Fehlerspeicher** von 03 oder 16 behält seine eigenen Voraussetzungen. Eine Identitätsbeobachtung kann sich nicht selbst als Vergleichsreferenz bestätigen.
 
-Für den eigenständigen Einstieg fehlt ein gesonderter Ablauf, der auf einem unabhängig belegten Diagnoseweg zunächst nur die Identität erfasst. Dabei müssen eine unbekannte Identität, ein unbekannter Diagnoseweg und eine abgelehnte Abfrage getrennt bleiben. Eine neue Identitätsbeobachtung darf sich nicht selbst als Referenz für die Fehlerspeicherabfrage bestätigen.
+## GD101-Erstidentifikation offline testen
+
+1. **Steuergeräte → 19 · 03 · 16 simulieren** zeigt die zwei gelesenen Identitätsfelder pro virtuellem Steuergerät. Die drei unabhängigen Beispiele verwenden erfundene 11-Bit-CAN-Paare und UDS-Antworten. Sie öffnen keinen Anschluss und ändern weder das manuelle Inventar noch Hardwarefreigaben.
+2. **Spannungsabfall testen** zeigt eine unvollständige ABS-Aufnahme. Der zweite Spannungswert liegt bei 11,79 V. Die Teilenummer bleibt sichtbar und die Softwareversion bleibt offen. Bei unbestätigtem Schließen gilt selbst ein Wertepaar als unvollständig.
+3. **ID-Aufnahme öffnen …** wertet jeweils eine AutoDiag-JSON-Datei aus. Im lokalen Windows-Paket liegen die drei Testdateien `gd101-id-19.json`, `gd101-id-03.json` und `gd101-id-16.json` neben der EXE. Neue Ergebnisse ersetzen die vorherige Ansicht. Bei einem Ladefehler werden frühere Ergebnisse ausgeblendet. **ID-Ansicht leeren** lässt die Datei unangetastet.
+
+```powershell
+dotnet run --project src/AutoDiag.Cli -c Release -- gd101-id simulate 19
+dotnet run --project src/AutoDiag.Cli -c Release -- gd101-id simulate 03 supply
+dotnet run --project src/AutoDiag.Cli -c Release -- gd101-id review examples/gd101-id-16.json
+```
+
+`gd101-id sample 19` liefert die synthetische Eingabe. Alle Ziele unterstützen im Labor die Fälle `ok`, `no-route`, `kwp`, `wrong-id`, `silent`, `supply`, `negative` und `close`. Fehlende oder ungeklärte Diagnosewege stoppen den Test vor dem ersten Adapterbefehl. Weder Adresssuche noch Protokollwechsel oder automatische Wiederholungen sind Teil des Ablaufs.
+
+### Format einer Erstaufnahme
+
+Das Format `autodiag.gd101-id.v1` dokumentiert je Datei ein Ziel und eine Sitzung, maximal 128 KiB UTF-8. Nur lokal und ohne VIN oder Seriennummer ablegen. Eigene normalisierte Aufnahmen als `manual-unverified` kennzeichnen. `simulation` ist allein für synthetische Daten bestimmt. Originalbeginn mit Zeitzone in `capturedAt`, lokales Pseudonym in `vehicleAlias`. Unbekannte Zeiten nicht ergänzen. Das Werkzeug prüft die Angaben auf Konsistenz und kann die Herkunft nicht authentifizieren.
+
+Für die Zuordnung stehen `address`, `protocol`, `transport`, `routeEvidence`, `requestId` und `responseId`. Der Prüfer unterstützt derzeit nur `uds` und `elm-can11`. Die Herkunft der Adresszuordnung muss gesondert dokumentiert sein. Eine passende Antwort allein beweist weder das logische Ziel noch den Verbau. Keine Beispielkennung am Fahrzeug verwenden.
+
+`initial` enthält den vorgefundenen seriellen Text. `exchanges` enthält höchstens 15 Paare von `command` und `reply` einschließlich des Abschlusszeichens. `startMs` ist relativ zum Aufnahmebeginn, `elapsedMs` die Antwortdauer. Die festen ELM-Einstellungen, Ziel und Filter werden geprüft. Die Identitätsanfragen sind auf F187 und F189 begrenzt. Je Antwort gelten vier Sekunden und für den Ablauf 25 Sekunden als lokale Prüfgrenzen. Nur eine passende, vollständige ISO-TP-Nachricht pro Feld wird akzeptiert. Eine alleinige Zwischenantwort bleibt unvollständig. `closed` dokumentiert den Abschluss. Es gibt keine freie Sendeschnittstelle.
+
+Das Ergebnis enthält die ursprüngliche Zeit, die zugeordneten Antwortbytes, die druckbare ASCII-Vorschau und die beiden Versorgungspunkte, soweit vorhanden. `complete` beschreibt nur die Vollständigkeit des Offline-Befunds. `liveAllowed` bleibt falsch. Die Erstidentifikation zeigt keine Verbauliste und liest keine Fehlercodes. Für einen echten Erstkontakt fehlen weiterhin belegte Diagnosewege und Protokolle je Modul sowie der Nachweis der GD101-Unterstützung am Q5.
 
 ## Bedienung ohne Adapter
 

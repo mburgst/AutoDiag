@@ -26,6 +26,10 @@ One diagnostic request per step, no retry. Reject additional or mixed respondent
 - Workshop plans are original guidance based on documented module roles, no copied OEM data tables. Manual signal matrix uses abstract, normalized states, not ECU byte or bit definitions. A clutch test may be nonapplicable, and +/- may not be independent signals.
 - Offline UDS 0x19/02 response structure and availability mask: https://uds.readthedocs.io/en/stable/pages/knowledge_base/service.html ; ECU ID names: https://mk4-wiki.denkdose.de/artikel/can-bus/protokolle/uds/sid_22 . No UDS requests sent to the vehicle. DTCs retained in 24-bit hex without a confirmed format; F187/F188/F189 raw payload plus printable ASCII preview only.
 
+## GD101 first contact · offline only
+
+The first-contact transcript evaluator uses the existing ELM and UDS facts cited above. Its only ECU operations are the two fixed identity reads F187 and F189. The in-memory link checks each expected command against the recorded exchange. Each identity field must come from the same declared responder. No imported CAN ID is passed to the serial worker. The three virtual pairs are invented test data. No verified Q5 gateway route, discovery service or installation list is implied.
+
 ## v0.4.0 — UDS read boundary
 
 Public requirement references (interface facts only, no implementation copied):

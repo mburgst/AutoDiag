@@ -2,6 +2,8 @@
 
 ## Unveröffentlicht nach v0.9.26
 
+- **Erstidentifikation ohne CarPort** für die Ziele 19, 03 und 16 als GD101-Offline-Test im Reiter Steuergeräte und über `gd101-id`. Eigene Identitätsaufnahme ohne vorherigen Referenzscan, getrennte Teilbefunde und kontrollierter Stopp bei unbekannter Route. Keine neue Live-Operation.
+
 - **Identifikation vor dem Fehlerspeicher** für die virtuellen Module 03 und 16. Desktop und CLI prüfen die beiden Identitätsfelder vor der UDS-Statusabfrage. Lokale CAN-Aufnahmen lassen sich einschließlich Mehrfachrahmen, Zeitgrenzen und Versorgungsstopps prüfen. Keine neue Hardwareoperation.
 
 - **Tempomat im Reiter Fehlerspeicher** zeigt [getrennte Offline-Befunde für ABS und Lenksäulenelektronik](GRA-MODULBEFUNDE.md). Referenzscan, manuell gemeldete Codes und UDS-Antworten bleiben unterscheidbar. GUI und CLI verwenden dieselbe Auswertung. Der Live-Umfang des GD101 bleibt unverändert.

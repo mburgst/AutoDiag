@@ -2,7 +2,7 @@
 
 ## Nach v0.9.26 — aktive Prioritäten
 
-- **Erstidentifikation ohne Pflichtreferenzprogramm** · Einen separaten Offline-Ablauf für 19, 03 und 16 prüfen, der keine frühere Antwort des zu identifizierenden Ziels voraussetzt. Beleg für Diagnoseweg und Protokoll unabhängig von der erst zu lesenden Identität führen. Bei unbekannter Route anhalten. Freigabe und Identitätsabgleich für den Fehlerspeicher getrennt halten. [Stand der Eigenidentifikation](GRA-MODULBEFUNDE.md)
+- **Erstidentifikation ohne Pflichtreferenzprogramm** · [GD101-Offline-Test](GRA-MODULBEFUNDE.md) für 19, 03 und 16 vorhanden. Für den realen Einstieg zunächst Diagnoseweg und Protokoll des Gateways unabhängig von dessen Teilenummer belegen. Dasselbe getrennt für 03 und 16 prüfen. Erst dann eine begrenzte, überwachte Einzelabfrage für das belegte Ziel vorbereiten. Keine Ableitung realer Kennungen aus den Beispielen. Fehlerabfrage und Verbauliste bleiben getrennte Aufgaben.
 
 - Die [direkte UDS-Abfrage im Offline-Test](GRA-MODULBEFUNDE.md) prüft 03 und 16 einzeln mit virtueller Gegenstelle und normalisierten CAN-Aufzeichnungen. Nächster Nachweis ist eine unabhängig zugeordnete Aufnahme mit tatsächlichem Verbau, Protokoll, Identität und Diagnoseweg. KWP2000 getrennt behandeln. Keine Übernahme der Testkennungen in den Live-Pfad.
 
