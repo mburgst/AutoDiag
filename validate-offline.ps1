@@ -115,6 +115,14 @@ $observed = Get-Content -Raw -LiteralPath (Join-Path $logDir 'tp-inspect.stdout.
 if ($observed.declaredDestination -ne $null -or $observed.observedTarget -ne '59' -or
     $observed.partCandidate -ne 'DEMO0000019' -or $observed.liveAllowed -ne $false) { throw 'Unexpected TP observation.' }
 Invoke-OfflineCheck 'tp-gateway-record' ($cli + @('gd101-tp20','gateway-record','examples/gd101-gateway-record.json'))
+Invoke-OfflineCheck 'tp-gateway-trace' ($cli + @('gd101-tp20','gateway-trace','examples/gd101-gateway-trace.json'))
+$traceResult = Get-Content -Raw -LiteralPath (Join-Path $logDir 'tp-gateway-trace.stdout.txt') | ConvertFrom-Json
+if ($traceResult.liveAllowed -ne $false -or $traceResult.routeConfirmed -ne $false -or !$traceResult.channelClosed -or
+    $traceResult.framesChecked -ne 55 -or $traceResult.source -ne 'simulation' -or
+    $traceResult.observedTarget -ne '68' -or $traceResult.partCandidate -ne 'DEMO0000019' -or
+    ($traceResult.services.bytes -join ',') -ne '152,48,17' -or ($traceResult.pairs.candidateHex -join ',') -ne '52,65,68') {
+    throw 'Unexpected offline gateway trace.'
+}
 $gateway = Get-Content -Raw -LiteralPath (Join-Path $logDir 'tp-gateway-record.stdout.txt') | ConvertFrom-Json
 if ($gateway.liveAllowed -ne $false -or ($gateway.pairs.candidateHex -join ',') -ne '52,65,68' -or
     $gateway.state -ne 'pattern-unverified') { throw 'Unexpected gateway comparison.' }

@@ -48,7 +48,7 @@ public static class Gd101Tp20
     public static Tp20Report Review(Tp20Capture c)
     {
         Validate(c);
-        return new Replay(c).Run();
+        return new Replay(c.Frames).Run(c);
     }
 
     internal static void Validate(Tp20Capture c)
@@ -58,11 +58,16 @@ public static class Gd101Tp20
         if (c is null || c.Schema != Schema || c.Source is not ("simulation" or "manual-unverified") ||
             !Label(c.VehicleAlias,64) || c.CapturedAt == default || c.CapturedAt > DateTimeOffset.UtcNow.AddMinutes(5) ||
             c.Address is not ("19" or "03" or "16") || c.Destination is < 1 or > 255 ||
-            (c.RouteEvidence != null && !Label(c.RouteEvidence,160)) || c.Transport != Transport ||
-            c.Frames is not {Length: <= 128})
+            (c.RouteEvidence != null && !Label(c.RouteEvidence,160)) || c.Transport != Transport)
             throw new InvalidDataException("Ungültige TP-2.0-Aufnahme.");
+        ValidateFrames(c.Frames);
+    }
+
+    internal static void ValidateFrames(Tp20Frame[] frames)
+    {
+        if (frames is not {Length: <= 128}) throw new InvalidDataException("Ungültige Frameanzahl.");
         int last = -1;
-        foreach (var f in c.Frames)
+        foreach (var f in frames)
         {
             if (f == null || f.ElapsedUs < last || f.ElapsedUs > 5_000_000 ||
                 f.Direction is not ("tx" or "rx") || f.CanId is < 1 or > 0x7FF)
@@ -72,67 +77,103 @@ public static class Gd101Tp20
         }
     }
 
-    private sealed class Stop(string state,string message) : Exception(message)
+    internal sealed class Stop(string state,string message) : Exception(message)
     {
         public string State => state;
     }
 
-    // One deliberately narrow dialogue. A trace cannot select services or cause I/O.
-    private sealed class Replay(Tp20Capture c)
+    // Both file readers share channel, sequence and timing validation. No I/O.
+    internal sealed class Replay(Tp20Frame[] frames)
     {
         private int index;
         private int? setup, rx, tx;
         private bool disconnected;
         private KwpEvidence? reply;
-        private int Time => c.Frames[index-1].ElapsedUs;
+        private int Time => frames[index-1].ElapsedUs;
 
         private byte[] Next(string direction, int id)
         {
-            if (index >= c.Frames.Length) throw new Stop("incomplete","Aufzeichnung endet vorzeitig.");
-            var f = c.Frames[index];
+            if (index >= frames.Length) throw new Stop("incomplete","Aufzeichnung endet vorzeitig.");
+            var f = frames[index];
             if (f.Direction != direction || f.CanId != id)
                 throw new Stop("wrong-channel",$"Frame {index+1} erwartet {direction} auf 0x{id:X3}.");
             index++;
             return DiagnosticHex.Parse(f.Hex,8);
         }
 
-        private Tp20Report Result(string state, string detail) =>
-            new(c.Source,c.VehicleAlias,c.CapturedAt,c.Address,c.RouteEvidence,c.Destination,c.Voltage,
-                state,detail,index,setup,rx,tx,reply,disconnected,c.Closed);
+        internal int Checked => index;
+        internal bool AtEnd => index==frames.Length;
+        private int nextRx, nextTx;
+        private Timing tester, ecu;
+        private byte[] parameters=[];
 
-        public Tp20Report Run()
+        internal void Begin(int dest)
         {
+            var request = Next("tx",0x200);
+            if (request is not [_,0xC0,0,0x10,_,<=7,1] || request[0] != dest)
+                throw new Stop("invalid-setup","Ziel, Anwendung oder Kanalwunsch unpassend.");
+            setup = 0x200 + dest;
+            var answer = Next("rx",setup.Value);
+            if (answer is [0,>=0xD6 and <=0xD8,..])
+                throw new Stop("setup-rejected",$"Kanalaufbau abgelehnt · {answer[1]:X2}.");
+            if (answer is not [0,0xD0,_,<=7,_,<=7,1] || request[4]!=answer[2] || request[5]!=answer[3])
+                throw new Stop("invalid-setup","Kanalzuordnung nicht bestätigt.");
+            int receive = answer[2] | answer[3]<<8, send = answer[4] | answer[5]<<8;
+            if (receive == send || receive is 0 or 0x200 || send is 0 or 0x200 || receive == setup || send == setup)
+                throw new Stop("invalid-setup","Überlappende oder leere CAN-Kennung.");
+            rx = receive;
+            tx = send;
+            tester = Parameters(Next("tx",send),0xA0);
+            parameters = Next("rx",receive);
+            ecu = Parameters(parameters,0xA1);
+        }
+
+        private bool NextIs(byte op) => !AtEnd && DiagnosticHex.Parse(frames[index].Hex,8) is [var first] && first==op;
+
+        internal bool AtDisconnect => NextIs(0xA8);
+
+        internal void CheckKeepalive()
+        {
+            if (!NextIs(0xA3)) return;
+            Next("tx",tx!.Value);
+            if (!Next("rx",rx!.Value).SequenceEqual(parameters))
+                throw new Stop("changed-parameters","Kanalparameter nach A3 abweichend.");
+        }
+
+        internal KwpEvidence ReadIdentity(byte option)
+        {
+            int send=tx!.Value, receive=rx!.Value;
+            var req=Next("tx",send);
+            if (req is not [_,0,2,0x1A,_] || req[0]!=(0x10|nextTx) || req[4]!=option)
+                throw new Stop("wrong-command","Unerwartete Identitätsanfrage oder unpassende Sequenz.");
+            nextTx=(nextTx+1)&15;
+            Ack("rx",receive,nextTx,tester.T1);
+            return ReadResponse(receive,send,option);
+        }
+
+        internal void Close()
+        {
+            if (Next("tx",tx!.Value) is not [0xA8] || Next("rx",rx!.Value) is not [0xA8])
+                throw new Stop("disconnect-failed","Kanalabschluss nicht bestätigt.");
+            disconnected = true;
+        }
+
+        public Tp20Report Run(Tp20Capture c)
+        {
+            Tp20Report Result(string state, string detail) =>
+                new(c.Source,c.VehicleAlias,c.CapturedAt,c.Address,c.RouteEvidence,c.Destination,c.Voltage,
+                    state,detail,index,setup,rx,tx,reply,disconnected,c.Closed);
+
             if (c.Destination is not int dest || c.RouteEvidence == null)
                 return Result("route-open","TP-Ziel oder Herkunft der Zuordnung fehlt.");
             if (c.Voltage is null) return Result("supply-open","Spannungswert fehlt.");
             if (c.Voltage is < 11.8m or > 15.5m) return Result("voltage-out-of-range","Spannung außerhalb des Prüfbereichs.");
             try
             {
-                var request = Next("tx",0x200);
-                if (request is not [_,0xC0,0,0x10,_,<=7,1] || request[0] != dest)
-                    throw new Stop("invalid-setup","Ziel, Anwendung oder Kanalwunsch unpassend.");
-                setup = 0x200 + dest;
-                var answer = Next("rx",setup.Value);
-                if (answer is [0,>=0xD6 and <=0xD8,..])
-                    throw new Stop("setup-rejected",$"Kanalaufbau abgelehnt · {answer[1]:X2}.");
-                if (answer is not [0,0xD0,_,<=7,_,<=7,1] || request[4]!=answer[2] || request[5]!=answer[3])
-                    throw new Stop("invalid-setup","Kanalzuordnung nicht bestätigt.");
-                int receive = answer[2] | answer[3]<<8, send = answer[4] | answer[5]<<8;
-                if (receive == send || receive is 0 or 0x200 || send is 0 or 0x200 || receive == setup || send == setup)
-                    throw new Stop("invalid-setup","Überlappende oder leere CAN-Kennung.");
-                rx = receive;
-                tx = send;
-                var tester = Parameters(Next("tx",send),0xA0);
-                var ecu = Parameters(Next("rx",receive),0xA1);
-                // Public protocol example only. No session change and no generic command parameter.
-                if (Next("tx",send) is not [0x10,0,2,0x1A,0x9B])
-                    throw new Stop("wrong-command","Nur der einzelne KWP-Identitätsfall des Offline-Profils ist zulässig.");
-                Ack("rx",receive,1,tester.T1);
-                ReadResponse(receive,send,tester,ecu);
-                if (Next("tx",send) is not [0xA8] || Next("rx",receive) is not [0xA8])
-                    throw new Stop("disconnect-failed","Kanalabschluss nicht bestätigt.");
-                disconnected = true;
-                if (index != c.Frames.Length) return Result("extra-frames","Weitere Frames außerhalb des Einzeldialogs.");
+                Begin(dest);
+                reply=ReadIdentity(0x9B);
+                Close();
+                if (!AtEnd) return Result("extra-frames","Weitere Frames außerhalb des Einzeldialogs.");
                 if (!c.Closed) return Result("close-failed","Treiberabschluss nicht bestätigt.");
                 return reply!.Outcome switch {
                     "positive-option-unverified" => Result(reply.Outcome,"KWP-Antwort vollständig. Identitätsformat und Option ungeprüft."),
@@ -162,7 +203,7 @@ public static class Gd101Tp20
                 throw new Stop("invalid-ack","OK-Bestätigung oder Folgesequenz fehlt.");
         }
 
-        private void ReadResponse(int receive, int send, Timing tester, Timing ecu)
+        private KwpEvidence ReadResponse(int receive, int send, byte option)
         {
             var data = new List<string>();
             int block = 0, previous = -1;
@@ -173,21 +214,22 @@ public static class Gd101Tp20
                     throw new Stop("gap","Mindestabstand T3 unterschritten.");
                 previous = Time;
                 int op = bytes[0] >> 4;
-                if (op > 3 || (bytes[0]&15) != (data.Count&15))
+                if (op > 3 || (bytes[0]&15) != nextRx)
                     throw new Stop("sequence-error","Unerwartete Sequenz oder Steuerframe.");
+                nextRx=(nextRx+1)&15;
                 data.Add(Convert.ToHexString(bytes));
                 if (++block >= tester.Block && op >= 2)
                     throw new Stop("block-error","Blockgrenze ohne Bestätigungsanforderung.");
                 if (op < 2)
                 {
-                    Ack("tx",send,data.Count&15,ecu.T1);
+                    Ack("tx",send,nextRx,ecu.T1);
                     block = 0;
                 }
                 if ((op & 1) != 0) break;
             }
             var assembled = Tp20Offline.Decode(string.Join('\n',data));
             if (assembled.PayloadHex == null) throw new Stop(assembled.Outcome,assembled.Detail);
-            reply = KwpOffline.Decode("identity",0x9B,assembled.PayloadHex);
+            return KwpOffline.Decode("identity",option,assembled.PayloadHex);
         }
     }
 }

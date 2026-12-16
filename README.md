@@ -1,5 +1,7 @@
 # AutoDiag 0.9.26 — lokale Fahrzeugdiagnose-Workbench
 
+**Gateway 19** · Unter **Steuergeräte → Gateway-Spur öffnen …** prüft AutoDiag eine [Beispielaufnahme](examples/gd101-gateway-trace.json) vom Kanalaufbau über 1A 9F bis zur Gateway-Kennung und zum Abschluss. Die [Quellen und Beleggrenzen für den Q5](docs/Q5-DIAGNOSEWEGE.md) bleiben vom eigenen Fahrzeug getrennt.
+
 **GD101 offline testen** · Unter **Steuergeräte → J2534 simulieren** prüft AutoDiag den nativen Aufrufweg mit lokalen Testfunktionen. **TP-Aufnahme öffnen …** zeigt mögliche Zielnummern aus einer einzelnen Aufzeichnung. Ein Beispiel ist [gd101-tp20-observation.json](examples/gd101-tp20-observation.json).
 
 **Q5 8R ohne CarPort** · Unter **Steuergeräte → Diagnosewege anzeigen** stehen die [Protokollhinweise für 19, 03 und 16](docs/Q5-DIAGNOSEWEGE.md). **TP 2.0 simulieren** prüft den KWP2000-Dialog offline. Die [ELM-UDS-Simulation](docs/GRA-MODULBEFUNDE.md) ist separat verfügbar. Der reale GD101-Zugriff auf diese drei Ziele bleibt gesperrt.

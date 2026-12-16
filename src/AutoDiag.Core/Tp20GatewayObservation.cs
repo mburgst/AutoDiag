@@ -22,11 +22,16 @@ public sealed record Tp20GatewayObservation(string Source,string VehicleAlias,Da
             !Label(c.VehicleAlias,64) || !Label(c.Origin,160) || c.CapturedAt==default ||
             c.CapturedAt>DateTimeOffset.UtcNow.AddMinutes(5))
             throw new InvalidDataException("Ungültige Quelle oder Zeitangabe für Gateway-Vergleich.");
-        var payload=DiagnosticHex.Parse(c.ResponseHex,4095);
-        Tp20GatewayObservation Result(string state,params Tp20Pair[] pairs)=>
-            new(c.Source,c.VehicleAlias,c.CapturedAt,c.Origin,state,pairs);
         var kwp=KwpOffline.Decode("identity",0x9F,c.ResponseHex);
+        var (state,pairs)=Decode(kwp);
+        return new(c.Source,c.VehicleAlias,c.CapturedAt,c.Origin,state,pairs);
+    }
+
+    internal static (string State,Tp20Pair[] Pairs) Decode(KwpEvidence kwp)
+    {
+        static (string,Tp20Pair[]) Result(string state,params Tp20Pair[] pairs)=>(state,pairs);
         if (kwp.Outcome!="positive-option-unverified") return Result(kwp.Outcome);
+        var payload=Convert.FromHexString(kwp.Raw);
         if (payload.Length!=152 || payload is not [0x5A,0x9F,0x91,..,0xFF]) return Result("unsupported-format");
 
         var labels=new HashSet<byte>();

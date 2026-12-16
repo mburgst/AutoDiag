@@ -85,6 +85,8 @@
               <Button Content="J2534 simulieren" Click="CanDemo_Click" Margin="0,0,8,4"/>
               <Button Content="TP-Aufnahme öffnen …" Click="TpOpen_Click" Margin="0,0,8,4"
                       ToolTip.Tip="TP-Ziel und Identitätsanfrage aus einem lokalen Einzeldialog ermitteln"/>
+              <Button Content="Gateway-Spur öffnen …" Click="GatewayTrace_Click" Margin="0,0,8,4"
+                      ToolTip.Tip="1A 9F und Gateway-Kennung aus einer gemeinsamen Spur vergleichen · Beispiel gd101-gateway-trace.json"/>
               <Button Content="Diagnosewege anzeigen" Click="FirstIdReset_Click" Margin="0,0,8,4"/>
             </WrapPanel>
             <TextBlock Text="Alternativer Offline-Test · UDS über ELM327" Classes="muted"/>

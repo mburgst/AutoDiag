@@ -41,6 +41,36 @@ Das [Datenblatt zum XG ET7190, Abschnitt 5.3.1](https://doczz.net/doc/1685618/ch
 
 Für einen Nachweis am 8R braucht es den Ursprung einer Aufnahme einschließlich Fahrzeugvariante, die Zuordnung zum abgefragten Gerät, einen vollständigen Aufbau samt A0/A1 und den ersten Dienst mit Antwort. Eine vorherige Sitzung oder eine schon laufende Diagnosesoftware kann die Aussage zur Standardsitzung verfälschen. Die Tabelle allein genügt auch nach einer persönlichen Freigabe nicht als technische Grundlage für einen Versuch.
 
+## Gateway 19 im zusammenhängenden Mitschnitt
+
+Ein [zweiter Q5-Scan von einem 2009er Q5](https://www.audizine.com/threads/audi-q5-2009-vehicle-speed-sensor-p150e-implausible-to-abs-control-module.911629/) nennt für J533 dieselbe Softwareteilenummer 8T0 907 468 T und GW-BEM 4CAN-M H09 0105 wie der 2010er Vergleich. Beide nennen die Hardwareteilenummer 8T0 907 468 K. Das [Audi-Diagnoseinterface im VCDS-Wiki](https://wiki.vcdspro.de/steuergeraete/audi-a4s4rs4-8k-diagnoseinterface/) zeigt ebenfalls diese Kombination. Der [separate Protokollbericht](https://www.motor-talk.de/forum/aktion/Attachment.html?attachmentId=804204#page=7) belegt TP 2.0 mit KWP2000 für diesen Softwarestand. Die Scans enthalten keine zugehörigen TP-Frames.
+
+Mit AutoDiag wurde der [öffentliche Prüfstandsmitschnitt](https://www.elektroda.pl/rtvforum/topic3864647.html) von 37,756 bis 39,184 Sekunden als zusammenhängender Kanal ausgewertet. Zeitbasis ist die Zeit seit dem ersten Frame. Der tatsächliche Aufnahmezeitpunkt ist unbekannt. Die Zuordnung der Richtung folgt den CAN-Kennungen im Aufbau. Der Fremdmitschnitt wird nicht mitgeliefert.
+
+| Prüfung | Beobachtung im fremden Mitschnitt |
+| --- | --- |
+| Aufbau | Ziel 1F, Antwort 21F, Empfang 300 und Senden 32E aus Testersicht |
+| Erster Dienst 1A 9F | 152 Byte, Paar 19/1F passt zum Aufbau. 03/03 und 16/2A bleiben Listenhypothesen |
+| Anschließendes 1A 9B | 48 Byte, mögliches Kennungsmuster 1K0 907 530 E und 0110. Andere Teilenummer als beim Q5-Vergleich |
+| Abschließendes 1A 91 | 17 Byte. Nur Antwortkennung und Telegrammfolge geprüft, keine Interpretation des Inhalts |
+| Abschluss | Beidseitiges A8 nach 55 Frames. Keine Aussage über den Treiberabschluss oder die Spannung |
+
+Der Kanal stützt die Interpretation des Paars 19 für das beobachtete Gerät. Die Übertragbarkeit auf ein 8T0-Gateway bleibt offen. Der Prüfstand enthielt laut Autor nur Gateway und Motorsteuergerät. Die Paare 03 und 16 belegen daher weder Verbau noch Erreichbarkeit. Auch ein passender Vergleich von Teilenummer und Softwarestand würde allein keine Hardwarefreigabe ergeben.
+
+### Eine Gateway-Spur offline prüfen
+
+**Steuergeräte → Gateway-Spur öffnen …** liest eine lokale Datei im Format `autodiag.tp20-gateway-trace.v1`. Das mitgelieferte Beispiel `gd101-gateway-trace.json` verwendet erfundene Werte und ein anderes TP-Ziel. Im lokalen Windows-Paket liegt es neben der EXE. Der reine Antwortdatensatz für `gateway-record` enthält keine Transportinformationen und ist für diesen Dialog ungeeignet.
+
+```powershell
+dotnet src/AutoDiag.Cli/bin/Release/net10.0/AutoDiag.Cli.dll gd101-tp20 gateway-trace examples/gd101-gateway-trace.json
+```
+
+Das Profil nimmt genau eine bereits vorliegende TP-Spur mit Quelle, Herkunft, Fahrzeugalias, Aufnahmezeit mit Zeitzone oder explizit `null` für unbekannt und höchstens 128 normalisierten Frames über maximal fünf Sekunden an. Die Quelle ist `simulation`, `published-unverified` oder `manual-unverified`. Nur dieses neue Format lässt eine ausdrücklich unbekannte Zeit zu. Der Prüfer zeichnet nichts auf. Es gibt keine Übernahme in die Fahrzeugakte oder eine Sendeanbindung.
+
+Erwartet werden C0/D0 und A0/A1, dann 1A 9F als erster Dienst, optional 1A 9B und danach optional 1A 91. Zwischen den Antworten und dem nächsten Dienst oder Abschluss ist jeweils ein A3/A1 mit unveränderten Parametern zulässig. Die Zähler je Richtung laufen über Dienstgrenzen und den Übergang F auf 0 fort. Der Prüfer kontrolliert Kanal, Länge, Blockgrenzen, ACKs, T1 für Bestätigungen, T3 zwischen Datenframes einer Antwort und A8 in beiden Richtungen. Nur eine vollständige, widerspruchsfreie Übertragung darf Zielkandidaten liefern. Eine alleinige Antwort auf 1A 9F liefert keine Teilekennung. Fehlende, mehrdeutige oder dem Aufbau widersprechende Paare für 19 verhindern die Zuordnung. Das Verfahren kann die Herkunft einer Datei und die Authentizität der aufgezeichneten Frames nicht beweisen.
+
+Das Profil wertet eine vorhandene Beobachtung aus. Die bisherige Einzelprüfung verlangt weiter genau 1A 9B und die Spannungs- und Abschlussangaben. Die J2534-Simulation sendet weder 1A 9F noch 1A 91. Der nächste belastbare Nachweis ist eine rechtmäßig vorliegende Spur des passenden Audi-Gateways mit eindeutigem Fahrzeugkontext und erster Identitätsanfrage. Ein abweichendes Datenformat bleibt offen.
+
 ## Vorbereitung des echten Weges
 
 [GODIAG](https://godiag.com/products/godiag-gd101-j2534-passthru-diagnostic-cable-for-ford-mazda-honda-toyota-renault-forscan-scanmaster-sdd-pcm-flash-elm327-j1979) nennt J2534 und ELM327. Für den TP-Kanal ist ein separater [J2534-CAN-Kanal](https://www.quantexlab.com/en/develop/j2534/pt_connect.html) vorgesehen. Damit bleiben die TP-Steuerframes sichtbar. Die vorhandenen ISO15765-Motorfunktionen und die ELM-UDS-Simulation sind dafür ungeeignet.

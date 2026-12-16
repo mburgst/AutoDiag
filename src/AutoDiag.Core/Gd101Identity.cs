@@ -31,15 +31,16 @@ public static class Gd101Identity
 
     public static Gd101IdReport Load(string path) => Parse(ReferenceScans.ReadText(path));
     public static Gd101IdReport Parse(string text) => Review(ReadCapture<Gd101IdCapture>(text));
-    internal static T ReadCapture<T>(string text) where T : class
+    internal static T ReadCapture<T>(string text, bool allowUnknownTime=false) where T : class
     {
         try
         {
             using var doc = ReferenceScans.ReadDocument(text);
             var root = doc.RootElement;
             if (root.ValueKind != JsonValueKind.Object || !root.TryGetProperty("capturedAt",out var stamp) ||
-                stamp.ValueKind != JsonValueKind.String || stamp.GetString() is not {} t ||
-                !(t.EndsWith('Z') || (t.Length >= 6 && t[^6] is '+' or '-' && t[^3] == ':')))
+                !(allowUnknownTime && stamp.ValueKind==JsonValueKind.Null) &&
+                (stamp.ValueKind != JsonValueKind.String || stamp.GetString() is not {} t ||
+                !(t.EndsWith('Z') || (t.Length >= 6 && t[^6] is '+' or '-' && t[^3] == ':'))))
                 throw new InvalidDataException("Aufnahmebeginn mit Zeitzone fehlt.");
             return root.Deserialize<T>(Strict) ?? throw new InvalidDataException("Aufnahme fehlt.");
         }

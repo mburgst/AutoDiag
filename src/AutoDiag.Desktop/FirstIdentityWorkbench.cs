@@ -116,6 +116,39 @@ public sealed partial class MainViewModel
         SetFirstId($"{origin} · {r.VehicleAlias} · {r.CapturedAt:dd.MM.yyyy HH:mm:ss zzz}{supply}\n{r.Detail}",ToRow(r));
     }
 
+    public void OpenGatewayTrace(string path)
+    {
+        try
+        {
+            var r=Tp20GatewayTrace.Load(path);
+            var source=r.Source switch {
+                "simulation"=>"SIMULATION","published-unverified"=>"Fremdaufnahme · ungeprüft",
+                _=>"Manuelle Aufnahme · ungeprüft"
+            };
+            var time=r.CapturedAt?.ToString("dd.MM.yyyy HH:mm:ss zzz") ?? "Aufnahmezeit unbekannt";
+            var lines=new List<string> { $"{source} · {r.VehicleAlias} · {time}",
+                $"{r.FramesChecked} Frames geprüft · {r.Detail}" };
+            if (r.Services.Length>0)
+                lines.Add(string.Join("   ·   ",r.Services.Select(s=>s.NegativeCode is int code
+                    ? $"{s.Request} → NRC {code:X2}" : $"{s.Request} → {s.Bytes} Byte")));
+            if (r.ObservedTarget!=null)
+            {
+                lines.Add($"Aufbau 0x{r.ObservedTarget} / 0x{r.SetupAnswer} · Mögliche TP-Ziele " +
+                    string.Join("   ",new[]{"19","03","16"}.Select(id=>
+                        id+" → "+(r.Pairs.SingleOrDefault(p=>p.Label==id)?.CandidateHex ?? "offen"))));
+            }
+            if (r.PartCandidate!=null)
+                lines.Add($"{r.PartCandidate} · {r.VersionCandidate} · " + (r.Comparison switch {
+                    "same-part-version"=>"Wie im Q5-Vergleichsscan",
+                    "other-version"=>"Andere Version als im Q5-Vergleichsscan",
+                    _=>"Andere Teilenummer als im Q5-Vergleichsscan"
+                }));
+            lines.Add(r.Limit);
+            SetFirstId(string.Join("\n",lines));
+        }
+        catch (Exception ex) { SetFirstId("Gateway-Spur nicht auswertbar. " + ex.Message); }
+    }
+
     public void ResetFirstId(string? error = null) => SetFirstId(error ?? FirstIdIntro);
 }
 
@@ -136,21 +169,24 @@ public partial class MainWindow
     private void CanDemo_Click(object? sender, RoutedEventArgs e) =>
         (DataContext as MainViewModel)?.SimulateCan();
 
-    private async void TpOpen_Click(object? sender, RoutedEventArgs e) => await OpenIdFile(true);
-    private async void FirstIdOpen_Click(object? sender, RoutedEventArgs e) => await OpenIdFile(false);
+    private async void GatewayTrace_Click(object? sender, RoutedEventArgs e) =>
+        await OpenIdFile("Gateway-Spur mit 1A 9F öffnen",(vm,path)=>vm.OpenGatewayTrace(path));
+    private async void TpOpen_Click(object? sender, RoutedEventArgs e) =>
+        await OpenIdFile("TP-2.0-Aufnahme öffnen",(vm,path)=>vm.OpenTp20(path));
+    private async void FirstIdOpen_Click(object? sender, RoutedEventArgs e) =>
+        await OpenIdFile("ELM-Identitätsaufnahme öffnen",(vm,path)=>vm.OpenFirstId(path));
 
-    private async Task OpenIdFile(bool tp)
+    private async Task OpenIdFile(string title,Action<MainViewModel,string> open)
     {
         if (DataContext is not MainViewModel vm) return;
         try
         {
             var files = await StorageProvider.OpenFilePickerAsync(new() {
-                Title = tp ? "TP-2.0-Aufnahme öffnen" : "ELM-Identitätsaufnahme öffnen", AllowMultiple = false, FileTypeFilter = [InventoryJson]
+                Title = title, AllowMultiple = false, FileTypeFilter = [InventoryJson]
             });
             if (files.Count == 0) return;
             var path = files[0].TryGetLocalPath() ?? throw new InvalidOperationException("Lokale Datei erforderlich.");
-            if (tp) vm.OpenTp20(path);
-            else vm.OpenFirstId(path);
+            open(vm,path);
         }
         catch (Exception ex) { vm.ResetFirstId("Dateiauswahl fehlgeschlagen. " + ex.Message); }
     }

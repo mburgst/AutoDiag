@@ -33,15 +33,22 @@ public sealed record Tp20Observation(string Source, string VehicleAlias, DateTim
 
         // Optional comparison with the 48-byte pattern seen in the published
         // J533 example. Never decode other formats using these offsets.
-        var raw = Convert.FromHexString(r.Reply.Raw);
+        var (number,version)=IdentityPattern(r.Reply);
+        return number==null ? Result("opaque-record",r,target,answer,"1A 9B")
+            : Result("pattern-unverified",r,target,answer,"1A 9B",number,version);
+    }
+
+    internal static (string? Part,string? Version) IdentityPattern(KwpEvidence reply)
+    {
+        var raw = Convert.FromHexString(reply.Raw);
         if (raw.Length==48 && raw[0]==0x5A && raw[1]==0x9B &&
             raw[2..14].All(b=>b is >=65 and <=90 or >=48 and <=57 or 32) &&
             raw[14..18].All(b=>b is >=48 and <=57))
         {
             var part = Encoding.ASCII.GetString(raw,2,12).TrimEnd();
             if (part.Length is >=9 and <=12 && !part.Contains(' ') && part.Any(char.IsAsciiDigit))
-                return Result("pattern-unverified",r,target,answer,"1A 9B",part,Encoding.ASCII.GetString(raw,14,4));
+                return (part,Encoding.ASCII.GetString(raw,14,4));
         }
-        return Result("opaque-record",r,target,answer,"1A 9B");
+        return (null,null);
     }
 }

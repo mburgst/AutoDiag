@@ -2,6 +2,8 @@
 
 ## Unveröffentlicht nach v0.9.26
 
+- CLI und Avalonia prüfen eine zusammenhängende [Gateway-Spur](Q5-DIAGNOSEWEGE.md) mit 1A 9F, optionaler Identifikation, Kanaltests und fortlaufenden Sequenznummern. Abgleich des Paars 19 mit dem Aufbau und der Kennung mit einem Q5-Vergleichsstand. Keine Live-Funktion.
+
 - Die [TP-2.0-Prüfung](Q5-DIAGNOSEWEGE.md) liest Zielkandidaten aus dem Kanalaufbau, prüft ein mögliches 48-Byte-Kennungsmuster und vergleicht über die CLI ein eng begrenztes Gateway-Antwortformat. J2534-StdCall-Simulation mit Filterwechsel, Spannungsabfall und Fehlern beim Aufräumen. Kein Laden einer Herstellerbibliothek.
 
 - [Q5 8R · Diagnosewege](Q5-DIAGNOSEWEGE.md) für 19, 03 und 16 mit Quellenabgleich und getrennter Bewertung des ABS. Offline-Prüfung einzelner TP-2.0-Dialoge mit KWP2000, J2534-CAN-Empfangsparser, drei Beispielen, CLI und Avalonia. Keine reale Abfrage oder automatische Übernahme einer Zuordnung.
