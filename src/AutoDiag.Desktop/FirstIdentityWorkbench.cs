@@ -1,4 +1,5 @@
 using AutoDiag.Core;
+using AutoDiag.J2534;
 using Avalonia.Interactivity;
 using Avalonia.Platform.Storage;
 
@@ -68,14 +69,41 @@ public sealed partial class MainViewModel
         $"{r.Address} · {r.FramesChecked} Frames · {r.Detail}" +
         (r.Closed ? "" : " Treiberabschluss offen.");
 
+    public void SimulateCan()
+    {
+        try
+        {
+            var lines=new List<string>();
+            foreach (var t in Gd101Tp20.Plan())
+            {
+                var test=Tp20NativeLab.Run(t.Address);
+                if (!test.Complete)
+                {
+                    SetFirstId($"SIMULATION · Stopp bei {t.Address} · {string.Join(", ",test.Errors)}");
+                    return;
+                }
+                lines.Add($"{t.Address} · {test.Sent} gesendet, {test.Received} empfangen · Filter gewechselt und Kanal geschlossen");
+            }
+            SetFirstId("SIMULATION · J2534 mit lokalen Testfunktionen\n" + string.Join("\n",lines) +
+                "\nKein Nachweis für Treiber, Adapter oder Fahrzeug.");
+        }
+        catch (Exception ex) { SetFirstId("J2534-Simulation fehlgeschlagen. " + ex.Message); }
+    }
+
     public void OpenTp20(string path)
     {
         try
         {
-            var r = Gd101Tp20.Load(path);
-            var source = r.Source == "simulation" ? "SIMULATION" : "Manuelle Aufnahme · ungeprüft";
-            SetFirstId($"{source} · {r.VehicleAlias} · {r.CapturedAt:dd.MM.yyyy HH:mm:ss zzz}\n" +
-                TpDetail(r) + "\n" + r.Limit);
+            var o = Tp20Observation.Load(path);
+            var source = o.Source == "simulation" ? "SIMULATION" : "Manuelle Aufnahme · ungeprüft";
+            var detail = o.Dialogue is {} r ? TpDetail(r) : o.State=="destination-conflict"
+                ? "Zielangabe widerspricht dem Kanalaufbau." : "Passender Kanalaufbau fehlt.";
+            if (o.ObservedTarget != null)
+                detail += $"\nTP-Ziel 0x{o.ObservedTarget} · Aufbauantwort 0x{o.SetupAnswer} · Anfrage {o.Service}";
+            if (o.PartCandidate != null)
+                detail += $"\nMögliches Kennungsmuster · {o.PartCandidate} · {o.VersionCandidate}";
+            SetFirstId($"{source} · {o.VehicleAlias} · {o.CapturedAt:dd.MM.yyyy HH:mm:ss zzz}\n" +
+                detail + "\n" + o.Limit);
         }
         catch (Exception ex) { SetFirstId("TP-Aufnahme nicht auswertbar. " + ex.Message); }
     }
@@ -104,6 +132,9 @@ public partial class MainWindow
 
     private void TpDemo_Click(object? sender, RoutedEventArgs e) =>
         (DataContext as MainViewModel)?.SimulateTp20();
+
+    private void CanDemo_Click(object? sender, RoutedEventArgs e) =>
+        (DataContext as MainViewModel)?.SimulateCan();
 
     private async void TpOpen_Click(object? sender, RoutedEventArgs e) => await OpenIdFile(true);
     private async void FirstIdOpen_Click(object? sender, RoutedEventArgs e) => await OpenIdFile(false);

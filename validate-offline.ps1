@@ -110,11 +110,26 @@ if ($graFaults.liveAllowed -ne $false -or $graFaults.modules.Count -ne 2 -or
 }
 Invoke-OfflineCheck 'gra-module-plan' ($cli + @('gra-module-faults','examples/reference-baseline-demo.json'))
 Invoke-OfflineCheck 'gd101-tp20-plan' ($cli + @('gd101-tp20','plan'))
+Invoke-OfflineCheck 'tp-inspect' ($cli + @('gd101-tp20','inspect','examples/gd101-tp20-observation.json'))
+$observed = Get-Content -Raw -LiteralPath (Join-Path $logDir 'tp-inspect.stdout.txt') | ConvertFrom-Json
+if ($observed.declaredDestination -ne $null -or $observed.observedTarget -ne '59' -or
+    $observed.partCandidate -ne 'DEMO0000019' -or $observed.liveAllowed -ne $false) { throw 'Unexpected TP observation.' }
+Invoke-OfflineCheck 'tp-gateway-record' ($cli + @('gd101-tp20','gateway-record','examples/gd101-gateway-record.json'))
+$gateway = Get-Content -Raw -LiteralPath (Join-Path $logDir 'tp-gateway-record.stdout.txt') | ConvertFrom-Json
+if ($gateway.liveAllowed -ne $false -or ($gateway.pairs.candidateHex -join ',') -ne '52,65,68' -or
+    $gateway.state -ne 'pattern-unverified') { throw 'Unexpected gateway comparison.' }
 $tpPlan = Get-Content -Raw -LiteralPath (Join-Path $logDir 'gd101-tp20-plan.stdout.txt') | ConvertFrom-Json
 if ((($tpPlan | ForEach-Object { $_.address }) -join ',') -ne '19,03,16' -or ($tpPlan | Where-Object { $_.liveAllowed -ne $false -or $_.missing -notcontains 'tp-destination' })) {
     throw 'Unexpected TP 2.0 route claim.'
 }
 foreach ($moduleId in '19','03','16') {
+    Invoke-OfflineCheck "tp-abi-$moduleId" ($cli + @('gd101-tp20','abi',$moduleId))
+    $abi = Get-Content -Raw -LiteralPath (Join-Path $logDir "tp-abi-$moduleId.stdout.txt") | ConvertFrom-Json
+    if ($abi.address -ne $moduleId -or $abi.liveAllowed -ne $false -or !$abi.complete -or !$abi.closed -or
+        $abi.source -ne 'simulation' -or $abi.messageSize -ne 4152 -or $abi.sent -ne 6 -or $abi.received -ne 12 -or
+        $abi.observation.partCandidate -ne "DEMO00000$moduleId" -or $abi.observation.liveAllowed -ne $false) {
+        throw "Unexpected J2534 simulation for $moduleId."
+    }
     Invoke-OfflineCheck "gd101-tp20-$moduleId" ($cli + @('gd101-tp20','review',"examples/gd101-tp20-$moduleId.json"))
     $tp = Get-Content -Raw -LiteralPath (Join-Path $logDir "gd101-tp20-$moduleId.stdout.txt") | ConvertFrom-Json
     if ($tp.address -ne $moduleId -or $tp.source -ne 'simulation' -or $tp.liveAllowed -ne $false -or

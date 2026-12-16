@@ -21,7 +21,25 @@ Die genannten Protokollberichte weisen jeweils **KWP2000 CI über VW TP 2.0 auf 
 1. In diesem Profil geht der Kanalwunsch an CAN-ID `0x200`. Er enthält eine eigene TP-Zielnummer. Die Aufbauantwort wird auf `0x200 + TP-Zielnummer` erwartet.
 2. Erst die passende Bestätigung legt das Paar für den anschließenden Datenaustausch fest. Die Sitzung handelt zusätzlich Blockgröße und Zeitparameter aus. Alle Richtungen in AutoDiag gelten aus Sicht des Testers.
 3. Die angezeigten Nummern 19, 03 und 16 belegen keine konkreten TP-Zielbytes. Auch die Aufbauantwort ist keine dauerhafte Datenadresse. Ein [Prüfstandsbeispiel eines anderen VW-Gateways](https://www.mikrocontroller.net/topic/559904#7514406) zeigt 1F und 21F für 3C0 907 530 C. Das rechtfertigt keine Übertragung auf J533 im Q5.
-4. Eine KWP-Identifikation mit Dienst 1A und Option 9B ist im öffentlichen Beispiel erst nach einem Sitzungswechsel zu sehen. Für den Q5 fehlen der Nachweis in der Standardsitzung und das konkrete Antwortformat. AutoDiag prüft nur einen fiktiven Dialog ohne Sitzungswechsel. Eine Antwort mit 5A wird als ungeklärter Datensatz behandelt. Es gibt keine automatische Zuordnung von Teilenummer oder Softwarestand.
+4. Im Beispiel von I CAN Hack geht der Identifikation ein Sitzungswechsel voraus. Der unten ausgewertete Gateway-Mitschnitt zeigt einen anderen Ablauf. Für den Q5 fehlen der Nachweis in der Standardsitzung und das konkrete Antwortformat. AutoDiag simuliert ausschließlich einen Dialog ohne Sitzungswechsel. Es gibt keine automatische Zuordnung von Teilenummer oder Softwarestand.
+
+## Nachrecherche zu den TP-Zielnummern
+
+Eine [Hochschularbeit zum Passat CC TDI 2009, Abschnitt 4.2, Tabelle 4.2.1](https://lnu.diva-portal.org/smash/get/diva2%3A224400/FULLTEXT01.pdf#page=16) zeigt für ein J533 mit 3C0 907 530 L den Aufbau über TP-Ziel 1F mit Antwort auf 21F. Der erste gezeigte KWP-Dienst nach A0/A1 ist 1A 9B. Auf 5A 9B folgen innerhalb von 48 Nutzdatenbytes eine lesbare Kennung und eine vierstellige Versionsangabe. Der spätere Dialog im selben Mitschnitt betrifft ein anderes Ziel und beginnt mit einem Sitzungswechsel. Auch das [ACTIA-Beispiel](https://www.ime-actia.de/fahrzeugdiagnose/tp1-6-2-0/) illustriert 1A 9B als Identitätsdienst mit segmentierter Antwort. Keines der Beispiele belegt die Option für die drei Q5-Steuergeräte.
+
+Ein [unabhängiger Prüfstandsbericht mit zeitgestempelten CAN-Frames](https://www.elektroda.pl/rtvforum/topic3864647.html) enthält im Mitschnitt ab 37,756 s den Aufbau über 1F/21F und danach **zwei getrennte** KWP-Antworten. Die Kennung im zweiten Datensatz passt zu 1K0 907 530 E. Der Threadtitel ist kein Beleg für die Plattform des Steuergeräts. Ausgewertet wurde der eigene Mitschnitt des Autors, ohne Übernahme fremder Implementierungen oder Datenbanken.
+
+Die erste Antwort nach 1A 9F hat 152 Nutzdatenbytes einschließlich des positiven Dienstes. Nach dem Präfix 5A 9F 91 folgen bei einer Aufteilung in Vierergruppen 37 unterschiedliche erste Bytes und 37 unterschiedliche zweite Bytes, dann FF. Die unten aufgeführten Paare sind direkt im Mitschnitt beobachtbar. Ihre Deutung als Anzeigeadresse und TP-Ziel ist eine **Hypothese**. Insbesondere waren 03 und 16 laut Autor am Prüfstand nicht vorhanden. Keine Aussage über Verbau oder Erreichbarkeit aus dem Vorhandensein eines Paars ableiten.
+
+| Anzeige | Offset ab 5A, nullbasiert | Mögliches TP-Ziel | Aufbauantwort nach TP-Regel | Stand der Identifikation |
+| --- | ---: | --- | --- | --- |
+| 19 | 139 | 0x1F | 0x21F | Für fremde Gateways zusätzlich echter Kanalaufbau und 1A 9B beobachtet |
+| 03 | 11 | 0x03 | 0x203 | Nur Listenpaar. Kein zugeordneter Kanalaufbau und kein bestätigter Identitätsdienst |
+| 16 | 67 | 0x2A | 0x22A | Nur Listenpaar. Kein zugeordneter Kanalaufbau und kein bestätigter Identitätsdienst |
+
+Das [Datenblatt zum XG ET7190, Abschnitt 5.3.1](https://doczz.net/doc/1685618/chapter-1-device-overview) nennt für das Gateway ebenfalls 1F und 21F als Beispiel. Die beiden letzten Aufbauantworten sind berechnet. Sie wurden in diesem Mitschnitt nicht beobachtet. Keine der drei Zeilen dient als ausführbare Route. 1A 9F ist ein Hinweis für den Offline-Abgleich von Gateway-Antworten und kein Bestandteil des vorbereiteten Sendeablaufs.
+
+Für einen Nachweis am 8R braucht es den Ursprung einer Aufnahme einschließlich Fahrzeugvariante, die Zuordnung zum abgefragten Gerät, einen vollständigen Aufbau samt A0/A1 und den ersten Dienst mit Antwort. Eine vorherige Sitzung oder eine schon laufende Diagnosesoftware kann die Aussage zur Standardsitzung verfälschen. Die Tabelle allein genügt auch nach einer persönlichen Freigabe nicht als technische Grundlage für einen Versuch.
 
 ## Vorbereitung des echten Weges
 
@@ -29,12 +47,12 @@ Die genannten Protokollberichte weisen jeweils **KWP2000 CI über VW TP 2.0 auf 
 
 - Vor dem ersten Senden den konkreten TP-Zielwert, die Zuordnung zum Steuergerät und eine einzelne Identitätsabfrage in der Standardsitzung durch belastbare technische Unterlagen oder eine rechtmäßig vorliegende, eindeutig zugeordnete Busaufzeichnung belegen. Vorrang hat 19. Für 03 und 16 gilt die Prüfung separat. Kein Raten, Adresssuchlauf, Protokollwechsel oder Wiederholen.
 - Zunächst nach gesonderter Freigabe den GD101 mit passendem überwachten Worker, Treiberbindung, Version, Versorgung und ordentlichem Abschluss prüfen. Der frühere Timeout bleibt relevant. Ein funktionierender ELM-Modus bestätigt die native Roh-CAN-Schnittstelle nicht.
-- Separat zu qualifizieren sind Kanalaufbau, [exakter PASS_FILTER](https://quantexlab.com/en/develop/j2534/pt_start_msgfilt.html) für die Aufbauantwort, Wechsel auf die bestätigte Empfangskennung, tatsächliche Laufzeiten und Freigabe der Ressourcen. Der Offline-Empfangsparser prüft die [CAN-Nachrichtenstruktur](https://law.resource.org/pub/us/cfr/ibr/005/sae.j2534.2002.pdf#page=16) mit vier Kennungsbytes, 1–8 Datenbytes, ohne Statusflags oder Zusatzdaten. Er öffnet keinen Kanal. Eine native Sendeanbindung für TP 2.0 ist noch nicht vorhanden.
+- Separat am GD101 zu qualifizieren sind Kanalaufbau, [exakter PASS_FILTER](https://quantexlab.com/en/develop/j2534/pt_start_msgfilt.html) für die Aufbauantwort, Wechsel auf die bestätigte Empfangskennung, tatsächliche Laufzeiten und Freigabe der Ressourcen. Der Offline-Empfangsparser prüft die [CAN-Nachrichtenstruktur](https://law.resource.org/pub/us/cfr/ibr/005/sae.j2534.2002.pdf#page=16) mit vier Kennungsbytes, 1–8 Datenbytes, ohne Statusflags oder Zusatzdaten. Die [Aufrufschicht für J2534](DRIVER-LIFECYCLE.md) ist ausschließlich mit lokalen Testfunktionen verbunden.
 - Erst nach diesen Nachweisen und expliziter Freigabe für genau ein Ziel im Stand wäre die Identifikation zulässig. Keine konkurrierenden Tester. Versorgung unmittelbar davor und im Verlauf überwachen. Abbruch bei Instabilität, Kommunikationsfehler oder ungeklärtem Abschluss. Keine Folgedienste. Keine DTC-Abfrage, Signalauswertung oder Schlussfolgerung zum Tempomat aus einer Identitätsantwort.
 
 ## Offline ausprobieren
 
-**Steuergeräte → Diagnosewege anzeigen** zeigt den Vergleich. **TP 2.0 simulieren** prüft drei getrennte, erfundene Dialoge. **TP-Aufnahme öffnen …** ersetzt die Ansicht durch eine einzelne lokale Datei. Die bisherige ELM-UDS-Simulation bleibt getrennt.
+**Steuergeräte → Diagnosewege anzeigen** zeigt den Vergleich. **TP 2.0 simulieren** prüft drei getrennte, erfundene Dialoge. **J2534 simulieren** prüft die Aufrufschicht mit längeren Antworten. **TP-Aufnahme öffnen …** wertet eine einzelne lokale Datei wie der CLI-Befehl inspect aus. Die bisherige ELM-UDS-Simulation bleibt getrennt.
 
 ```powershell
 $cli = 'src/AutoDiag.Cli/bin/Release/net10.0/AutoDiag.Cli.dll'
@@ -42,7 +60,15 @@ dotnet $cli gd101-tp20 plan
 dotnet $cli gd101-tp20 simulate 19
 dotnet $cli gd101-tp20 sample 03
 dotnet $cli gd101-tp20 review examples/gd101-tp20-16.json
+dotnet $cli gd101-tp20 abi 19
+dotnet $cli gd101-tp20 abi 03 drop
+dotnet $cli gd101-tp20 inspect examples/gd101-tp20-observation.json
+dotnet $cli gd101-tp20 gateway-record examples/gd101-gateway-record.json
 ```
+
+**inspect** kann die TP-Zielnummer auch bei leerer Zielangabe aus dem ersten C0 einer vollständigen Einzelaufnahme ermitteln. Die ursprünglich deklarierte Nummer und der abgelesene Wert bleiben getrennt. Widersprüche, fehlender Abschluss oder zusätzliche Frames verhindern die Ausgabe eines Zielkandidaten. Die angegebene Modulnummer ist weiterhin eine Behauptung des Erfassers. Nur für einen 48-Byte-Datensatz mit 5A 9B betrachtet die Software die nachfolgenden zwölf ASCII-Zeichen und vier Ziffern als mögliches Kennungsmuster. Die restlichen Bytes bleiben uninterpretiert. **review** verlangt weiterhin eine deklarierte Route.
+
+**gateway-record** verarbeitet ausschließlich eine bereits zusammengesetzte Antwort aus einer lokalen Datei nach dem Beispiel des Schemas autodiag.tp20-gateway-record.v1. Herkunft, Zeit und Alias müssen angegeben werden. Die Software prüft das enge 152-Byte-Muster und zeigt nur die Paare für die drei interessierenden Nummern an. Bei doppelten Zuordnungen wird die gesamte Deutung verworfen. Ein fehlender Eintrag ist kein Nachweis für ein fehlendes Gerät. Die Bedeutung der übrigen Bytes bleibt offen. Der Befehl überprüft keine Transportframes und hat keine Anbindung an einen Sender.
 
 Die drei Beispieldateien enthalten frei erfundene TP-Ziele und CAN-Paare. Im Entwicklungspaket liegen die Dateien direkt neben der Anwendung. Keine Verwendung als Fahrzeugprofil.
 

@@ -44,3 +44,11 @@ The GUI offers target intervals 250/500/1000/2000 ms for the next **simulated** 
 ## Release blockers
 
 Actual .NET compilation, test execution, Avalonia visual checks, Windows process termination validation, and GD101 hardware test are all required before a real vehicle operation is considered verified. No new OEM routes, raw commands, programming or writes to ECU configuration. MIT/free/independent implementation remains the project policy.
+
+## GD101 TP 2.0 native calling convention rehearsal
+
+The [Q5 evidence review](Q5-DIAGNOSEWEGE.md) separates comparative observations from the fictional addresses used here. `gd101-tp20 abi 19` runs the 04.04 StdCall delegates through process-local [unmanaged entry points](https://learn.microsoft.com/en-us/dotnet/api/system.runtimemethodhandle.getfunctionpointer) backed by C# test methods. No adapter API exports are resolved. No independently compiled vendor binary or device is involved. The same 4,152-byte message layout is used by the existing ISO15765 path. The TP rehearsal uses protocol 5, no padding, and a four-byte big-endian CAN identifier. The simulated peer checks field offsets separately.
+
+The scope is a single scripted exchange with a virtual clock. Open, READ_VBATT, 11-bit CAN at 500 kbit/s, [PASS_FILTER](https://www.quantexlab.com/en/develop/j2534/pt_start_msgfilt.html) without a flow-control pointer, TP setup, stop filter, filter the acknowledged receive ID, negotiate a fixed test timing profile, check voltage again, read one fictional identity, acknowledge two blocks, exchange disconnect frames and release resources. No retry. Errors release acquired filters, channel and device in reverse order. A successful device close cannot cancel an earlier error. The fixture accepts neither input files nor arbitrary commands.
+
+Test scenarios include `drop`, `switch`, `timeout`, `late`, `wrong-id`, `echo`, `iso`, `sequence` and `cleanup`. The latter preserves four independent errors. The peer and clock are synthetic. GD101-specific message status, physical timing, filter behavior, power stability and cleanup remain unverified. Any future hardware implementation must use the existing supervised worker, checked driver binding and separate authorization. It must not bind the test session to vendor functions or reuse sample destinations.

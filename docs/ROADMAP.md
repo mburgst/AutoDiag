@@ -2,6 +2,8 @@
 
 ## Nach v0.9.26 — aktive Prioritäten
 
+- **TP-Ziele 19, 03 und 16** · [Vergleichsmitschnitte](Q5-DIAGNOSEWEGE.md), lokaler Aufbauabgleich und [J2534-Aufrufsimulation](DRIVER-LIFECYCLE.md) vorhanden. Nächster Nachweis ist ein unabhängiger Mitschnitt eines passenden Audi-J533 mit konkreter TP-Adresse und erstem Identitätsdienst. Die Paare aus einem fremden Gateway bleiben Hypothesen. Keine automatische Ableitung von Verbau oder ausführbaren Routen.
+
 - **Erstidentifikation ohne Pflichtreferenzprogramm** · [KWP2000 über TP 2.0](Q5-DIAGNOSEWEGE.md) für 19, 03 und 16 offline geprüft. Zuerst für 19 die TP-Zielnummer und lesbare Identitätsoption in der Standardsitzung belegen. Das konkrete GD101-Verhalten bei J2534-CAN, Filterwechsel und Abschluss separat mit Freigabe prüfen. Erst dann überwachte Einzelabfrage mit eigener Freigabe im Stand. 03 und 16 getrennt qualifizieren. Bei 03 fehlt auch der Protokollnachweis für Variante M. Fehlerabfrage und Verbauliste bleiben getrennte Aufgaben.
 
 - Die [direkte UDS-Abfrage im Offline-Test](GRA-MODULBEFUNDE.md) prüft 03 und 16 einzeln mit virtueller Gegenstelle und normalisierten CAN-Aufzeichnungen. Nächster Nachweis ist eine unabhängig zugeordnete Aufnahme mit tatsächlichem Verbau, Protokoll, Identität und Diagnoseweg. KWP2000 getrennt behandeln. Keine Übernahme der Testkennungen in den Live-Pfad.

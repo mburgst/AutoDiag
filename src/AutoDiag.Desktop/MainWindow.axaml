@@ -82,7 +82,9 @@
             <WrapPanel>
               <Button Content="TP 2.0 simulieren" Click="TpDemo_Click" Margin="0,0,8,4"
                       Background="#1463C6" Foreground="White" FontWeight="SemiBold" Padding="12,7" CornerRadius="6"/>
-              <Button Content="TP-Aufnahme öffnen …" Click="TpOpen_Click" Margin="0,0,8,4"/>
+              <Button Content="J2534 simulieren" Click="CanDemo_Click" Margin="0,0,8,4"/>
+              <Button Content="TP-Aufnahme öffnen …" Click="TpOpen_Click" Margin="0,0,8,4"
+                      ToolTip.Tip="TP-Ziel und Identitätsanfrage aus einem lokalen Einzeldialog ermitteln"/>
               <Button Content="Diagnosewege anzeigen" Click="FirstIdReset_Click" Margin="0,0,8,4"/>
             </WrapPanel>
             <TextBlock Text="Alternativer Offline-Test · UDS über ELM327" Classes="muted"/>

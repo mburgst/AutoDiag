@@ -5,6 +5,15 @@ public sealed record Tp20Target(string Address, string Module, string Comparison
 {
     public string Candidate => "KWP2000 CI / VW TP 2.0";
     public string AdapterPath => "GD101 · J2534 CAN · 11 bit · 500 kbit/s · PASS_FILTER";
+    // Text only. The session has no access to a list of candidate routes.
+    public string ComparisonOnly => Address switch {
+        "19" => "Passat CC 2009 J533 · TP 1F, Aufbauantwort 21F, 1A 9B als erster Dienst. Keine Audi-Zuordnung.",
+        "03" => "Fremder Gateway-Datensatz · Paar 03 / 03. TP-Ziel 03 ist eine Hypothese.",
+        "16" => "Fremder Gateway-Datensatz · Paar 16 / 2A. TP-Ziel 2A ist eine Hypothese.",
+        _ => "Kein Vergleich."
+    };
+    public string Q5Destination => "unverified";
+    public string Q5IdentityRequest => "unverified";
     public string[] Missing => ["vehicle-protocol", "tp-destination", "default-session-identity-option",
         "gd101-raw-can", "stationary-approval"];
     public bool LiveAllowed => false;
@@ -38,6 +47,12 @@ public static class Gd101Tp20
     public static Tp20Report Parse(string text) => Review(Gd101Identity.ReadCapture<Tp20Capture>(text));
     public static Tp20Report Review(Tp20Capture c)
     {
+        Validate(c);
+        return new Replay(c).Run();
+    }
+
+    internal static void Validate(Tp20Capture c)
+    {
         static bool Label(string? s, int max) => !string.IsNullOrWhiteSpace(s) && s.Length <= max &&
             s == s.Trim() && !s.Any(char.IsControl);
         if (c is null || c.Schema != Schema || c.Source is not ("simulation" or "manual-unverified") ||
@@ -55,7 +70,6 @@ public static class Gd101Tp20
             DiagnosticHex.Parse(f.Hex,8);
             last = f.ElapsedUs;
         }
-        return new Replay(c).Run();
     }
 
     private sealed class Stop(string state,string message) : Exception(message)

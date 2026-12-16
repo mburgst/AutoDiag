@@ -1,3 +1,4 @@
+using static AutoDiag.J2534.PassThruAbi;
 using System.Diagnostics;
 using System.Runtime.InteropServices;
 using AutoDiag.Core;
@@ -8,20 +9,7 @@ namespace AutoDiag.J2534;
 // No raw command surface, address scan, session change or automatic fallback.
 public static class StandardObd
 {
-    private const uint Iso15765=6, Pad=0x40;
-    [StructLayout(LayoutKind.Sequential)] private struct Msg
-    {
-        public uint ProtocolId,RxStatus,TxFlags,Timestamp,DataSize,ExtraDataIndex;
-        [MarshalAs(UnmanagedType.ByValArray,SizeConst=4128)] public byte[] Data;
-        public static Msg Create(params byte[] data){var m=new Msg{ProtocolId=Iso15765,TxFlags=Pad,DataSize=(uint)data.Length,Data=new byte[4128]};data.CopyTo(m.Data,0);return m;}
-    }
-    [UnmanagedFunctionPointer(CallingConvention.StdCall)] private delegate int Open(IntPtr name,out uint device);
-    [UnmanagedFunctionPointer(CallingConvention.StdCall)] private delegate int Close(uint device);
-    [UnmanagedFunctionPointer(CallingConvention.StdCall)] private delegate int Connect(uint device,uint protocol,uint flags,uint baud,out uint channel);
-    [UnmanagedFunctionPointer(CallingConvention.StdCall)] private delegate int Disconnect(uint channel);
-    [UnmanagedFunctionPointer(CallingConvention.StdCall)] private delegate int Filter(uint channel,uint type,ref Msg mask,ref Msg pattern,ref Msg flow,out uint id);
-    [UnmanagedFunctionPointer(CallingConvention.StdCall)] private delegate int Transfer(uint channel,ref Msg msg,ref uint count,uint timeout);
-    [UnmanagedFunctionPointer(CallingConvention.StdCall)] private delegate int Ioctl(uint device,uint id,IntPtr input,out uint value);
+    private const uint Iso15765=6;
     public static int NativeMessageSize=>Marshal.SizeOf<Msg>();
     public static TelemetryRecording ReadSnapshot(ProbeDriverBinding driver)=> (TelemetryRecording)Read(driver,false);
     public static ObdFaultReport ReadFaults(ProbeDriverBinding driver)=> (ObdFaultReport)Read(driver,true);
