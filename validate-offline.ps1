@@ -109,6 +109,16 @@ if ($graFaults.liveAllowed -ne $false -or $graFaults.modules.Count -ne 2 -or
     throw 'Unexpected offline GRA module results.'
 }
 Invoke-OfflineCheck 'gra-module-plan' ($cli + @('gra-module-faults','examples/reference-baseline-demo.json'))
+foreach ($moduleId in '03','16') {
+    Invoke-OfflineCheck "gra-direct-$moduleId" ($cli + @('gra-direct','review',"examples/gra-direct-$moduleId.json"))
+    $direct = Get-Content -Raw -LiteralPath (Join-Path $logDir "gra-direct-$moduleId.stdout.txt") | ConvertFrom-Json
+    if ($direct.liveAllowed -ne $false -or $direct.address -ne $moduleId -or
+        ($direct.steps.request -join ',') -ne '22F187,22F189,1902FF' -or
+        ($moduleId -eq '03' -and ($direct.faults.codes -join ',') -ne '123456,654321') -or
+        ($moduleId -eq '16' -and $direct.outcome -ne 'positive-empty')) {
+        throw "Unexpected offline identity or DTC result for $moduleId."
+    }
+}
 $multi = Get-Content -Raw -LiteralPath (Join-Path $logDir 'elm-fault-multi.stdout.txt') | ConvertFrom-Json
 if (($multi.result.report.codes -join ',') -ne 'P0133,P0420,P0100,P0300' -or $multi.result.report.source -ne 'simulation') { throw 'ELM multi-frame codes missing.' }
 Invoke-OfflineCheck 'elm-fault-no-consent' ($cli + @('elm-faults','COM99',('A' * 64),'--confirm-stationary-stable')) 1

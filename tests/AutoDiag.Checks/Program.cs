@@ -23,6 +23,7 @@ void Assert(bool condition,string message){if(!condition)throw new Exception(mes
 ElmChecks.Run(Assert);
 ElmFaultChecks.Run(Assert);
 GraModuleFaultChecks.Run(Assert);
+GraDirectChecks.Run(Assert);
 GraChecks.Run(Assert);
 StandChecks.Run(Assert);
 GraCycleChecks.Run(Assert);

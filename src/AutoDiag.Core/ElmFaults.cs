@@ -112,7 +112,7 @@ public static class ElmFaults
 
         try
         {
-            byte[] data=Payload(lines);
+            byte[] data=DecodeCanPayload(lines,"7E8");
             if(data is [0x7F,var service,var reason] && service==(step==ElmFaultStep.Route?1:3))
                 return new(reason switch {0x11 or 0x12=>"unsupported",0x78=>"pending",_=>"rejected"},
                     $"Negative Antwort 7E8 · NRC {reason:X2}. Kein weiterer Versuch.");
@@ -129,9 +129,12 @@ public static class ElmFaults
         catch(InvalidDataException ex){return new("invalid",ex.Message);}
     }
 
-    // ATH1 keeps the PCI bytes. Accept exactly one message on the fixed physical return ID.
-    private static byte[] Payload(string[] lines)
+    // ATH1 keeps the PCI bytes. The live Mode 03 caller always requires 7E8.
+    // Offline CAN recordings can use a separate expected ID. This method only parses.
+    internal static byte[] DecodeCanPayload(string[] lines,string expectedId)
     {
+        if(lines.Length==0 || expectedId.Length!=3 || !expectedId.All(Uri.IsHexDigit))
+            throw new InvalidDataException("CAN-Antwort oder erwartete ID fehlt.");
         var result=new List<byte>();
         int length=0;
         for(int i=0;i<lines.Length;i++)
@@ -140,8 +143,8 @@ public static class ElmFaults
             if(parts.Length>1 && (parts[0].Length!=3 || parts.Skip(1).Any(part=>part.Length!=2)))
                 throw new InvalidDataException("Ungültige CAN-Bytegrenzen.");
             string row=string.Concat(parts);
-            if(row.Length is <7 or >19 || row.Length%2==0 || !row.StartsWith("7E8",StringComparison.OrdinalIgnoreCase)
-                || !row.All(Uri.IsHexDigit))throw new InvalidDataException("Antwort-ID 7E8 oder CAN-Rahmen ungültig.");
+            if(row.Length is <7 or >19 || row.Length%2==0 || !row.StartsWith(expectedId,StringComparison.OrdinalIgnoreCase)
+                || !row.All(Uri.IsHexDigit))throw new InvalidDataException($"Antwort-ID {expectedId} oder CAN-Rahmen ungültig.");
             byte[] frame=Convert.FromHexString(row[3..]);
             int offset=1;
             if(i==0)

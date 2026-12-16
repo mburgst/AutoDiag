@@ -69,7 +69,7 @@ public static class GraModuleFaults
             "Offline · Zuordnung ungeprüft. Kein Nachweis einer Route, eines Bauteildefekts oder einer fehlerfreien GRA.");
     }
 
-    private static GraModuleResult Evaluate(ReferencePlanItem module, GraFaultObservation? observation, string source)
+    internal static GraModuleResult Evaluate(ReferencePlanItem module, GraFaultObservation? observation, string source)
     {
         string focus = module.Address == "03"
             ? "Bremspedalstatus und GRA-Sperrgrund mit dem Motorsteuergerät abgleichen."
