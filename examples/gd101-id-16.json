@@ -1,0 +1,106 @@
+{
+  "schema": "autodiag.gd101-id.v1",
+  "source": "simulation",
+  "vehicleAlias": "synthetischer-q5",
+  "capturedAt": "2026-01-01T12:00:00+00:00",
+  "address": "16",
+  "protocol": "uds",
+  "transport": "elm-can11",
+  "routeEvidence": "Erfundener Testweg",
+  "requestId": "502",
+  "responseId": "512",
+  "initial": "",
+  "exchanges": [
+    {
+      "command": "ATI",
+      "reply": "ATI\rELM327 v1.3a\r\r\u003E",
+      "startMs": 1800,
+      "elapsedMs": 50
+    },
+    {
+      "command": "ATRV",
+      "reply": "ATRV\r12.50V\r\r\u003E",
+      "startMs": 2400,
+      "elapsedMs": 50
+    },
+    {
+      "command": "ATD",
+      "reply": "ATD\rOK\r\r\u003E",
+      "startMs": 3000,
+      "elapsedMs": 50
+    },
+    {
+      "command": "ATM0",
+      "reply": "ATM0\rOK\r\r\u003E",
+      "startMs": 3600,
+      "elapsedMs": 50
+    },
+    {
+      "command": "ATTP6",
+      "reply": "ATTP6\rOK\r\r\u003E",
+      "startMs": 4200,
+      "elapsedMs": 50
+    },
+    {
+      "command": "ATDPN",
+      "reply": "ATDPN\r6\r\r\u003E",
+      "startMs": 4800,
+      "elapsedMs": 50
+    },
+    {
+      "command": "ATCAF1",
+      "reply": "ATCAF1\rOK\r\r\u003E",
+      "startMs": 5400,
+      "elapsedMs": 50
+    },
+    {
+      "command": "ATFCSM0",
+      "reply": "ATFCSM0\rOK\r\r\u003E",
+      "startMs": 6000,
+      "elapsedMs": 50
+    },
+    {
+      "command": "ATCFC1",
+      "reply": "ATCFC1\rOK\r\r\u003E",
+      "startMs": 6600,
+      "elapsedMs": 50
+    },
+    {
+      "command": "ATH1",
+      "reply": "ATH1\rOK\r\r\u003E",
+      "startMs": 7200,
+      "elapsedMs": 50
+    },
+    {
+      "command": "ATSH502",
+      "reply": "ATSH502\rOK\r\r\u003E",
+      "startMs": 7800,
+      "elapsedMs": 50
+    },
+    {
+      "command": "ATCRA512",
+      "reply": "ATCRA512\rOK\r\r\u003E",
+      "startMs": 8400,
+      "elapsedMs": 50
+    },
+    {
+      "command": "22F187",
+      "reply": "22F187\r512 10 09 62 F1 87 44 45 4D\r512 21 4F 2D 4C\r\r\u003E",
+      "startMs": 9000,
+      "elapsedMs": 50
+    },
+    {
+      "command": "ATRV",
+      "reply": "ATRV\r12.45V\r\r\u003E",
+      "startMs": 9600,
+      "elapsedMs": 50
+    },
+    {
+      "command": "22F189",
+      "reply": "22F189\r512 07 62 F1 89 30 30 30 33\r\r\u003E",
+      "startMs": 10200,
+      "elapsedMs": 50
+    }
+  ],
+  "closed": true
+}

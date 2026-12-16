@@ -46,7 +46,7 @@ public static class GraDirectRead
         catch (JsonException ex) { throw new InvalidDataException("Ungültige Aufnahme der Direktabfrage.", ex); }
     }
 
-    private static bool ValidId(string? id) => id is { Length: 3 } && id.All(Uri.IsHexDigit)
+    internal static bool ValidId(string? id) => id is { Length: 3 } && id.All(Uri.IsHexDigit)
         && Convert.ToInt32(id, 16) is > 0 and <= 0x7FF and not (>= 0x7DF and <= 0x7EF);
 
     private static void Validate(GraDirectCapture c)

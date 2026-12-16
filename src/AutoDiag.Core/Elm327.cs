@@ -81,7 +81,7 @@ public static partial class Elm327
     private static partial Regex VoltagePattern();
 
     // A reply must have exactly one final prompt, with at most its own command echoed.
-    private static string? Body(List<byte> bytes, string? echo)
+    internal static string? Body(List<byte> bytes, string? echo)
     {
         if (bytes.Count >= MaxBytes || bytes.Any(b => b is not (10 or 13 or >= 32 and <= 126))) return null;
         string frame = Encoding.ASCII.GetString(bytes.ToArray()).Trim();

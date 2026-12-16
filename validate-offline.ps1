@@ -109,6 +109,20 @@ if ($graFaults.liveAllowed -ne $false -or $graFaults.modules.Count -ne 2 -or
     throw 'Unexpected offline GRA module results.'
 }
 Invoke-OfflineCheck 'gra-module-plan' ($cli + @('gra-module-faults','examples/reference-baseline-demo.json'))
+foreach ($moduleId in '19','03','16') {
+    Invoke-OfflineCheck "gd101-id-$moduleId" ($cli + @('gd101-id','review',"examples/gd101-id-$moduleId.json"))
+    $firstId = Get-Content -Raw -LiteralPath (Join-Path $logDir "gd101-id-$moduleId.stdout.txt") | ConvertFrom-Json
+    if ($firstId.address -ne $moduleId -or !$firstId.complete -or $firstId.liveAllowed -ne $false -or
+        $firstId.observations.Count -ne 2 -or $firstId.source -ne 'simulation' -or
+        ($firstId.matchedCommands[-3..-1] -join ',') -ne '22F187,ATRV,22F189') {
+        throw "Unexpected first identification for $moduleId."
+    }
+    Invoke-OfflineCheck "gd101-id-stop-$moduleId" ($cli + @('gd101-id','simulate',$moduleId,'no-route'))
+    $stoppedId = Get-Content -Raw -LiteralPath (Join-Path $logDir "gd101-id-stop-$moduleId.stdout.txt") | ConvertFrom-Json
+    if ($stoppedId.state -ne 'route-open' -or $stoppedId.matchedCommands.Count -ne 0 -or $stoppedId.complete) {
+        throw "First identification continued without a route for $moduleId."
+    }
+}
 foreach ($moduleId in '03','16') {
     Invoke-OfflineCheck "gra-virtual-$moduleId" ($cli + @('gra-direct','simulate',$moduleId,'mismatch'))
     $virtualRead = Get-Content -Raw -LiteralPath (Join-Path $logDir "gra-virtual-$moduleId.stdout.txt") | ConvertFrom-Json
