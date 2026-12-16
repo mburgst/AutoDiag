@@ -250,6 +250,8 @@ if ($dual.source -ne 'simulation' -or $dual.outcome -ne 'probe-failed' -or -not 
 Invoke-OfflineCheck 'driver-file-check' ($cli + @('driver-file-check','src/AutoDiag.J2534/bin/Release/net10.0/AutoDiag.J2534.dll'))
 $pe = Get-Content -Raw -LiteralPath (Join-Path $logDir 'driver-file-check.stdout.txt') | ConvertFrom-Json
 if ($pe.source -ne 'offline-driver-file' -or -not $pe.isDll -or $pe.api -ne 'unregistered' -or
+    $pe.canExports.entries.Count -ne 6 -or $pe.canExports.liveAllowed -ne $false -or
+    $pe.canExports.abiVerified -ne $false -or @($pe.canExports.entries | Where-Object state -ne 'missing').Count -ne 0 -or
     $pe.sha256 -notmatch '^[0-9A-F]{64}$' -or $pe.probeCandidate -or $pe.probeExports.requiredPresent -or
     ($pe.probeExports.entries | Where-Object name -eq 'PassThruReadVersion').state -ne 'missing') {
     throw "File inspection did not distinguish a managed DLL from a probe candidate. Private logs: $logDir"

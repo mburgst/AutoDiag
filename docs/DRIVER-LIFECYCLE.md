@@ -1,5 +1,13 @@
 # Driver lifecycle, cancellation and capture timing (0.9.20)
 
+## Optional native Windows CAN fixture
+
+Run `pwsh -NoProfile -ExecutionPolicy Bypass -File tests/NativeCanFixture/validate-native.ps1` from the repository root with .NET 10, LLVM clang and lld-link on Windows x64. No SDK from a diagnostic vendor is required. This separate developer test is outside the solution and the desktop package so LLVM stays optional. The ordinary offline validation includes the PE metadata tests. Run the native script separately after changes to the ABI, channel or fixture.
+
+The script compiles an original C peer for x86 and x64 and builds a matching self-contained test host. It links the production session, ABI, envelope and lifecycle C# sources into the host. There is no test loader in the app. Each run uses a fresh directory under the ignored test bin directory. The host checks the fixture hash from the build, holds the file open, checks for an absent entry point, imports and TLS directory, then resolves the exact test symbols. No input arguments are accepted. Trust in the local compiler and build tree is required.
+
+The peer checks the 4,152-byte layout, 32-bit handles with their high bit set, CAN flags, filter mask and pattern, null flow pointer, transfer counts, voltage order, scripted frames and reverse cleanup. Eight cases cover success, voltage drop, timeout, wrong ID, simultaneous read and cleanup errors, failed filter switch, short write and invalid read count. Time is virtual. A passing fixture demonstrates cross-language marshalling for this test ABI only. No mode loads the GODIAG library. The six [additional PE findings](Q5-DIAGNOSEWEGE.md) are informational and grant no permission.
+
 ## Gateway 19 supervised rehearsal (offline)
 
 The desktop and CLI use the existing process supervisor. Each run requires a fresh status response within 10 seconds, including the architecture, version, native message size, ECU binding capability and matching gateway lab schema. The subsequent simulation has a 15-second process deadline. A new run ID binds the reply to this attempt. This checks consistency only. The worker must still come from a trusted local build.

@@ -91,6 +91,29 @@ foreach ($case in 'ok','drop','timeout','wrong-id','cleanup') {
 
 Die Fehlerfälle stehen für Spannungsabfall vor 1A 9B, ausbleibende oder fremde Aufbauantwort und ungeklärten Abschluss. Auch ein korrekt simulierter Fehler kann Exitcode 0 liefern. Für das Ergebnis zählen `state`, `complete` und `deviceClosed`. Die Simulation prüft weder den Treiber noch reale Laufzeiten.
 
+## Stand der Kanalbestätigung und der GD101-Anbindung
+
+Die ergänzende Suche nach der exakten SW-Teilenummer, nach Rohframes für 1F/21F und nach dem ersten Identitätsdienst lieferte keinen öffentlich nachvollziehbaren Kanal für den Audi-Stand. [Ross-Tech](https://wiki.ross-tech.com/wiki/index.php/Audi_CAN_Gateway_using_CAN_protocol) nennt für die MLB-Baureihen einschließlich des Q5 8R mehrere Gateway-Stände. Die Zuordnung zum eigenen Q5 ist offen. Die beiden ausgewerteten VW-Aufnahmen dürfen weder als Adressfreigabe noch als Nachweis der ersten Audi-Anfrage dienen.
+
+Für einen belastbaren Abgleich sind Fahrzeugkontext und unabhängige Zuordnung des J533 erforderlich. Eine zulässig vorliegende ungekürzte Aufnahme sollte den Zustand vor dem Aufbau, C0/D0, die tatsächlich ausgehandelten Datenkennungen, A0/A1, die erste Anfrage samt Antwort und den Abschluss im selben Kanal enthalten. Die Offline-Auswertung beginnt beim Aufbau. Die Vorgeschichte ist getrennt zu prüfen. Aus einem übereinstimmenden ASCII-Muster allein lässt sich weder H09 noch eine Standardsitzung ableiten. Bleibt ein anderes Antwortformat offen, zuerst dieses Format separat belegen.
+
+### Dateiprüfung vor jeder weiteren Ladeprüfung
+
+**Hardware → Treiberdatei offline prüfen** oder `driver-file-check` liest die DLL als Datei. Die CLI zeigt unter `canExports` zusätzlich die relativen Adressen (RVA, dezimal). Für die bereits untersuchte GD101-V2.3-Datei mit SHA-256 `962412642248AF65BF8AE8182C6D9A1C26D7173474FB114807D5C8D2D703E2CF` ergab die statische Prüfung diese sechs zusätzlichen Verweise.
+
+| Funktion | RVA (hex) |
+|---|---|
+| PassThruConnect | 25F90 |
+| PassThruDisconnect | 25FB0 |
+| PassThruStartMsgFilter | 26090 |
+| PassThruStopMsgFilter | 260E0 |
+| PassThruWriteMsgs | 26120 |
+| PassThruReadMsgs | 26030 |
+
+Alle sechs liegen in einem [virtuellen Abschnittsbereich ohne Dateibytes](https://learn.microsoft.com/en-us/windows/win32/debug/pe-format#section-table-section-headers). Das ist kein Beweis für einen Treiberdefekt. Der frühere Gasttest betraf ausschließlich Open, Close, ReadVersion und Ioctl. Eine neue Ladeprüfung nach eigener Freigabe müsste alle zehn Adressen und die Initialisierung im isolierten x86-Prozess prüfen, ohne J2534-Funktionen aufzurufen. Keine automatische Ausnahme für die sechs zusätzlichen Namen.
+
+Der eigene native C-Test prüft die Aufrufgrenze mit einem synthetischen Gegenüber auf x86 und x64. Er ist kein Bestandteil des Windows-Pakets. PassThruWriteMsgs transportiert in diesem Test nur erfundene TP-Steuerframes und die eine Leseanfrage. Es gibt keine ECU-Schreibdienste.
+
 ## Vorbereitung des echten Weges
 
 [GODIAG](https://godiag.com/products/godiag-gd101-j2534-passthru-diagnostic-cable-for-ford-mazda-honda-toyota-renault-forscan-scanmaster-sdd-pcm-flash-elm327-j1979) nennt J2534 und ELM327. Für den TP-Kanal ist ein separater [J2534-CAN-Kanal](https://www.quantexlab.com/en/develop/j2534/pt_connect.html) vorgesehen. Damit bleiben die TP-Steuerframes sichtbar. Die vorhandenen ISO15765-Motorfunktionen und die ELM-UDS-Simulation sind dafür ungeeignet.

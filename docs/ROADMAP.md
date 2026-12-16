@@ -2,6 +2,8 @@
 
 ## Nach v0.9.26 — aktive Prioritäten
 
+- **GD101 nativ** · Statische Dateiprüfung auf sechs zusätzliche CAN-Funktionen erweitert und [nativen C-Test](DRIVER-LIFECYCLE.md) eingeführt. Als Nächstes nach Freigabe den isolierten x86-Ladebefund auf alle zehn Namen ausdehnen. Die Geräteprobe, die Roh-CAN-Qualifikation und die einmalige Identifikation am belegten Audi-Kanal bleiben getrennte Schritte.
+
 - **Gateway 19** · [Zwei Fremdspuren](Q5-DIAGNOSEWEGE.md) mit gleichem Aufbau, unterschiedlichen ersten Diensten und abweichenden Teilenummern ausgewertet. Überwachte Einzelanfrage mit 1A 9B im Testprozess simuliert. Nächster Schritt ist der Abgleich mit einem belegten Audi-J533-Kanal einschließlich erster Anfrage, Antwort und Abschluss. Für die Standardsitzung ist auch der Zustand vor dem Aufbau relevant. Keine Freigabe aus der Übereinstimmung der beiden VW-Ziele ableiten.
 
 - **TP-Ziele 19, 03 und 16** · [Vergleichsmitschnitte](Q5-DIAGNOSEWEGE.md), lokaler Aufbauabgleich und [J2534-Aufrufsimulation](DRIVER-LIFECYCLE.md) vorhanden. Nächster Nachweis ist ein unabhängiger Mitschnitt eines passenden Audi-J533 mit konkreter TP-Adresse und erstem Identitätsdienst. Die Paare aus einem fremden Gateway bleiben Hypothesen. Keine automatische Ableitung von Verbau oder ausführbaren Routen.

@@ -4,6 +4,13 @@ using System.Text;
 namespace AutoDiag.J2534;
 
 public sealed record ProbeExport(string Name,bool Required,string State);
+public sealed record CanExport(string Name,string State,int? Rva);
+public sealed record CanExportReview(string State,IReadOnlyList<CanExport> Entries)
+{
+    public bool LiveAllowed => false;
+    public bool AbiVerified => false;
+    public string Limit => "Nur PE-Dateidaten. Separater Nachweis für Laden, ABI, Adapter und Audi-Kanal fehlt.";
+}
 public sealed record ProbeExportReview(string State,IReadOnlyList<ProbeExport> Entries)
 {
     public bool RequiredPresent=>State=="read"&&ProbeExports.HasRequired(Entries);
@@ -14,13 +21,32 @@ internal static class ProbeExports
 {
     private static readonly string[] Required=["PassThruOpen","PassThruClose","PassThruReadVersion"];
     private static readonly string[] Names=[..Required,"PassThruIoctl"];
-    private static readonly int NameLength=Names.Max(x=>x.Length)+1;
+    private static readonly string[] ChannelNames=["PassThruConnect","PassThruDisconnect","PassThruStartMsgFilter",
+        "PassThruStopMsgFilter","PassThruWriteMsgs","PassThruReadMsgs"];
 
     internal static bool HasRequired(IReadOnlyList<ProbeExport> entries)=>Required.All(name=>
         entries.Count(x=>x.Name==name&&x.State is "named" or "forwarded")==1);
 
     public static ProbeExportReview Inspect(PEReader pe)
     {
+        var (state,entries)=Read(pe,Names);
+        return new(state,Array.AsReadOnly(entries.Select(x=>new ProbeExport(x.Name,Required.Contains(x.Name),x.State)).ToArray()));
+    }
+
+    // Keep channel metadata separate. It cannot grant or revoke a probe.
+    public static CanExportReview InspectCan(PEReader pe)
+    {
+        var (state,entries)=Read(pe,ChannelNames);
+        return new(state,Array.AsReadOnly(entries));
+    }
+
+    private static (string State,CanExport[] Entries) Read(PEReader pe,string[] requested)
+    {
+        int nameLength=requested.Max(x=>x.Length)+1;
+        var states=new Dictionary<string,CanExport>(StringComparer.Ordinal);
+        (string,CanExport[]) Result(string state,string fallback) =>
+            (state,requested.Select(name=>state=="read" && states.TryGetValue(name,out var found)
+                ? found : new CanExport(name,fallback,null)).ToArray());
         var directory=pe.PEHeaders.PEHeader?.ExportTableDirectory??default;
         if(directory.RelativeVirtualAddress==0&&directory.Size==0)return Result("read","missing");
         try
@@ -36,23 +62,22 @@ internal static class ProbeExports
             var addresses=pe.GetSectionData(addressRva).GetReader(0,addressCount*4);
             var names=pe.GetSectionData(nameRva).GetReader(0,nameCount*4);
             var ordinals=pe.GetSectionData(ordinalRva).GetReader(0,nameCount*2);
-            var states=new Dictionary<string,string>(StringComparer.Ordinal);
             for(int i=0;i<nameCount;i++)
             {
                 var name=pe.GetSectionData(names.ReadInt32());
                 int ordinal=ordinals.ReadUInt16();
                 if(name.Length==0||ordinal>=addressCount)throw new BadImageFormatException();
-                var prefix=name.GetContent(0,Math.Min(name.Length,NameLength)).AsSpan();
+                var prefix=name.GetContent(0,Math.Min(name.Length,nameLength)).AsSpan();
                 int end=prefix.IndexOf((byte)0);
                 if(end<=0)continue;
                 string text=Encoding.ASCII.GetString(prefix[..end]);
-                if(!Names.Contains(text,StringComparer.Ordinal))continue;
+                if(!requested.Contains(text,StringComparer.Ordinal))continue;
                 addresses.Offset=ordinal*4;
                 int target=addresses.ReadInt32();
                 string state=Target(pe,directory,target);
-                if(!states.TryAdd(text,state))throw new BadImageFormatException();
+                if(!states.TryAdd(text,new(text,state,target>0 ? target : null)))throw new BadImageFormatException();
             }
-            return Result("read","missing",states);
+            return Result("read","missing");
         }
         catch(Exception ex) when(ex is BadImageFormatException or ArgumentOutOfRangeException or OverflowException)
         {
@@ -87,6 +112,4 @@ internal static class ProbeExports
         return dot>0&&dot+1<end?"forwarded":"invalid-target";
     }
 
-    private static ProbeExportReview Result(string state,string fallback,Dictionary<string,string>? states=null)=>
-        new(state,Array.AsReadOnly(Names.Select(x=>new ProbeExport(x,Required.Contains(x),states?.GetValueOrDefault(x)??fallback)).ToArray()));
 }

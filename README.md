@@ -1,5 +1,7 @@
 # AutoDiag 0.9.26 — lokale Fahrzeugdiagnose-Workbench
 
+**GD101-Treiber prüfen** · Unter **Hardware → Treiberdatei offline prüfen** die DLL auswählen bzw. ihren lokalen Pfad eingeben. Die Anzeige trennt die vier Funktionen der Adapterprobe von sechs zusätzlichen CAN-Funktionen. Die Prüfung liest nur die Datei. [Einordnung der Befunde](docs/Q5-DIAGNOSEWEGE.md) und [optionaler nativer Entwicklertest](docs/DRIVER-LIFECYCLE.md).
+
 **Gateway 19 offline testen** · Im lokalen Windows-Paket unter **Steuergeräte → Gateway 19 überwacht simulieren** den Ablauf mit einer einzelnen Identitätsanfrage ausprobieren. **Gateway-Spur öffnen …** prüft eine [einzelne 1A-9B-Anfrage](examples/gd101-gateway-first.json) oder die [längere Spur ab 1A 9F](examples/gd101-gateway-trace.json). Beide Beispiele sind erfunden. Der [konkrete Audi-Kanal](docs/Q5-DIAGNOSEWEGE.md) bleibt unbestätigt und für Live-Abfragen gesperrt.
 
 **GD101 offline testen** · Unter **Steuergeräte → J2534 simulieren** prüft AutoDiag den nativen Aufrufweg mit lokalen Testfunktionen. **TP-Aufnahme öffnen …** zeigt mögliche Zielnummern aus einer einzelnen Aufzeichnung. Ein Beispiel ist [gd101-tp20-observation.json](examples/gd101-tp20-observation.json).

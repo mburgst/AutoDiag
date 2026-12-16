@@ -399,7 +399,7 @@
           </Expander>
           <Expander Header="Treiberdatei offline prüfen">
             <StackPanel Spacing="8">
-              <TextBlock Text="Zeigt Architektur, SHA-256 und deklarierte Einstiegspunkte für die Adapterprobe. Die Datei wird nur gelesen." TextWrapping="Wrap"/>
+              <TextBlock Text="Zeigt Architektur, SHA-256 und die getrennten Befunde für Adapterprobe und Roh-CAN. Die Datei wird nur gelesen." TextWrapping="Wrap"/>
               <TextBox Text="{Binding DriverFilePath,Mode=TwoWay}" Watermark="Pfad zur lokalen Treiber-DLL"/>
               <Button Content="Datei prüfen" Command="{Binding InspectDriverFileCommand}" IsEnabled="{Binding CanInspectDriverFile}" HorizontalAlignment="Left"/>
               <TextBlock Text="{Binding DriverFileStatus}" TextWrapping="Wrap"/>

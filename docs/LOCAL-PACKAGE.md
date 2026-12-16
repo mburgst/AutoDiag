@@ -1,5 +1,7 @@
 # Local Windows development package
 
+**Hardware → Treiberdatei offline prüfen** zeigt die vier Funktionen der Adapterprobe und sechs weitere für Roh-CAN getrennt an. Es wird keine DLL geladen. **Steuergeräte → Gateway 19 überwacht simulieren** verwendet erfundene Daten. Der [Audi-Kanal und der GD101-Treiber](Q5-DIAGNOSEWEGE.md) sind für die Erstidentifikation noch ungeprüft.
+
 **Steuergeräte → 19 · 03 · 16 simulieren** startet die [GD101-Erstidentifikation im Offline-Test](GRA-MODULBEFUNDE.md). **ID-Aufnahme öffnen …** akzeptiert die drei mitgelieferten gd101-id-Beispiele einzeln.
 
 Unter **Fehlerspeicher → Tempomat** lassen sich [ABS und Lenksäulenelektronik offline auswerten](GRA-MODULBEFUNDE.md). Das Paket enthält ein synthetisches Beispiel.

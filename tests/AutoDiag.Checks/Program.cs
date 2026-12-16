@@ -313,6 +313,34 @@ var invalidDriverFile=Path.GetTempFileName();try{
         Assert(DriverInspection.Inspect(registered) is {ProbeCandidate:true,ProbeExports.Entries:[_,_,_,{Name:"PassThruIoctl",State:"missing",Required:false}]},
             "Missing optional voltage export still permits a version-only probe");
         void ChangeTarget(byte[] fixture,int index,int rva)=>System.Buffers.Binary.BinaryPrimitives.WriteInt32LittleEndian(fixture.AsSpan(ProbePeFixture.FirstTarget+index*4),rva);
+        string[] channelNames=["PassThruConnect","PassThruDisconnect","PassThruReadMsgs",
+            "PassThruStartMsgFilter","PassThruStopMsgFilter","PassThruWriteMsgs"];
+        foreach (string machine in new[]{"x86","x64"})
+        {
+            var channelImage=ProbePeFixture.Create(machine,channelNames);
+            File.WriteAllBytes(inspectionPath,channelImage);
+            var channelFile=DriverInspection.InspectFile(inspectionPath);
+            Assert(channelFile is {ProbeCandidate:false,CanExports:{State:"read",LiveAllowed:false,AbiVerified:false}} &&
+                channelFile.CanExports.Entries.OrderBy(e=>e.Name,StringComparer.Ordinal).Select(e=>e.Name).SequenceEqual(channelNames) &&
+                channelFile.CanExports.Entries.All(e=>e.State=="named" && e.Rva>=0x2000),"CAN metadata only "+machine);
+            var channelSummary=DriverInspection.Summary(channelFile);
+            Assert(channelNames.All(name=>channelSummary.Contains(name)) && channelSummary.Contains("keine Live-Freigabe"),
+                "CAN summary separates all channel names from adapter authorization "+machine);
+            ChangeTarget(channelImage,0,0x1140);
+            System.Text.Encoding.ASCII.GetBytes("Other.PassThruConnect",channelImage.AsSpan(ProbePeFixture.ForwarderText));
+            ChangeTarget(channelImage,1,0x1800);
+            ChangeTarget(channelImage,2,0);
+            File.WriteAllBytes(inspectionPath,channelImage);
+            Assert(DriverInspection.InspectFile(inspectionPath).CanExports?.Entries is
+                [{State:"forwarded",Rva:0x1140},{State:"invalid-target"},_,_,_,{State:"missing",Rva:null}],
+                "CAN forwarder, invalid and missing targets "+machine);
+            File.WriteAllBytes(inspectionPath,ProbePeFixture.Create(machine,0x300,0,channelNames));
+            Assert(DriverInspection.InspectFile(inspectionPath).CanExports?.Entries.All(e=>
+                e.State=="virtual-executable-target")==true,"CAN virtual targets "+machine);
+        }
+        File.WriteAllBytes(inspectionPath,ProbePeFixture.Create(arch,"PassThruConnect","PassThruConnect"));
+        Assert(DriverInspection.InspectFile(inspectionPath).CanExports is {State:"invalid"} invalidCan &&
+            invalidCan.Entries.All(e=>e.State=="unavailable" && e.Rva==null),"Duplicate CAN export invalidates partial metadata");
         ChangeTarget(image,0,0x1140);
         System.Text.Encoding.ASCII.GetBytes("FixtureTarget.PassThruClose",image.AsSpan(ProbePeFixture.ForwarderText));
         File.WriteAllBytes(inspectionPath,image);

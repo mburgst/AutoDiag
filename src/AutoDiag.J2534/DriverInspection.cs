@@ -8,6 +8,8 @@ public record DriverInspectionResult(string Source,string DriverId,string Api,st
 {
     public ProbeExportReview? ProbeExports{get;init;}
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public CanExportReview? CanExports{get;init;}
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public string? RegisteredLibraryPath{get;init;}
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public bool? MatchesExpectedSha256{get;init;}
@@ -66,7 +68,7 @@ public static class DriverInspection
         string detail=driver is null?"Dateiprüfung ohne Registry-Zuordnung.":
             candidate?"PE/DLL und Prozessarchitektur plausibel.":"API, DLL-Format oder Architektur passt nicht zum aktuellen Prozess.";
         var report = new DriverInspectionResult(source,id,api,discovered,machine,dll,hash,match,candidate,detail)
-            {ProbeExports=exports,RegisteredLibraryPath=driver?.LibraryPath};
+            {ProbeExports=exports,CanExports=dll ? ProbeExports.InspectCan(pe) : null,RegisteredLibraryPath=driver?.LibraryPath};
         return Gd101LoaderReview.Matches(report)
             ? report with { LoaderEvidence = Gd101LoaderReview.Evidence }
             : report;
@@ -75,21 +77,29 @@ public static class DriverInspection
     public static string Summary(DriverInspectionResult report)
     {
         var exports=report.ProbeExports;
-        string entries=exports is null?"Keine DLL-Exportdaten.":string.Join("\n",exports.Entries.Select(x=>
-            x.Name+(x.Required?"":" (Spannungsabfrage)")+" · "+(x.State switch
+        static string Describe(string state) => state switch
             {
                 "named"=>"deklariert", "forwarded"=>"weitergeleitet, Ziel offen", "missing"=>"fehlt",
                 "virtual-executable-target"=>"Ziel im ausführbaren virtuellen Bereich ohne Dateidaten",
                 "invalid-target"=>"ungültiger Verweis", _=>"nicht auswertbar"
-            })));
+            };
+        string entries=exports is null?"Keine DLL-Exportdaten.":string.Join("\n",exports.Entries.Select(x=>
+            x.Name+(x.Required?"":" (Spannungsabfrage)")+" · "+Describe(x.State)));
         string review = "";
         if (report.LoaderEvidence == Gd101LoaderReview.Evidence && report.ProbeCandidate)
             review = "\nGD101 V2.3 erkannt. Alle vier Ziele wurden in der Windows-Sandbox aufgelöst. " +
                 "Der Worker prüft sie nach deiner Bestätigung erneut, bevor er den Adapter öffnet.";
         else if (exports?.Entries.Any(x => x.State == "virtual-executable-target") == true)
             review = "\nAdapterprobe gesperrt. Die Datei enthält an diesen Zieladressen keinen statisch prüfbaren Einstiegspunkt.";
+        string can="";
+        if (report.CanExports is {Entries.Count:6} metadata)
+        {
+            var groups=metadata.Entries.GroupBy(e=>e.State).Select(g=>
+                Describe(g.Key)+" · "+string.Join(", ",g.Select(e=>e.Name)));
+            can="\nRoh-CAN · 6 separate Prüfungen · keine Live-Freigabe\n"+string.Join("\n",groups);
+        }
         return report.Detail+"\nPE "+report.PeArchitecture+" · "+(report.IsDll?"DLL":"kein DLL-Abbild")+" · API "+(report.Api=="unregistered"?"unregistriert":report.Api)+
-            "\nSHA-256 "+(report.Sha256??"unbekannt")+"\n"+entries+review+
+            "\nSHA-256 "+(report.Sha256??"unbekannt")+"\n"+entries+review+can+
             "\nHerstellervertrauen, tatsächliche Treiber-ABI und Adapter bleiben separat zu prüfen.";
     }
 }
