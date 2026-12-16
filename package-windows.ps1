@@ -28,6 +28,7 @@ Copy-Item -LiteralPath 'docs/Q5-STANDPROTOKOLL.md' -Destination $stage
 Copy-Item -LiteralPath 'docs/GRA-MODULBEFUNDE.md','examples/gra-module-faults-demo.json' -Destination $stage
 Copy-Item -LiteralPath 'examples/gra-direct-03.json','examples/gra-direct-16.json' -Destination $stage
 Copy-Item -LiteralPath 'examples/gd101-id-19.json','examples/gd101-id-03.json','examples/gd101-id-16.json' -Destination $stage
+Copy-Item -LiteralPath 'docs/Q5-DIAGNOSEWEGE.md','examples/gd101-tp20-19.json','examples/gd101-tp20-03.json','examples/gd101-tp20-16.json' -Destination $stage
 $inventory=Join-Path $stage 'dependency-inventory.json'
 & dotnet package list --project AutoDiag.slnx --include-transitive --format json --output-version 1 > $inventory
 if($LASTEXITCODE -ne 0){throw 'Dependency inventory failed.'}

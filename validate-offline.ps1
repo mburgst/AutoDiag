@@ -109,7 +109,18 @@ if ($graFaults.liveAllowed -ne $false -or $graFaults.modules.Count -ne 2 -or
     throw 'Unexpected offline GRA module results.'
 }
 Invoke-OfflineCheck 'gra-module-plan' ($cli + @('gra-module-faults','examples/reference-baseline-demo.json'))
+Invoke-OfflineCheck 'gd101-tp20-plan' ($cli + @('gd101-tp20','plan'))
+$tpPlan = Get-Content -Raw -LiteralPath (Join-Path $logDir 'gd101-tp20-plan.stdout.txt') | ConvertFrom-Json
+if ((($tpPlan | ForEach-Object { $_.address }) -join ',') -ne '19,03,16' -or ($tpPlan | Where-Object { $_.liveAllowed -ne $false -or $_.missing -notcontains 'tp-destination' })) {
+    throw 'Unexpected TP 2.0 route claim.'
+}
 foreach ($moduleId in '19','03','16') {
+    Invoke-OfflineCheck "gd101-tp20-$moduleId" ($cli + @('gd101-tp20','review',"examples/gd101-tp20-$moduleId.json"))
+    $tp = Get-Content -Raw -LiteralPath (Join-Path $logDir "gd101-tp20-$moduleId.stdout.txt") | ConvertFrom-Json
+    if ($tp.address -ne $moduleId -or $tp.source -ne 'simulation' -or $tp.liveAllowed -ne $false -or
+        !$tp.complete -or $tp.framesChecked -ne 11 -or $tp.state -ne 'positive-option-unverified') {
+        throw "Unexpected TP 2.0 replay for $moduleId."
+    }
     Invoke-OfflineCheck "gd101-id-$moduleId" ($cli + @('gd101-id','review',"examples/gd101-id-$moduleId.json"))
     $firstId = Get-Content -Raw -LiteralPath (Join-Path $logDir "gd101-id-$moduleId.stdout.txt") | ConvertFrom-Json
     if ($firstId.address -ne $moduleId -or !$firstId.complete -or $firstId.liveAllowed -ne $false -or

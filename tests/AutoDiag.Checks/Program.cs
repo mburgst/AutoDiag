@@ -25,6 +25,7 @@ ElmFaultChecks.Run(Assert);
 GraModuleFaultChecks.Run(Assert);
 GraDirectChecks.Run(Assert);
 Gd101IdentityChecks.Run(Assert);
+Gd101Tp20Checks.Run(Assert);
 GraChecks.Run(Assert);
 StandChecks.Run(Assert);
 GraCycleChecks.Run(Assert);

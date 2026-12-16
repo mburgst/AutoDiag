@@ -1,5 +1,7 @@
 # Q5 first vehicle evidence checklist
 
+[Protocol evidence for 19, 03 and 16](Q5-DIAGNOSEWEGE.md) is comparative only. Keep the TP 2.0 test records out of the vehicle inventory.
+
 Target: Audi Q5 8R, 2010, 2.0 TDI 170 PS quattro. The owner reports an automatic transmission. Exact gearbox, engine code, installed ECU identities and module protocols remain open. The GD101 has answered separate ELM identification and voltage checks. The last reported 11.79 V is below the project's 11.8 V threshold. No real GRA measurement has been collected yet. [Offline capture review](GRA-CAPTURE.md) covers separate engine and column responses and two brake channels.
 
 1. Run the existing Windows preflight and offline checks (`prepare-hardware.ps1`, matching architecture), inspect errors, fix build issues. Do not run live commands in CI. Ensure the UI starts and the simulation/real labels remain clear.

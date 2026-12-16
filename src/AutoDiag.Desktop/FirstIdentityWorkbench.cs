@@ -8,8 +8,11 @@ public sealed record FirstIdRow(string Module,string Part,string Version,string 
 
 public sealed partial class MainViewModel
 {
-    private const string FirstIdIntro =
-        "19 Gateway · 03 ABS / ESP · 16 Lenksäulenelektronik\nFür den Q5 fehlen noch die bestätigten Diagnosewege und Protokolle.";
+    private static readonly string FirstIdIntro =
+        "Diagnosewege · Vergleichsfahrzeuge, kein Befund am eigenen Q5\n" +
+        string.Join("\n", Gd101Tp20.Plan().Select(t => $"{t.Address} {t.Module} · {t.Comparison} · " +
+            (t.Evidence == "matching-comparison" ? "Protokoll bei gleichem Stand belegt" : "Protokoll nur bei Variante BA belegt"))) +
+        "\nZieladressen und Identitätsabfrage offen. Live-Zugriff gesperrt.";
     private string _firstIdStatus = FirstIdIntro;
     private IReadOnlyList<FirstIdRow> _firstIdRows = [];
     public string FirstIdStatus { get => _firstIdStatus; private set { _firstIdStatus = value; Notify(); } }
@@ -54,6 +57,29 @@ public sealed partial class MainViewModel
         catch (Exception ex) { SetFirstId("Aufnahme nicht auswertbar. " + ex.Message); }
     }
 
+    public void SimulateTp20()
+    {
+        var reports = Gd101Tp20.Plan().Select(t => Gd101Tp20.Review(Gd101Tp20Lab.Sample(t.Address)));
+        SetFirstId("SIMULATION · Drei erfundene TP-Kanäle\n" +
+            string.Join("\n",reports.Select(TpDetail)) + "\nKeine bestätigte ECU-Identität.");
+    }
+
+    private static string TpDetail(Tp20Report r) =>
+        $"{r.Address} · {r.FramesChecked} Frames · {r.Detail}" +
+        (r.Closed ? "" : " Treiberabschluss offen.");
+
+    public void OpenTp20(string path)
+    {
+        try
+        {
+            var r = Gd101Tp20.Load(path);
+            var source = r.Source == "simulation" ? "SIMULATION" : "Manuelle Aufnahme · ungeprüft";
+            SetFirstId($"{source} · {r.VehicleAlias} · {r.CapturedAt:dd.MM.yyyy HH:mm:ss zzz}\n" +
+                TpDetail(r) + "\n" + r.Limit);
+        }
+        catch (Exception ex) { SetFirstId("TP-Aufnahme nicht auswertbar. " + ex.Message); }
+    }
+
     public void ShowFirstId(Gd101IdReport r)
     {
         var origin = r.Source == "simulation" ? "SIMULATION" : "Manuelle Aufnahme · ungeprüft";
@@ -76,17 +102,24 @@ public partial class MainWindow
     private void FirstIdReset_Click(object? sender, RoutedEventArgs e) =>
         (DataContext as MainViewModel)?.ResetFirstId();
 
-    private async void FirstIdOpen_Click(object? sender, RoutedEventArgs e)
+    private void TpDemo_Click(object? sender, RoutedEventArgs e) =>
+        (DataContext as MainViewModel)?.SimulateTp20();
+
+    private async void TpOpen_Click(object? sender, RoutedEventArgs e) => await OpenIdFile(true);
+    private async void FirstIdOpen_Click(object? sender, RoutedEventArgs e) => await OpenIdFile(false);
+
+    private async Task OpenIdFile(bool tp)
     {
         if (DataContext is not MainViewModel vm) return;
         try
         {
             var files = await StorageProvider.OpenFilePickerAsync(new() {
-                Title = "GD101-Erstidentifikation aus lokaler JSON-Datei", AllowMultiple = false, FileTypeFilter = [InventoryJson]
+                Title = tp ? "TP-2.0-Aufnahme öffnen" : "ELM-Identitätsaufnahme öffnen", AllowMultiple = false, FileTypeFilter = [InventoryJson]
             });
             if (files.Count == 0) return;
             var path = files[0].TryGetLocalPath() ?? throw new InvalidOperationException("Lokale Datei erforderlich.");
-            vm.OpenFirstId(path);
+            if (tp) vm.OpenTp20(path);
+            else vm.OpenFirstId(path);
         }
         catch (Exception ex) { vm.ResetFirstId("Dateiauswahl fehlgeschlagen. " + ex.Message); }
     }

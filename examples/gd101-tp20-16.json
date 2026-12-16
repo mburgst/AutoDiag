@@ -1,0 +1,80 @@
+{
+  "schema": "autodiag.gd101-tp20.v1",
+  "source": "simulation",
+  "vehicleAlias": "TP-DEMO",
+  "capturedAt": "1970-01-01T00:00:00+00:00",
+  "address": "16",
+  "routeEvidence": "Erfundene Zuordnung im Offline-Test",
+  "destination": 91,
+  "voltage": 12.5,
+  "transport": "j2534-can11-500000",
+  "frames": [
+    {
+      "elapsedUs": 0,
+      "direction": "tx",
+      "canId": 512,
+      "hex": "5B C0 00 10 62 03 01"
+    },
+    {
+      "elapsedUs": 3000,
+      "direction": "rx",
+      "canId": 603,
+      "hex": "00 D0 62 03 42 07 01"
+    },
+    {
+      "elapsedUs": 6000,
+      "direction": "tx",
+      "canId": 1858,
+      "hex": "A0 04 8A FF 0A FF"
+    },
+    {
+      "elapsedUs": 9000,
+      "direction": "rx",
+      "canId": 866,
+      "hex": "A1 04 8A FF 41 FF"
+    },
+    {
+      "elapsedUs": 12000,
+      "direction": "tx",
+      "canId": 1858,
+      "hex": "10 00 02 1A 9B"
+    },
+    {
+      "elapsedUs": 15000,
+      "direction": "rx",
+      "canId": 866,
+      "hex": "B1"
+    },
+    {
+      "elapsedUs": 18000,
+      "direction": "rx",
+      "canId": 866,
+      "hex": "20 00 08 5A 9B 44 45 4D"
+    },
+    {
+      "elapsedUs": 21000,
+      "direction": "rx",
+      "canId": 866,
+      "hex": "11 4F 2D 43"
+    },
+    {
+      "elapsedUs": 24000,
+      "direction": "tx",
+      "canId": 1858,
+      "hex": "B2"
+    },
+    {
+      "elapsedUs": 27000,
+      "direction": "tx",
+      "canId": 1858,
+      "hex": "A8"
+    },
+    {
+      "elapsedUs": 30000,
+      "direction": "rx",
+      "canId": 866,
+      "hex": "A8"
+    }
+  ],
+  "closed": true
+}

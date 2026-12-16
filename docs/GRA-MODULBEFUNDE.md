@@ -1,5 +1,7 @@
 # Tempomat · Fehlerspeicher von ABS und Lenksäulenelektronik
 
+Für den frühen Q5 8R zuerst die [Recherche zu KWP2000 und TP 2.0](Q5-DIAGNOSEWEGE.md) beachten. Die folgenden UDS-Tests belegen keine UDS-Unterstützung am eigenen Fahrzeug.
+
 ## Braucht AutoDiag CarPort?
 
 Nein. CarPort ist eine optionale Vergleichsquelle. Für die eigenen Leseabläufe benötigt AutoDiag einen belegten Diagnoseweg und das passende Protokoll je Steuergerät. Eine externe Liste mit Teilenummern belegt für sich allein keinen CAN-Diagnoseweg. Die logischen Bezeichnungen 19, 03 und 16 liefern keine Sende- und Antwortkennungen.

@@ -1,5 +1,7 @@
 # Quellen und Fahrzeugprofil
 
+Aktueller [Q5-Abgleich für Gateway, ABS und Lenksäule](Q5-DIAGNOSEWEGE.md) mit Grenzen der KWP2000- und TP-2.0-Zuordnung.
+
 Stand 0.2.0: nicht verifizierte Implementierung. Herstellerdokumentation hat Vorrang.
 
 - J2534 v04.04 READ_VBATT: https://www.scandoc.org/en/develop/j2534/pt_ioctl.html (mV, Device-ID, ohne Kanal)

@@ -1,6 +1,6 @@
 # AutoDiag 0.9.26 — lokale Fahrzeugdiagnose-Workbench
 
-**Erstidentifikation ohne CarPort** · Unter **Steuergeräte → 19 · 03 · 16 simulieren** prüft AutoDiag [Gateway, ABS und Lenksäule offline](docs/GRA-MODULBEFUNDE.md) ohne vorab bekannte Identität. Der reale GD101-Zugriff auf diese drei Ziele ist weiterhin offen.
+**Q5 8R ohne CarPort** · Unter **Steuergeräte → Diagnosewege anzeigen** stehen die [Protokollhinweise für 19, 03 und 16](docs/Q5-DIAGNOSEWEGE.md). **TP 2.0 simulieren** prüft den KWP2000-Dialog offline. Die [ELM-UDS-Simulation](docs/GRA-MODULBEFUNDE.md) ist separat verfügbar. Der reale GD101-Zugriff auf diese drei Ziele bleibt gesperrt.
 
 **Tempomat und Fehlerspeicher** · Unter **Fehlerspeicher → Tempomat** spielen **03 ABS simulieren** und **16 Lenksäule simulieren** die [Identifikation und Fehlerabfrage am virtuellen Modul](docs/GRA-MODULBEFUNDE.md) durch. Vorhandene normalisierte CAN-Aufnahmen und externe Referenzbefunde lassen sich getrennt öffnen. Die echten Audi-Diagnosewege bleiben offen.
 

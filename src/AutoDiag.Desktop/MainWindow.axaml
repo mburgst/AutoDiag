@@ -78,10 +78,16 @@
           <TextBlock Classes="h1" Text="Steuergeräte &amp; Identität"/>
           <Border Classes="panel"><StackPanel Spacing="8">
             <TextBlock Classes="h2" Text="GD101 · Erstidentifikation ohne CarPort" TextWrapping="Wrap"/>
-            <TextBlock Text="Offline-Test über ELM327 · Kein Zugriff auf Adapter oder Fahrzeug" TextWrapping="Wrap"/>
+            <TextBlock Text="Q5 8R · KWP2000 über VW TP 2.0 ist für Vergleichsgeräte belegt. Offline ohne Zugriff auf Adapter oder Fahrzeug." TextWrapping="Wrap"/>
             <WrapPanel>
-              <Button Content="19 · 03 · 16 simulieren" Click="FirstIdDemo_Click" Margin="0,0,8,4"
+              <Button Content="TP 2.0 simulieren" Click="TpDemo_Click" Margin="0,0,8,4"
                       Background="#1463C6" Foreground="White" FontWeight="SemiBold" Padding="12,7" CornerRadius="6"/>
+              <Button Content="TP-Aufnahme öffnen …" Click="TpOpen_Click" Margin="0,0,8,4"/>
+              <Button Content="Diagnosewege anzeigen" Click="FirstIdReset_Click" Margin="0,0,8,4"/>
+            </WrapPanel>
+            <TextBlock Text="Alternativer Offline-Test · UDS über ELM327" Classes="muted"/>
+            <WrapPanel>
+              <Button Content="19 · 03 · 16 simulieren" Click="FirstIdDemo_Click" Margin="0,0,8,4"/>
               <Button Content="Spannungsabfall testen" Click="FirstIdSupply_Click" Margin="0,0,8,4"/>
               <Button Content="ID-Aufnahme öffnen …" Click="FirstIdOpen_Click" Margin="0,0,0,4"/>
             </WrapPanel>

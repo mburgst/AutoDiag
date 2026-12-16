@@ -2,7 +2,7 @@
 
 ## Nach v0.9.26 — aktive Prioritäten
 
-- **Erstidentifikation ohne Pflichtreferenzprogramm** · [GD101-Offline-Test](GRA-MODULBEFUNDE.md) für 19, 03 und 16 vorhanden. Für den realen Einstieg zunächst Diagnoseweg und Protokoll des Gateways unabhängig von dessen Teilenummer belegen. Dasselbe getrennt für 03 und 16 prüfen. Erst dann eine begrenzte, überwachte Einzelabfrage für das belegte Ziel vorbereiten. Keine Ableitung realer Kennungen aus den Beispielen. Fehlerabfrage und Verbauliste bleiben getrennte Aufgaben.
+- **Erstidentifikation ohne Pflichtreferenzprogramm** · [KWP2000 über TP 2.0](Q5-DIAGNOSEWEGE.md) für 19, 03 und 16 offline geprüft. Zuerst für 19 die TP-Zielnummer und lesbare Identitätsoption in der Standardsitzung belegen. Das konkrete GD101-Verhalten bei J2534-CAN, Filterwechsel und Abschluss separat mit Freigabe prüfen. Erst dann überwachte Einzelabfrage mit eigener Freigabe im Stand. 03 und 16 getrennt qualifizieren. Bei 03 fehlt auch der Protokollnachweis für Variante M. Fehlerabfrage und Verbauliste bleiben getrennte Aufgaben.
 
 - Die [direkte UDS-Abfrage im Offline-Test](GRA-MODULBEFUNDE.md) prüft 03 und 16 einzeln mit virtueller Gegenstelle und normalisierten CAN-Aufzeichnungen. Nächster Nachweis ist eine unabhängig zugeordnete Aufnahme mit tatsächlichem Verbau, Protokoll, Identität und Diagnoseweg. KWP2000 getrennt behandeln. Keine Übernahme der Testkennungen in den Live-Pfad.
 

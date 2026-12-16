@@ -2,6 +2,8 @@
 
 ## Unveröffentlicht nach v0.9.26
 
+- [Q5 8R · Diagnosewege](Q5-DIAGNOSEWEGE.md) für 19, 03 und 16 mit Quellenabgleich und getrennter Bewertung des ABS. Offline-Prüfung einzelner TP-2.0-Dialoge mit KWP2000, J2534-CAN-Empfangsparser, drei Beispielen, CLI und Avalonia. Keine reale Abfrage oder automatische Übernahme einer Zuordnung.
+
 - **Erstidentifikation ohne CarPort** für die Ziele 19, 03 und 16 als GD101-Offline-Test im Reiter Steuergeräte und über `gd101-id`. Eigene Identitätsaufnahme ohne vorherigen Referenzscan, getrennte Teilbefunde und kontrollierter Stopp bei unbekannter Route. Keine neue Live-Operation.
 
 - **Identifikation vor dem Fehlerspeicher** für die virtuellen Module 03 und 16. Desktop und CLI prüfen die beiden Identitätsfelder vor der UDS-Statusabfrage. Lokale CAN-Aufnahmen lassen sich einschließlich Mehrfachrahmen, Zeitgrenzen und Versorgungsstopps prüfen. Keine neue Hardwareoperation.
