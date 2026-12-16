@@ -1,5 +1,13 @@
 # Tempomat · Fehlerspeicher von ABS und Lenksäulenelektronik
 
+## Braucht AutoDiag CarPort?
+
+Nein. CarPort ist eine optionale Vergleichsquelle. Für die eigenen Leseabläufe benötigt AutoDiag einen belegten Diagnoseweg und das passende Protokoll je Steuergerät. Eine externe Liste mit Teilenummern belegt für sich allein keinen CAN-Diagnoseweg. Die logischen Bezeichnungen 19, 03 und 16 liefern keine Sende- und Antwortkennungen.
+
+Der Inventardecoder kann bereits vorliegende, manuell zugeordnete UDS-Identitätsantworten für alle drei Module auswerten. Der direkte Offline-Ablauf beginnt dagegen erst mit einem vollständig dokumentierten Gateway und einer gemeldeten Antwort des jeweiligen Ziels 03 oder 16. Bei bekannter UDS-Zuordnung darf die Identifikation die noch unbekannte Teilenummer und Softwareversion auslesen. Das Ziel 19 selbst fehlt im direkten Ablauf. Die virtuelle Prüfung ersetzt daher keine Erstidentifikation am Fahrzeug.
+
+Für den eigenständigen Einstieg fehlt ein gesonderter Ablauf, der auf einem unabhängig belegten Diagnoseweg zunächst nur die Identität erfasst. Dabei müssen eine unbekannte Identität, ein unbekannter Diagnoseweg und eine abgelehnte Abfrage getrennt bleiben. Eine neue Identitätsbeobachtung darf sich nicht selbst als Referenz für die Fehlerspeicherabfrage bestätigen.
+
 ## Bedienung ohne Adapter
 
 Im Reiter **Fehlerspeicher** unter **Tempomat** startet **03 ABS simulieren** oder **16 Lenksäule simulieren** jeweils eine eigene virtuelle UDS-Abfrage. Das ABS-Beispiel enthält zwei erfundene Rohcodes. Die virtuelle Lenksäule antwortet mit einer leeren Liste. Jeder Aufruf ersetzt die vorangegangene Offline-Ansicht. Der GD101 bleibt geschlossen.

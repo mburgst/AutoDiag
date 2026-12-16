@@ -2,6 +2,8 @@
 
 ## Nach v0.9.26 — aktive Prioritäten
 
+- **Erstidentifikation ohne Pflichtreferenzprogramm** · Einen separaten Offline-Ablauf für 19, 03 und 16 prüfen, der keine frühere Antwort des zu identifizierenden Ziels voraussetzt. Beleg für Diagnoseweg und Protokoll unabhängig von der erst zu lesenden Identität führen. Bei unbekannter Route anhalten. Freigabe und Identitätsabgleich für den Fehlerspeicher getrennt halten. [Stand der Eigenidentifikation](GRA-MODULBEFUNDE.md)
+
 - Die [direkte UDS-Abfrage im Offline-Test](GRA-MODULBEFUNDE.md) prüft 03 und 16 einzeln mit virtueller Gegenstelle und normalisierten CAN-Aufzeichnungen. Nächster Nachweis ist eine unabhängig zugeordnete Aufnahme mit tatsächlichem Verbau, Protokoll, Identität und Diagnoseweg. KWP2000 getrennt behandeln. Keine Übernahme der Testkennungen in den Live-Pfad.
 
 - [GRA-Modulbefunde](GRA-MODULBEFUNDE.md) für 03 und 16 offline verfügbar. Für den Q5 zuerst Verbau und Identitäten einschließlich Gateway 19 dokumentieren. Pro Modul die tatsächliche Diagnoseverbindung, den lesenden Dienst und die Eignung des GD101 nachweisen. Erst nach separater Freigabe am stehenden Fahrzeug prüfen. Fehlerspeicher und tatsächliche Schalterzustände getrennt bewerten.
