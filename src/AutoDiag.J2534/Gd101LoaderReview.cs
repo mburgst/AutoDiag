@@ -2,7 +2,18 @@ using System.Runtime.InteropServices;
 
 namespace AutoDiag.J2534;
 
-// Windows Sandbox observation, 2026-12-14 (docs/CODEX-STATUS.md).
+public sealed record SandboxLoadObservation(DateTimeOffset StartedUtc,DateTimeOffset FinishedUtc,
+    string WindowsBuild,string Architecture,int ResolvedTargets,int SampleBytes)
+{
+    public string Source => "historical-windows-sandbox";
+    public bool Loaded => true;
+    public bool Unloaded => true;
+    public int J2534CallsByInspector => 0;
+    public bool AbiVerified => false;
+    public bool LiveAllowed => false;
+}
+
+// Windows Sandbox observations, 2026-12-14 and 2026-12-17 (docs/CODEX-STATUS.md).
 // The pin identifies one reviewed image. It cannot certify the J2534 ABI.
 internal static class Gd101LoaderReview
 {
@@ -15,6 +26,31 @@ internal static class Gd101LoaderReview
         ("PassThruReadVersion", 0x26050),
         ("PassThruIoctl", 0x25FF0)
     ];
+    private static readonly (string Name,int Rva)[] ChannelTargets =
+    [
+        ("PassThruConnect",0x25F90), ("PassThruDisconnect",0x25FB0),
+        ("PassThruStartMsgFilter",0x26090), ("PassThruStopMsgFilter",0x260E0),
+        ("PassThruWriteMsgs",0x26120), ("PassThruReadMsgs",0x26030)
+    ];
+
+    // Historical evidence belongs to the bytes even in an unregistered copy.
+    // Never use it to create a probe candidate or authorize a channel.
+    internal static SandboxLoadObservation? Observation(DriverInspectionResult report)
+    {
+        if (report is not {
+                Source:"offline-driver-file" or "offline-driver-inspection", IsDll:true, PeArchitecture:"x86",
+                MatchesExpectedSha256:not false,
+                ProbeExports:{State:"read",Entries:{Count:4} probe},
+                CanExports:{State:"read",Entries:{Count:6} can}
+            } || !ProbeDriverBinding.MatchesHash(report.Sha256,Sha256)) return null;
+        if (!Targets.All(t=>probe.Any(e=>e is {State:"virtual-executable-target"} &&
+                e.Name==t.Name && e.Rva==t.Rva && e.Required==(t.Name!="PassThruIoctl"))) ||
+            !ChannelTargets.All(t=>can.Any(e=>e is {State:"virtual-executable-target"} &&
+                e.Name==t.Name && e.Rva==t.Rva))) return null;
+        return new(new DateTimeOffset(2026,12,17,19,55,3,TimeSpan.Zero).AddTicks(3969013),
+            new DateTimeOffset(2026,12,17,19,55,24,TimeSpan.Zero).AddTicks(6175833),
+            "26100.10253","x86",10,6);
+    }
 
     internal static bool Matches(DriverInspectionResult report)
     {
@@ -39,16 +75,16 @@ internal static class Gd101LoaderReview
     }
 
     // Called inside a confirmed x86 worker before the first adapter operation.
-    internal static void VerifyLoadedImage(nint image)
+    internal static void VerifyLoadedImage(nint image,bool checkChannel)
     {
         if (!OperatingSystem.IsWindows() || RuntimeInformation.ProcessArchitecture != Architecture.X86)
             throw new PlatformNotSupportedException("Die GD101-Ladeprüfung benötigt den Windows-x86-Worker.");
 
-        foreach (var (name, rva) in Targets)
+        foreach (var (name, rva) in checkChannel ? Targets.Concat(ChannelTargets) : Targets)
         {
             if (!NativeLibrary.TryGetExport(image, name, out var address) ||
                 address != image + rva || !HasInitializedTarget(image, address))
-                throw new InvalidOperationException($"GD101 V2.3 · {name} weicht beim Laden vom Sandbox-Befund ab. Adapterprobe gestoppt.");
+                throw new InvalidOperationException($"GD101 V2.3 · {name} weicht beim Laden vom Sandbox-Befund ab. Vorgang gestoppt.");
         }
     }
 

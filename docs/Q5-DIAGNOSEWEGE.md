@@ -1,6 +1,6 @@
 # Audi Q5 8R · Erstidentifikation über den GD101
 
-Stand 16. Dezember 2026 · Recherche und Offline-Vorbereitung. Keine Verbindung zum Fahrzeug. AutoDiag benötigt für diesen Ablauf weder CarPort noch einen importierten Referenzscan.
+Stand 17. Dezember 2026 · Recherche, isolierte Ladeprüfung und Offline-Vorbereitung. Keine Verbindung zum Fahrzeug. AutoDiag benötigt für diesen Ablauf weder CarPort noch einen importierten Referenzscan.
 
 ## Was belegt ist
 
@@ -110,7 +110,13 @@ Für einen belastbaren Abgleich sind Fahrzeugkontext und unabhängige Zuordnung 
 | PassThruWriteMsgs | 26120 |
 | PassThruReadMsgs | 26030 |
 
-Alle sechs liegen in einem [virtuellen Abschnittsbereich ohne Dateibytes](https://learn.microsoft.com/en-us/windows/win32/debug/pe-format#section-table-section-headers). Das ist kein Beweis für einen Treiberdefekt. Der frühere Gasttest betraf ausschließlich Open, Close, ReadVersion und Ioctl. Eine neue Ladeprüfung nach eigener Freigabe müsste alle zehn Adressen und die Initialisierung im isolierten x86-Prozess prüfen, ohne J2534-Funktionen aufzurufen. Keine automatische Ausnahme für die sechs zusätzlichen Namen.
+Alle sechs liegen in einem [virtuellen Abschnittsbereich ohne Dateibytes](https://learn.microsoft.com/en-us/windows/win32/debug/pe-format#section-table-section-headers). Die Werte beziehen sich auf das geladene Abbild. Die Prüfung vom 14. Dezember betraf ausschließlich Open, Close, ReadVersion und Ioctl.
+
+**Realer Ladebefund vom 17. Dezember 2026** · Ein isolierter x86-Prozess in der Windows-Sandbox hat die oben benannte Herstellerdatei einmal geladen. Alle zehn Namen wurden an den erwarteten relativen Adressen aufgelöst. Die jeweils sechs geprüften Bytes enthielten mindestens einen Wert ungleich null. Der Prüfer hat die DLL wieder entladen und keine der Funktionen aufgerufen. Der GD101 war physisch getrennt.
+
+AutoDiag zeigt den historischen Befund, wenn SHA-256, x86-DLL-Format und die zehn virtuellen Verweise einschließlich der relativen Adressen übereinstimmen. Unter `sandboxObservation` stehen die Zeitgrenzen des damaligen überwachten Laufs in UTC. Die normale Dateiprüfung lädt keine Bibliothek. Der Befund ist unabhängig vom Speicherort der identischen Datei. Eine Dateikopie berechtigt zu keiner Geräteprobe. Ein anderer Hash, ein fehlender Verweis oder ein Adresskonflikt schließt diesen Abgleich aus.
+
+Damit ist die Frage nach den zehn Einsprungadressen für diese Datei im Gast geklärt. Aufrufkonvention, Antwort des Adapters, Buszugriff und die Audi-Zieladresse bleiben offen. Für die spätere Geräteprobe gelten unverändert die Voraussetzungen der vier bisherigen Ziele. Vor einem separat freigegebenen Standard-OBD-Kanal kontrolliert der Worker bei diesem GD101-Abbild zusätzlich die sechs CAN-Ziele. Es gibt keinen neuen Live-Dienst.
 
 Der eigene native C-Test prüft die Aufrufgrenze mit einem synthetischen Gegenüber auf x86 und x64. Er ist kein Bestandteil des Windows-Pakets. PassThruWriteMsgs transportiert in diesem Test nur erfundene TP-Steuerframes und die eine Leseanfrage. Es gibt keine ECU-Schreibdienste.
 

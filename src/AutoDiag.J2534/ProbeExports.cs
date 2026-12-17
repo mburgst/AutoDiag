@@ -3,13 +3,16 @@ using System.Text;
 
 namespace AutoDiag.J2534;
 
-public sealed record ProbeExport(string Name,bool Required,string State);
+public sealed record ProbeExport(string Name,bool Required,string State)
+{
+    public int? Rva { get; init; }
+}
 public sealed record CanExport(string Name,string State,int? Rva);
 public sealed record CanExportReview(string State,IReadOnlyList<CanExport> Entries)
 {
     public bool LiveAllowed => false;
     public bool AbiVerified => false;
-    public string Limit => "Nur PE-Dateidaten. Separater Nachweis für Laden, ABI, Adapter und Audi-Kanal fehlt.";
+    public string Limit => "Statische PE-Dateidaten. Ein früherer Ladebefund wird separat ausgewiesen. ABI, Adapter und Audi-Kanal bleiben ungeprüft.";
 }
 public sealed record ProbeExportReview(string State,IReadOnlyList<ProbeExport> Entries)
 {
@@ -30,7 +33,7 @@ internal static class ProbeExports
     public static ProbeExportReview Inspect(PEReader pe)
     {
         var (state,entries)=Read(pe,Names);
-        return new(state,Array.AsReadOnly(entries.Select(x=>new ProbeExport(x.Name,Required.Contains(x.Name),x.State)).ToArray()));
+        return new(state,Array.AsReadOnly(entries.Select(x=>new ProbeExport(x.Name,Required.Contains(x.Name),x.State){Rva=x.Rva}).ToArray()));
     }
 
     // Keep channel metadata separate. It cannot grant or revoke a probe.

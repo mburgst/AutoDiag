@@ -78,7 +78,7 @@ public static class Drivers
             binding.RequireExpected(expectedSha256,expectedLibraryPath);
             if (inspection.LoaderEvidence is not null && (expectedSha256 is null || expectedLibraryPath is null))
                 throw new InvalidOperationException("GD101 V2.3 benötigt SHA-256 und DLL-Pfad aus der registrierten Treiberprüfung.");
-            var lib = LoadInspected(driver,inspection);
+            var lib = LoadInspected(driver,inspection,checkChannel:false);
             try {
                 T Export<T>(string name) where T:Delegate => Marshal.GetDelegateForFunctionPointer<T>(NativeLibrary.GetExport(lib,name));
                 var open=Export<Open>("PassThruOpen");var close=Export<Close>("PassThruClose");var version=Export<ReadVersion>("PassThruReadVersion");
@@ -94,13 +94,15 @@ public static class Drivers
         } finally {if(held) mutex.ReleaseMutex();}
     }
     // Both callers keep the inspected file open through the entire native operation.
-    internal static nint LoadInspected(Driver driver,DriverInspectionResult inspection)
+    internal static nint LoadInspected(Driver driver,DriverInspectionResult inspection,bool checkChannel)
     {
         if (inspection.LoaderEvidence != Gd101LoaderReview.Evidence)
             return NativeLibrary.Load(driver.LibraryPath);
+        if (checkChannel && inspection.SandboxObservation is null)
+            throw new InvalidOperationException("GD101 V2.3 · Dateibefund stimmt nicht mit den zehn geprüften Exporten überein.");
         var image = NativeLibrary.Load(driver.LibraryPath,typeof(Drivers).Assembly,
             DllImportSearchPath.UseDllDirectoryForDependencies | DllImportSearchPath.System32);
-        try { Gd101LoaderReview.VerifyLoadedImage(image); return image; }
+        try { Gd101LoaderReview.VerifyLoadedImage(image,checkChannel); return image; }
         catch { NativeLibrary.Free(image); throw; }
     }
 

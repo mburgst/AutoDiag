@@ -29,7 +29,7 @@ public static class StandardObd
             using var checkedFile=File.OpenRead(d.LibraryPath);
             var inspection=DriverInspection.InspectOpened(d,checkedFile);
             binding.RequireInspection(d,inspection);
-            var lib=Drivers.LoadInspected(d,inspection);
+            var lib=Drivers.LoadInspected(d,inspection,checkChannel:true);
             try{
                 T Export<T>(string n)where T:Delegate=>Marshal.GetDelegateForFunctionPointer<T>(NativeLibrary.GetExport(lib,n));
                 var open=Export<Open>("PassThruOpen");var close=Export<Close>("PassThruClose");var connect=Export<Connect>("PassThruConnect");var disconnect=Export<Disconnect>("PassThruDisconnect");var ioctl=Export<Ioctl>("PassThruIoctl");var filter=Export<Filter>("PassThruStartMsgFilter");var read=Export<Transfer>("PassThruReadMsgs");var write=Export<Transfer>("PassThruWriteMsgs");

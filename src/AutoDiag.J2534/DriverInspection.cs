@@ -15,6 +15,8 @@ public record DriverInspectionResult(string Source,string DriverId,string Api,st
     public bool? MatchesExpectedSha256{get;init;}
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public string? LoaderEvidence { get; init; }
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public SandboxLoadObservation? SandboxObservation => Gd101LoaderReview.Observation(this);
     public bool ProbeCandidate => LoaderEvidence switch
     {
         Gd101LoaderReview.Evidence => Gd101LoaderReview.Matches(this),
@@ -76,6 +78,18 @@ public static class DriverInspection
 
     public static string Summary(DriverInspectionResult report)
     {
+        if (report.SandboxObservation is {} observed)
+        {
+            string next=report.ProbeCandidate && report.LoaderEvidence==Gd101LoaderReview.Evidence
+                ? "Registrierte Adapterprobe separat bestätigen. Der Worker prüft die vier Probeziele erneut."
+                : "Diese Dateiprüfung öffnet keinen Adapter. Für die Adapterprobe den registrierten x86-Treiber separat prüfen.";
+            return $"GD101 V2.3 erkannt · x86 · SHA-256 {report.Sha256}\n"+
+                $"Windows-Sandbox vom {observed.StartedUtc:dd.MM.yyyy} · {observed.ResolvedTargets} von 10 Exporten aufgelöst. DLL geladen und entladen.\n"+
+                "Adapterprobe · "+string.Join(", ",report.ProbeExports!.Entries.Select(e=>e.Name))+"\n"+
+                "Roh-CAN · "+string.Join(", ",report.CanExports!.Entries.Select(e=>e.Name))+"\n"+
+                "Datei stimmt mit dem früheren Ladebefund überein. Kein J2534-Aufruf im Ladetest.\n"+
+                next+"\nAdapterkommunikation und Audi-Kanal offen · keine Live-Freigabe.";
+        }
         var exports=report.ProbeExports;
         static string Describe(string state) => state switch
             {

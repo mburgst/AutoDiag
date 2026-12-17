@@ -2,6 +2,8 @@
 
 ## Unveröffentlicht nach v0.9.26
 
+- GD101 V2.3 · Der Datei- und Treiberabgleich zeigt den tatsächlichen x86-Sandbox-Befund für alle zehn Exporte vom 17.12.2026 an. Zusätzliche Adress- und Speicherprüfung vor bestehenden GD101-Kanaloperationen. Getrennte Freigaben bleiben erhalten.
+
 - Die Offline-Treiberprüfung in GUI und CLI zeigt sechs zusätzliche CAN-Exporte getrennt von der Adapterprobe an. Der optionale Windows-Test mit einer eigenen C-Bibliothek prüft die native Aufrufgrenze der simulierten Erstidentifikation auf x86 und x64. Keine neue Live-Funktion.
 
 - **Gateway 19 überwacht simulieren** prüft die Einzelidentifikation mit 1A 9B in einem separaten Prozess. GUI mit Abbruch, CLI zusätzlich mit vier Störfällen. Die neue Offline-Spur für den ersten Dienst unterscheidet unbekannte Framezeiten und gemessene Zeiten. Bisherige zeitgebundene Formate bleiben streng. Der konkrete Audi-Kanal ist offen.

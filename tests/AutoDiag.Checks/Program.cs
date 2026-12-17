@@ -371,6 +371,7 @@ var invalidDriverFile=Path.GetTempFileName();try{
                 LoaderEvidence = "gd101-v2.3-x86-sandbox"
             };
             var gd101 = registered with { Id = reviewed.DriverId, Architecture = "x86", LibraryPath = gd101Path };
+            Gd101SandboxChecks.Run(reviewed,Assert);
             var restored = System.Text.Json.JsonSerializer.Deserialize<DriverInspectionResult>(
                 ReportJson.Serialize(reviewed), ReportJson.Options)!;
             Assert(restored.ProbeCandidate && restored.ProbeExports is {RequiredPresent:false} &&
